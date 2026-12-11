@@ -1,0 +1,2 @@
+export const FOLDER_TAB_CLASSES =
+  "relative inline-flex min-h-(--target-size) translate-y-1.25 items-center rounded-t-control border border-line border-b-0 bg-ledger-tab font-heading text-muted whitespace-nowrap not-data-[state=active]:hover:translate-y-0.5 hover:text-foreground data-[state=active]:inset-shadow-ledger-tab data-[state=active]:-mb-px data-[state=active]:translate-y-0 data-[state=active]:pb-px data-[state=active]:font-semibold data-[state=active]:text-foreground motion-safe:transition motion-safe:duration-150 motion-safe:ease-out";

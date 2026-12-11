@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
@@ -46,6 +47,8 @@ import {
   CitationPicker,
   CitationSheet,
 } from "./citation-sheet.tsx";
+import { EssayDock } from "./essay-dock.tsx";
+import { DOCK_ACTION } from "./essay-dock-classes.ts";
 import { OutlineDialog } from "./outline-dialog.tsx";
 import { OUTLINE_PROBLEMS } from "./outline-view.ts";
 import { ContextParagraph, ContextSheet } from "./paragraph-context.tsx";
@@ -91,20 +94,20 @@ function ConflictPanel({
 }): JSX.Element {
   const time = conflict.savedAt;
   return (
-    <aside className="paragraph-conflict">
+    <aside className="wrap-anywhere grid min-w-0 content-start gap-2 rounded-control border border-line bg-background p-3">
       <Alert>{COPY.conflict}</Alert>
-      <h3 className="section-heading">{COPY.savedText}</h3>
+      <Heading as="h3">{COPY.savedText}</Heading>
       <p className="text-muted text-sm">
         {COPY.savedBy(conflict.savedBy ?? COPY.unknownWriter)}
         <time dateTime={time.toISOString()}>
           {time.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
         </time>
       </p>
-      <p className="paragraph-conflict-prose">
+      <p className="whitespace-pre-wrap font-heading text-lg">
         {conflict.latest === undefined && COPY.paragraphRemoved}
         {conflict.latest !== undefined && paragraphText(conflict.latest)}
       </p>
-      <div className="paragraph-conflict-actions">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={overwrite}>
           {COPY.saveAnyway}
         </Button>
@@ -601,9 +604,9 @@ function ParagraphEditor({
     <PageWorkspace
       inset="quest-without-bottom"
       flow="grid gap-3"
-      className="paragraph-editor list-page"
+      className="list-page pb-paragraph-bottom sm:pb-0"
     >
-      <header className="paragraph-editor-head">
+      <header className="flex min-w-0 items-center justify-between gap-2">
         <BackLink
           className="min-w-0"
           href={back}
@@ -611,17 +614,15 @@ function ParagraphEditor({
         >
           {title}
         </BackLink>
-        <div className="paragraph-editor-place">
+        <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 whitespace-nowrap font-heading text-muted tabular-nums">
           <span>{COPY.paragraphPlace(index + 1, total)}</span>
           <Button disabled={!canSave} onClick={saveHere}>
             {COPY.save}
           </Button>
         </div>
       </header>
-      <div className="paragraph-topic-row">
-        <h2 className="section-heading paragraph-topic">
-          {view.topic ?? COPY.root}
-        </h2>
+      <div className="flex items-center justify-between gap-2">
+        <Heading className="wrap-anywhere">{view.topic ?? COPY.root}</Heading>
         {current !== undefined && (
           <Button
             ref={moveRef}
@@ -643,7 +644,10 @@ function ParagraphEditor({
           open={openContext}
         />
       ))}
-      <div className="paragraph-drafts" data-conflict={conflict !== undefined}>
+      <div
+        className="grid min-w-0 gap-3 lg:[&[data-conflict=true]]:grid-cols-2"
+        data-conflict={conflict !== undefined}
+      >
         <ParagraphField
           fieldRef={fieldRef}
           onCaret={rememberCaret}
@@ -674,9 +678,9 @@ function ParagraphEditor({
       ))}
       {problem !== "" && <Alert>{problem}</Alert>}
       <FormStatus>{status}</FormStatus>
-      <fieldset className="essay-dock paragraph-dock">
-        <legend className="sr-only">{COPY.paragraphDock}</legend>
+      <EssayDock label={COPY.paragraphDock} paragraph={true}>
         <Button
+          className={DOCK_ACTION}
           variant="secondary"
           disabled={busy || previous === undefined}
           onClick={movePrevious}
@@ -686,7 +690,7 @@ function ParagraphEditor({
         </Button>
         <ContextSheet
           trigger={
-            <Button variant="secondary" disabled={busy}>
+            <Button className={DOCK_ACTION} variant="secondary" disabled={busy}>
               <Icon name="sidebar" />
               {COPY.context}
             </Button>
@@ -696,11 +700,12 @@ function ParagraphEditor({
           mode={mode}
           select={selectContext}
         />
-        <Button disabled={busy} onClick={openPicker}>
+        <Button className={DOCK_ACTION} disabled={busy} onClick={openPicker}>
           <Icon name="sparkle" />
           {COPY.cite}
         </Button>
         <Button
+          className={DOCK_ACTION}
           variant="secondary"
           disabled={busy || next === undefined}
           onClick={moveNext}
@@ -708,10 +713,10 @@ function ParagraphEditor({
           <Icon name="chevron-right" />
           {COPY.next}
         </Button>
-      </fieldset>
+      </EssayDock>
       {view.canJoin === true && (
         <Button
-          className="paragraph-join"
+          className="justify-self-start px-0 text-start"
           variant="quiet"
           disabled={busy || conflict !== undefined}
           onClick={join}
@@ -769,7 +774,7 @@ function ParagraphEditor({
           onOpenChange={dismissLeave}
           onCloseAutoFocus={restoreFocus}
         >
-          <div className="paragraph-conflict-actions">
+          <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={saveAndLeave}>
               {COPY.saveAndLeave}
             </Button>

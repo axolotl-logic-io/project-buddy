@@ -2,6 +2,7 @@
 
 import { Slot } from "radix-ui";
 import type { ComponentProps, JSX } from "react";
+import { extendTailwindMerge } from "tailwind-merge";
 import { Icon } from "@/components/ui/icon.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 
@@ -15,23 +16,34 @@ type ButtonVariant =
   | "secondary"
   | "outline"
   | "quiet"
+  | "icon"
   | "danger"
   | "quiet-danger"
   | "row";
 
 const FILLED_ACTION_STATES =
-  "not-disabled:not-aria-busy:hover:underline not-disabled:not-aria-busy:hover:underline-offset-4 not-disabled:not-aria-busy:hover:shadow-action-hover not-disabled:not-aria-busy:active:[box-shadow:var(--action-pressed-shadow)]";
+  "not-disabled:not-aria-busy:hover:underline not-disabled:not-aria-busy:hover:underline-offset-4 not-disabled:not-aria-busy:hover:shadow-action-hover not-disabled:not-aria-busy:active:inset-shadow-action-pressed";
 const BUSY_ACTION =
   "aria-busy:border-dashed aria-busy:opacity-100 aria-busy:before:size-4 aria-busy:before:shrink-0 aria-busy:before:rounded-full aria-busy:before:border-2 aria-busy:before:border-current aria-busy:before:border-t-transparent";
+const BUTTON_STATES =
+  "disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none focus-visible:outline-2 focus-visible:outline-dashed focus-visible:outline-focus";
+const ACTION =
+  "inline-flex min-h-(--target-size) min-w-(--target-size) max-w-full items-center gap-2 wrap-anywhere rounded-action border-(length:--action-line-width) border-solid py-2 text-center font-action font-semibold text-base leading-tight focus-visible:outline-offset-(--focus-offset)";
+const FILLED_ACTION = `${ACTION} justify-center px-3.5 ${FILLED_ACTION_STATES} ${BUSY_ACTION}`;
+const QUIET_ACTION = `${ACTION} justify-start border-transparent bg-transparent px-2 underline underline-offset-4 not-disabled:hover:decoration-(length:--line-width) has-[>.icon:only-child]:justify-center has-[>.icon:only-child]:no-underline ${BUSY_ACTION}`;
+const mergeButtonClasses = extendTailwindMerge({
+  extend: { theme: { radius: ["action", "box", "control"] } },
+});
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
-  primary: `button-primary border-action-fill bg-action-fill text-on-action ${FILLED_ACTION_STATES} ${BUSY_ACTION}`,
-  secondary: `button-secondary border-line bg-action-paper text-action-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary ${FILLED_ACTION_STATES} ${BUSY_ACTION}`,
-  outline: `button-secondary border-line bg-transparent text-primary ${FILLED_ACTION_STATES} ${BUSY_ACTION}`,
-  quiet: `button-quiet ${BUSY_ACTION}`,
-  danger: `button-danger border-danger bg-danger text-on-danger ${FILLED_ACTION_STATES} ${BUSY_ACTION}`,
-  "quiet-danger": `button-quiet-danger ${BUSY_ACTION}`,
-  row: "button-row",
+  primary: `button-primary border-action-fill bg-action-fill text-on-action ${FILLED_ACTION}`,
+  secondary: `button-secondary border-line bg-action-paper text-action-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary ${FILLED_ACTION}`,
+  outline: `button-secondary border-line bg-transparent text-primary ${FILLED_ACTION}`,
+  quiet: `button-quiet text-action-ink ${QUIET_ACTION}`,
+  icon: `button-quiet shrink-0 text-muted hover:text-foreground hover:no-underline ${QUIET_ACTION}`,
+  danger: `button-danger border-danger bg-danger text-on-danger ${FILLED_ACTION}`,
+  "quiet-danger": `button-quiet-danger text-danger ${QUIET_ACTION}`,
+  row: "button-row flex min-h-(--target-size) w-full items-center gap-2.5 wrap-anywhere border-0 bg-transparent px-3 py-2 text-start font-action text-action-ink text-base leading-tight not-disabled:hover:bg-field not-disabled:hover:underline not-disabled:hover:underline-offset-4 focus-visible:outline-offset-(--row-focus-offset)",
 };
 
 type ButtonProps = ComponentProps<"button"> & {
@@ -55,9 +67,13 @@ function Button({
   ...props
 }: ButtonProps): JSX.Element {
   const isHydrated = useHydrated();
-  const classes = `${VARIANT_CLASSES[variant]} ${className}`;
+  const classes = mergeButtonClasses(
+    BUTTON_STATES,
+    VARIANT_CLASSES[variant],
+    className,
+  );
   if (asChild === true) {
-    return <Slot.Root className={classes} {...props} />;
+    return <Slot.Root className={classes} data-button={variant} {...props} />;
   }
   const needsHandlers = type === "button" && !isHydrated;
   // It is enabled once hydrated (data-settling).
@@ -68,6 +84,7 @@ function Button({
   return (
     <button
       className={classes}
+      data-button={variant}
       type={type}
       {...props}
       data-settling={settling}

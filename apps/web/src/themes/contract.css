@@ -7,7 +7,7 @@
    and font families (--font-*) are cleared, so bg-red-500, shadow-md,
    drop-shadow-md and font-serif don't compile, and the contract's utilities
    below take their place. The one exception is Streamdown's names: a few
-   colour, corner and shadow classes that src/components/performances.css
+   colour, corner and shadow classes that src/themes/streamdown.css
    declares and maps to the contract for the Markdown only. They compile
    anywhere, so streamdown-names.test.ts checks that nothing else writes
    them. Text sizes, font weights and the scales the contract doesn't cover
@@ -80,12 +80,8 @@
      theme's unit. */
   --spacing: var(--space-unit);
 
-  /* The headings' and titles' sizes, which src/app/roles/page.css's heading
-     and title roles use. Each line height is a ratio, so it follows the
-     theme's size: Tailwind's for the size the role had before themes set it
-     (text-4xl, from sm text-5xl, text-3xl, text-xl, and for the header's
-     and a card's titles text-xl and text-lg), and text-2xl's for a page's
-     heading on a phone. */
+  /* Heading and title components use these sizes. Each line height is a
+     ratio, so it follows the theme's font size. */
   --text-site-title: var(--site-title-size);
   --text-site-title--line-height: calc(2.5 / 2.25);
   --text-site-title-wide: var(--site-title-wide-size);

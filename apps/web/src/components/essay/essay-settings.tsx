@@ -68,10 +68,10 @@ function EssaySettingsForm({
     });
   }, [address]);
   return (
-    <div className="essay-settings">
+    <div className="grid gap-3">
       <form
         action={action}
-        className="list-settings-form"
+        className="grid gap-4 sm:grid-cols-row-actions sm:items-end"
         aria-label={LISTS_COPY.settings}
       >
         <input type="hidden" name="questId" value={address.questId} />
@@ -91,7 +91,11 @@ function EssaySettingsForm({
       </form>
       <ConfirmDialog
         trigger={
-          <Button variant="quiet" disabled={removing}>
+          <Button
+            className="justify-self-start"
+            variant="quiet"
+            disabled={removing}
+          >
             {COPY.removeEssay}
           </Button>
         }
@@ -129,7 +133,7 @@ function EssaySettings({
       trigger={
         <Button
           variant="quiet"
-          className="list-page-settings-open"
+          className="shrink-0 px-0 aria-expanded:bg-field aria-expanded:text-primary"
           aria-label={LISTS_COPY.settings}
           title={LISTS_COPY.settings}
         >

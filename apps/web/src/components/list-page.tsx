@@ -5,6 +5,7 @@ import { DateItems } from "@/components/date-items.tsx";
 import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
+import { ScrollHeader } from "@/components/scroll-heading.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
@@ -45,25 +46,23 @@ function ListPage({
   });
   return (
     <PageWorkspace inset="quest" className="list-page">
-      <header className="list-page-top">
-        <div className="list-page-head">
-          <div className="list-page-name">
-            <h2 className="quest-focus-title">{list.name}</h2>
-            <span className="list-section-size">
-              <span aria-hidden={true} className="list-section-dot" /> {size}
-            </span>
-          </div>
-          {rites !== undefined && rites.length > 0 && (
-            <RiteDialog list={list} rites={rites} />
-          )}
-          <ListSettings
-            questId={questId}
-            list={list}
-            quests={moveQuests}
-            count={contents.length}
-          />
-        </div>
-      </header>
+      <ScrollHeader
+        title={list.name}
+        count={size}
+        actions={
+          <>
+            {rites !== undefined && rites.length > 0 && (
+              <RiteDialog list={list} rites={rites} />
+            )}
+            <ListSettings
+              questId={questId}
+              list={list}
+              quests={moveQuests}
+              count={contents.length}
+            />
+          </>
+        }
+      />
       {list.type === "date" && today !== undefined && (
         <DateItems
           questId={questId}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Dialog } from "radix-ui";
 import {
   type JSX,
   type ReactNode,
@@ -13,6 +12,7 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { FormDialog } from "@/components/form-dialog.tsx";
+import { ListItemForm } from "@/components/list-item-form.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import { SelectControl, TextField } from "@/components/ui/field.tsx";
@@ -109,7 +109,13 @@ function AddEntry<Choice extends HomeAddChoice>({
   );
   const blocked = busy || saving;
   return (
-    <form className="list-item-form" onSubmit={submitEntry}>
+    <ListItemForm
+      cancelLabel={HOME_COPY.cancel}
+      submitLabel={HOME_COPY.add}
+      saving={saving}
+      blocked={blocked}
+      onSubmit={submitEntry}
+    >
       <TextField
         autoComplete="off"
         label={words.field}
@@ -142,17 +148,7 @@ function AddEntry<Choice extends HomeAddChoice>({
         />
       )}
       {failed === true && problem !== undefined && <Alert>{problem}</Alert>}
-      <div className="list-item-form-actions">
-        <Dialog.Close asChild={true}>
-          <Button disabled={saving} variant="secondary">
-            {HOME_COPY.cancel}
-          </Button>
-        </Dialog.Close>
-        <Button aria-busy={blocked} disabled={blocked} type="submit">
-          {HOME_COPY.add}
-        </Button>
-      </div>
-    </form>
+    </ListItemForm>
   );
 }
 

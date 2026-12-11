@@ -3,14 +3,21 @@
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type JSX, type SubmitEvent, useCallback, useId, useRef } from "react";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import { noteLeftQuest } from "@/components/left-quest.ts";
+import { ScrollTitle } from "@/components/scroll-heading.tsx";
+import {
+  AddBox,
+  AddBoxField,
+  AddBoxHint,
+  AddBoxRow,
+} from "@/components/ui/add-box.tsx";
 import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
+import { Seal } from "@/components/ui/seal.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import {
@@ -139,13 +146,18 @@ function PersonRow({
     name = QUEST_MEMBERS_COPY.you(name);
   }
   return (
-    <li className="member-row" data-role={role}>
-      <span aria-hidden={true} className="quest-seal member-seal">
+    <li
+      className="group grid grid-cols-control-row items-center gap-3 rounded-control not-first:rounded-t-none not-first:border-line/30 not-first:border-t p-2.5 hover:bg-field/60"
+      data-role={role}
+    >
+      <Seal className="font-normal group-data-[role=invited]:border group-data-[role=invited]:border-line group-data-[role=invited]:border-dashed group-data-[role=invited]:bg-transparent group-data-[role=invited]:text-muted">
         {initialOf(person.displayName)}
-      </span>
-      <span className="member-who">
-        <span className="member-name">{name}</span>
-        <span className="member-role">{ROLE_LABELS[role]}</span>
+      </Seal>
+      <span className="flex min-w-0 flex-col">
+        <span className="wrap-anywhere font-heading font-semibold">{name}</span>
+        <span className="text-muted text-sm group-data-[role=owner]:inline-flex group-data-[role=owner]:items-center group-data-[role=owner]:gap-1.5 group-data-[role=owner]:self-start group-data-[role=owner]:text-primary group-data-[role=invited]:italic group-data-[role=owner]:before:size-1 group-data-[role=owner]:before:rotate-45 group-data-[role=owner]:before:bg-primary">
+          {ROLE_LABELS[role]}
+        </span>
       </span>
       <RemoveControl
         busy={busy}
@@ -191,17 +203,14 @@ function InviteForm({ questId }: { readonly questId: QuestId }): JSX.Element {
     describedBy = `${hintId} ${errorId}`;
   }
   return (
-    <form
-      className="add-box"
+    <AddBox
       aria-label={QUEST_MEMBERS_COPY.inviteLabel}
       noValidate={true}
       onSubmit={submit}
     >
-      <div className="add-box-row">
-        <Icon name="people" />
-        <input
+      <AddBoxRow icon="people">
+        <AddBoxField
           ref={emailRef}
-          className="add-box-field"
           aria-label={QUEST_MEMBERS_COPY.emailLabel}
           aria-describedby={describedBy}
           aria-invalid={problem !== undefined}
@@ -214,13 +223,13 @@ function InviteForm({ questId }: { readonly questId: QuestId }): JSX.Element {
         <Button aria-busy={busy} disabled={busy} type="submit">
           {label}
         </Button>
-      </div>
-      <p id={hintId} className="add-box-hint">
+      </AddBoxRow>
+      <AddBoxHint id={hintId} className="text-muted">
         {QUEST_MEMBERS_COPY.emailHint}
-      </p>
+      </AddBoxHint>
       {problem !== undefined && <Alert id={errorId}>{problem}</Alert>}
       <FormStatus>{status}</FormStatus>
-    </form>
+    </AddBox>
   );
 }
 
@@ -269,35 +278,45 @@ function QuestMembers({
   ];
   return (
     <PageWorkspace inset="quest">
-      <header className="list-page-top">
+      <header className="flex min-w-0 flex-col">
         <BackLink href={back} aria-label={QUEST_MEMBERS_COPY.back(quest.name)}>
           {quest.name}
         </BackLink>
-        <div className="list-page-name">
-          <h2 ref={headingRef} tabIndex={-1} className="quest-focus-title">
-            {QUEST_MEMBERS_COPY.heading}
-          </h2>
-          <span className="list-section-size">
-            <span aria-hidden={true} className="list-section-dot" />{" "}
-            {QUEST_MEMBERS_COPY.peopleCount(rows.length)}
-          </span>
-        </div>
-        <p className="quest-overview-summary">{QUEST_MEMBERS_COPY.intro}</p>
+        <ScrollTitle
+          title={QUEST_MEMBERS_COPY.heading}
+          count={QUEST_MEMBERS_COPY.peopleCount(rows.length)}
+          headingRef={headingRef}
+        />
+        <p className="wrap-anywhere mt-2 max-w-prose whitespace-pre-line text-muted">
+          {QUEST_MEMBERS_COPY.intro}
+        </p>
       </header>
       <FormStatus>{status}</FormStatus>
       {problem !== undefined && <Alert>{problem}</Alert>}
       <InviteForm questId={quest.id} />
       <FolioDivider />
-      <section aria-labelledby={peopleId} className="list-section">
-        <div className="list-section-head">
-          <h3 className="list-section-title" id={peopleId}>
-            <span className="list-section-label">
+      <section
+        aria-labelledby={peopleId}
+        className="flex min-w-0 list-section flex-col"
+      >
+        <div className="-me-2 mb-1 flex items-center gap-x-3">
+          <h3
+            className="flex min-w-0 flex-1 items-center gap-2 font-heading font-semibold text-muted text-sm uppercase tracking-wider sm:flex-initial sm:shrink"
+            id={peopleId}
+          >
+            <span className="flex min-h-(--target-size) items-center text-foreground">
               {QUEST_MEMBERS_COPY.people}
             </span>
           </h3>
-          <span aria-hidden={true} className="list-section-rule" />
+          <span
+            aria-hidden={true}
+            className="border-t-(length:--rule-width) hidden min-w-4 flex-1 border-line/45 sm:block"
+          />
         </div>
-        <ul aria-label={QUEST_MEMBERS_COPY.listLabel} className="member-rows">
+        <ul
+          aria-label={QUEST_MEMBERS_COPY.listLabel}
+          className="flex min-w-0 flex-col"
+        >
           {rows.map(({ person, role }) => (
             <PersonRow
               busy={busy}

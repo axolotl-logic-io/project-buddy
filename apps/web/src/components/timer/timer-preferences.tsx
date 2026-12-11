@@ -19,9 +19,10 @@ function TimerPreferences({
 
   return (
     <SidePanel
-      className="timer-panel"
+      kind="timer"
+      className="timer-panel side-panel-sidebar"
       dialogRef={dialogRef}
-      triggerClassName="timer-panel-toggle"
+      triggerClassName="timer-panel-toggle end-0 bg-sidebar-surface"
       side="right"
       openLabel={TIMER_COPY.preferences}
       closeLabel={TIMER_COPY.closePreferences}

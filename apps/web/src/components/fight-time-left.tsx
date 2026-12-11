@@ -3,10 +3,15 @@
 import { Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type JSX, useEffect, useState } from "react";
+import { FIGHT_STAT_CLASSES } from "@/components/fight-classes.ts";
 import { type FightDeadline, MINUTE_MS } from "@/fights/fight.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
-function FightTimeLeft({ at, timeLeft }: FightDeadline): JSX.Element {
+function FightTimeLeft({
+  at,
+  timeLeft,
+  className = "",
+}: FightDeadline & { readonly className?: string }): JSX.Element {
   const router = useRouter();
   const deadline = at.getTime();
   const [remaining, setRemaining] = useState(timeLeft);
@@ -28,7 +33,7 @@ function FightTimeLeft({ at, timeLeft }: FightDeadline): JSX.Element {
     };
   }, [deadline, router]);
   return (
-    <span className="fight-stat fight-time-left">
+    <span className={`${FIGHT_STAT_CLASSES} text-muted ${className}`}>
       <Clock aria-hidden="true" />
       {FIGHTS_COPY.timeLeft(remaining)}
     </span>

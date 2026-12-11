@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
 import { TextField } from "@/components/ui/field.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
@@ -48,8 +49,8 @@ function CheckableFields({
     [onCheckable],
   );
   return (
-    <fieldset className="zotero-checkable">
-      <label className="zotero-choice">
+    <fieldset className="flex flex-col gap-1 border-0 p-0">
+      <label className="flex min-h-(--target-size) items-center gap-2">
         <input
           type="checkbox"
           name="checkable"
@@ -58,7 +59,7 @@ function CheckableFields({
         />
         <span>{ZOTERO_COPY.setup.checkable}</span>
       </label>
-      <p className="zotero-hint">{hint}</p>
+      <FieldHint>{hint}</FieldHint>
       {checkable === true && (
         <TextField
           label={ZOTERO_COPY.setup.tag}
@@ -130,11 +131,11 @@ function ZoteroListSettings({
     });
   }, [list.id, questId]);
   return (
-    <div className="zotero-settings">
+    <div className="flex flex-col gap-3">
       <form
         action={nativeAction}
         onSubmit={submit}
-        className="zotero-form"
+        className="flex flex-col gap-3"
         aria-label={COPY.title}
       >
         <input name="questId" type="hidden" value={questId} />
@@ -147,13 +148,13 @@ function ZoteroListSettings({
           required={true}
           maxLength={80}
         />
-        <p className="zotero-hint">{COPY.collection(zotero.collectionName)}</p>
+        <FieldHint>{COPY.collection(zotero.collectionName)}</FieldHint>
         <CheckableFields
           checkable={checkable}
           tag={tagDraft ?? zotero.checkmarkTag}
           onCheckable={setCheckable}
         />
-        <div className="zotero-actions">
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={saving}>
             {COPY.save}
           </Button>
@@ -161,7 +162,7 @@ function ZoteroListSettings({
         <FormStatus icon="alert">{updateProblem ?? state.error}</FormStatus>
         <FormStatus>{state.saved}</FormStatus>
       </form>
-      <div className="zotero-actions">
+      <div className="flex flex-wrap items-center gap-3">
         {zotero.pending > 0 && (
           <ConfirmDialog
             trigger={

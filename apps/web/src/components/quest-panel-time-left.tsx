@@ -44,7 +44,7 @@ function RunningTimeLeft({
         TIMER_COPY.phase(phase.kind),
         left,
       )}
-      className="quest-panel-time-left"
+      className="me-(--header-gutter) inline-flex min-h-(--target-size) shrink-0 items-center gap-1.5 self-end rounded-control px-2 font-heading font-semibold text-muted tabular-nums hover:text-foreground"
       onClick={showTimer}
       type="button"
     >

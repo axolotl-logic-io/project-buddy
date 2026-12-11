@@ -1,5 +1,5 @@
 // The hit area spans the header even when it has no visible title to locate.
-const PANEL_HEADER = ".side-panel-heading-target";
+const PANEL_HEADER = "[data-side-panel-heading-target]";
 
 function toggleColors(toggle: Element): {
   readonly backgroundColor: string;

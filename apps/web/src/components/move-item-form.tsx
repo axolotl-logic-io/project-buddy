@@ -11,8 +11,10 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveList, MoveQuest } from "@/lists/list-move-choices.ts";
@@ -112,7 +114,9 @@ function MoveForm({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Dialog.Title className="section-heading">{copy.title}</Dialog.Title>
+        <Dialog.Title asChild={true}>
+          <Heading>{copy.title}</Heading>
+        </Dialog.Title>
         <Dialog.Close asChild={true}>
           <Button
             aria-label={LISTS_COPY.close}
@@ -158,11 +162,7 @@ function MoveForm({
           disabled={busy || destination === undefined}
           options={listOptions}
         />
-        {hint !== "" && (
-          <p className="field-hint" aria-live="polite">
-            {hint}
-          </p>
-        )}
+        {hint !== "" && <FieldHint aria-live="polite">{hint}</FieldHint>}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
           <Dialog.Close asChild={true}>

@@ -11,6 +11,7 @@ import { withDevelopmentServer } from "./dev-server-test-kit.ts";
 
 const TEST_TIMEOUT_MS = 90_000;
 const VALIDATION_END = /<VALIDATION_MESSAGE>.*"type":"validation_end"/u;
+const HIGHLIGHTED_FOX = /<mark(?: [^>]*)?>fox<\/mark>/u;
 const URL_DATA_ERROR = "Next.js encountered URL data";
 const RUNTIME_DATA_ERROR = "Next.js encountered runtime data";
 
@@ -44,7 +45,7 @@ describe("dev server instant validation", () => {
       { path: "/", content: HEALTH_COPY.heading },
       { path: `/quests/${quest.id}`, content: quest.name },
       { path: "/quests", content: quest.name },
-      { path: "/quests?q=fox", content: "<mark>fox</mark>" },
+      { path: "/quests?q=fox", content: HIGHLIGHTED_FOX },
       { path: "/badlands", content: FIGHTS_COPY.badlands },
       {
         path: pathWithQuery("/badlands", { quest: quest.id }),
@@ -98,7 +99,7 @@ describe("dev server instant validation", () => {
       pages.map(({ path, content }) => ({
         path,
         ok: true,
-        html: matching.stringContaining(content),
+        html: matching.stringMatching(content),
       })),
     );
     expect(stdout + stderr).not.toContain(URL_DATA_ERROR);

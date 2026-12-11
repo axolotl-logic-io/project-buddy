@@ -788,7 +788,7 @@ describe("quest Overview", () => {
         },
       });
 
-      await expect.poll(() => boxOfNow(left).top).toBe(boxOfNow(right).top);
+      await expect.poll(() => boxOfNow(left).top - boxOfNow(right).top).toBe(0);
       await expect(place.called).resolves.toStrictEqual([
         FOX_QUEST.id,
         CHORES.id,

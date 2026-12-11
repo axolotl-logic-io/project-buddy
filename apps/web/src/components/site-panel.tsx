@@ -14,6 +14,7 @@ import {
 import { AppearanceChoices } from "@/components/appearance-choices.tsx";
 import { slideFromNow } from "@/components/panel-slide.ts";
 import { SidePanel } from "@/components/side-panel.tsx";
+import { PanelRule } from "@/components/ui/panel-section.tsx";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { useWideScreen } from "@/components/use-wide-screen.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
@@ -33,7 +34,7 @@ function followsHere(event: MouseEvent<HTMLAnchorElement>): boolean {
 }
 
 // A docked site panel closing for a link to another page keeps the
-// breadcrumbs' room until that page shows (roles/trail-band.css), so the page
+// breadcrumbs' room until that page shows, so the page
 // header doesn't move before the page does. SidePanel clears it then.
 function keepRoomFor(link: HTMLAnchorElement, dialog: HTMLDialogElement): void {
   const { pathname, search } = globalThis.location;
@@ -60,7 +61,11 @@ function PanelLink({
   readonly children: string;
 }): JSX.Element {
   return (
-    <Link className="panel-link" href={href} onClick={closeOnFollow}>
+    <Link
+      className="flex min-h-(--target-size) items-center gap-2 rounded-action px-2 text-action-ink hover:bg-field hover:underline hover:underline-offset-4 focus-visible:bg-field focus-visible:text-action-ink focus-visible:outline-dashed"
+      href={href}
+      onClick={closeOnFollow}
+    >
       {children}
     </Link>
   );
@@ -142,9 +147,10 @@ function SitePanelShell({
 
   return (
     <SidePanel
+      kind="site"
       className="site-panel"
       dialogRef={dialogRef}
-      triggerClassName="site-panel-toggle"
+      triggerClassName="site-panel-toggle start-0 bg-navigation-surface"
       side="left"
       open={open}
       wide={wide}
@@ -153,9 +159,9 @@ function SitePanelShell({
       closeLabel={SITE_PANEL_COPY.close}
     >
       {links}
-      <hr className="panel-rule" />
+      <PanelRule />
       <AppearanceChoices />
-      <hr className="panel-rule" />
+      <PanelRule />
       <PanelLink href="/credits">{CREDITS_COPY.panelLink}</PanelLink>
     </SidePanel>
   );

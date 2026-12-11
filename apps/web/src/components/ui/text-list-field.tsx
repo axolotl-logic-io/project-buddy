@@ -16,6 +16,7 @@ import {
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { parseTextList } from "@/components/ui/text-list-value.ts";
 import { TEXT_LIST_COPY } from "@/ui/copy/text-list.ts";
@@ -42,11 +43,20 @@ function RowMarker({
 }): JSX.Element {
   if (marker === "number") {
     return (
-      <span className="text-list-marker">{TEXT_LIST_COPY.number(place)}</span>
+      <span
+        data-text-list-marker=""
+        className="min-w-5 py-2.5 font-bold font-heading text-muted tabular-nums"
+      >
+        {TEXT_LIST_COPY.number(place)}
+      </span>
     );
   }
   return (
-    <span aria-hidden="true" className="text-list-marker">
+    <span
+      aria-hidden="true"
+      className="min-w-5 py-2.5 font-bold font-heading text-muted tabular-nums"
+      data-text-list-marker=""
+    >
       {TEXT_LIST_COPY.bullet}
     </span>
   );
@@ -215,10 +225,10 @@ function TextListField({
   );
   return (
     <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend ref={legendRef} tabIndex={-1} className="field-label">
+      <legend ref={legendRef} tabIndex={-1} className="font-medium text-sm">
         {label}
       </legend>
-      <p className="field-hint">{hint}</p>
+      <FieldHint>{hint}</FieldHint>
       <input ref={inputRef} type="hidden" name={name} value={value} />
       {error !== undefined && <Alert>{error}</Alert>}
       <EditableListScope>

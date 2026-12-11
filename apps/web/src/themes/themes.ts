@@ -6,7 +6,7 @@
 // (it follows the operating system, not the user's mode). So every theme,
 // in every appearance, restyles all of them. contract.css clears Tailwind's own
 // colours, radii, shadows and font families, so of those scales only the
-// contract's utilities compile, plus Streamdown's names, which performances.css maps
+// contract's utilities compile, plus Streamdown's names, which streamdown.css maps
 // for the Markdown alone and no component writes (streamdown-names.test.ts).
 //
 // The browser's fixed appearance choice lives in
@@ -36,7 +36,7 @@
 //   foreground      text, on any surface above         text-foreground
 //   muted           secondary text: hints, dates,      text-muted
 //                   empty states (not inside .markdown,
-//                   where performances.css makes --muted
+//                   where streamdown.css makes --muted
 //                   Streamdown's surface colour)
 //   line            borders of controls and panels     border-line
 //   primary         the main action's fill; also text, bg-primary,
@@ -81,8 +81,7 @@
 // Heading sizes, one value for all three appearances, each in rem and larger than body
 // text (1rem), from the site's title down to a section's heading, with a
 // page's heading at least 1.2 times a section's (theme-tokens.browser.test.tsx checks
-// both). src/app/roles/page.css's heading roles use them; the line heights are the
-// contract's.
+// both). Heading uses these sizes and the contract's line heights.
 //   --site-title-size       the site's name, as the   text-site-title
 //                           heading of the home and
 //                           login pages
@@ -95,7 +94,7 @@
 //   --section-heading-size  a heading inside a page   text-section-heading
 // Title sizes, one value for all three appearances, each in rem, for titles that
 // aren't a page's headings (theme-tokens.browser.test.tsx checks each sits below the
-// heading named). src/app/roles/page.css's title roles use them.
+// heading named).
 //   --header-title-size     the site panel's title    text-header-title
 //                           header, below a page's
 //                           heading and above body
@@ -109,9 +108,9 @@
 //   action-paper / action-ink   paper and ink          bg-action-paper / text-action-ink
 //   --action-font               action labels          font-action
 //   --action-radius             fine action corners    rounded-action
-//   --action-line-width         action keyline width   (read by roles/actions-and-fields.css)
+//   --action-line-width         action keyline width   (read by Button)
 //   --action-hover-shadow       subtle pointer hover   shadow-action-hover
-//   --action-pressed-shadow     shallow inset press    (read by roles/actions-and-fields.css)
+//   --action-pressed-shadow     shallow inset press    (read by Button)
 // Danger continues to use danger/on-danger. Quiet destructive triggers use
 // Button quiet-danger; irreversible confirmations use danger and a trash icon.
 // Shape and depth, one value for all three appearances:
@@ -119,7 +118,7 @@
 //   --box-radius      panels, cards, menus              rounded-box
 //   --line-width      the width of every border, and    border (any side)
 //                     of a chosen card's outline and a  (and read by
-//                     link's underline                  src/app/roles/)
+//                     link's underline                  src/components/)
 //   --control-shadow  fields and content surfaces                shadow-control
 //   --raised-shadow   panels that float: menus, cards   shadow-raised
 //   --focus-glow      a box-shadow layer added to the   (set on
@@ -139,7 +138,7 @@
 //                     checks text and rules on it over
 //                     the decoration's darkest and
 //                     lightest parts
-// The site panel, using the active palette, read by roles/site-panel.css's
+// The site panel, using the active palette, read by the
 // .site-panel and .panel-* roles:
 //   --panel-decoration     a background-image behind the site panel, or
 //                          `none`; hidden with the page decoration

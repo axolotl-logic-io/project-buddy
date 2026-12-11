@@ -11,9 +11,11 @@ import {
   useTransition,
 } from "react";
 import { LocalTime } from "@/components/local-time.tsx";
+import { ScrollEmpty, ScrollHeader } from "@/components/scroll-heading.tsx";
 import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextInput } from "@/components/ui/field-control.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
@@ -87,9 +89,9 @@ function SyncSummary({ zotero }: { readonly zotero: ZoteroList }): JSX.Element {
     <div className="zotero-sync-summary">
       <FormStatus icon={icon}>{summary}</FormStatus>
       {lastSync.skipped.length > 0 && (
-        <div className="zotero-skipped">
+        <div>
           <p>{COPY.skipped}</p>
-          <ul>
+          <ul className="list-disc ps-6">
             {lastSync.skipped.map(({ key, text }) => (
               <li key={key}>{text}</li>
             ))}
@@ -145,23 +147,23 @@ function SyncBar({
     label = COPY.syncing;
   }
   return (
-    <div className="zotero-sync">
+    <div className="flex flex-wrap items-center gap-3">
       {owner === true && (
         <Button onClick={sync} disabled={syncing} aria-busy={syncing}>
           {label}
         </Button>
       )}
       {owner === true && zotero.pending > 0 && (
-        <span className="zotero-pending">
+        <span className="text-muted text-sm italic">
           {COPY.pending(waitingOf(zotero))}
         </span>
       )}
-      <p className="zotero-hint zotero-sync-time">
+      <FieldHint className="ms-auto">
         {COPY.lastSynced}{" "}
         <LocalTime dateTime={zotero.syncedAt} detail="minute" />
-      </p>
+      </FieldHint>
       {problem !== undefined && (
-        <div className="zotero-sync-error">
+        <div className="basis-full">
           <Alert>{problem}</Alert>
         </div>
       )}
@@ -274,22 +276,19 @@ function ZoteroListPage({
       flow="flex flex-col gap-4"
       className="list-page"
     >
-      <header className="list-page-top">
-        <BackLink href={back} aria-label={ZOTERO_COPY.setup.back(quest)}>
-          {quest}
-        </BackLink>
-        <div className="list-page-head">
-          <div className="list-page-name">
-            <h2 className="quest-focus-title">{list.name}</h2>
-            <span className="list-section-size">
-              <span aria-hidden={true} className="list-section-dot" />{" "}
-              {COPY.count(open.length)}
-            </span>
-          </div>
-          {owner === true && (
+      <ScrollHeader
+        title={list.name}
+        count={COPY.count(open.length)}
+        back={
+          <BackLink href={back} aria-label={ZOTERO_COPY.setup.back(quest)}>
+            {quest}
+          </BackLink>
+        }
+        actions={
+          owner === true && (
             <Button
               variant="quiet"
-              className="list-page-settings-open"
+              className="shrink-0 px-0 aria-expanded:bg-field aria-expanded:text-primary"
               aria-label={LISTS_COPY.settings}
               title={LISTS_COPY.settings}
               aria-expanded={settingsOpen}
@@ -298,22 +297,23 @@ function ZoteroListPage({
             >
               <Icon name="settings" />
             </Button>
-          )}
-        </div>
+          )
+        }
+      >
         {owner === true && (
           <div
             id={settingsId}
-            className="list-page-settings"
+            className="mt-4 rounded-box border border-line/70 bg-field/45 p-4"
             hidden={!settingsOpen}
           >
             <ZoteroListSettings questId={questId} zotero={zotero} />
           </div>
         )}
-      </header>
+      </ScrollHeader>
       <SyncBar questId={questId} zotero={zotero} owner={owner} />
       <SyncSummary zotero={zotero} />
       <ListNotices questId={questId} zotero={zotero} owner={owner} />
-      <div className="zotero-search">
+      <div className="@container flex items-center gap-2 [&>.input-field]:min-h-(--target-size) [&>.input-field]:min-w-0 [&>.input-field]:flex-1">
         <label htmlFor={searchId} className="sr-only">
           {COPY.search}
         </label>
@@ -331,7 +331,7 @@ function ZoteroListPage({
         />
       </div>
       {zotero.references.length === 0 && (
-        <p className="list-page-empty">{COPY.empty}</p>
+        <ScrollEmpty>{COPY.empty}</ScrollEmpty>
       )}
       <ZoteroReferences
         questId={questId}

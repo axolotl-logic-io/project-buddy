@@ -3,12 +3,12 @@ import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
 import { ComingUp } from "@/components/coming-up.tsx";
 import { FightCard } from "@/components/fight-card.tsx";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { StreakTable } from "@/components/streak-table.tsx";
 import { Card } from "@/components/ui/card.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
 import {
   PageWorkspace,
@@ -50,7 +50,10 @@ export default async function HomePage(): Promise<JSX.Element> {
             <HomePlaces rites={user.ritesEnabled} />
             <FolioDivider />
           </div>
-          <section aria-label={HEALTH_COPY.heading} className="home-vitals">
+          <section
+            aria-label={HEALTH_COPY.heading}
+            className="@container flex flex-col gap-3"
+          >
             <Card as="div" className="flex flex-col gap-3">
               <Vitals experience={experience} health={activity.health} />
             </Card>

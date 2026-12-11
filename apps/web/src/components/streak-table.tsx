@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import {
+  type ComponentProps,
   type JSX,
   type ReactNode,
   useCallback,
@@ -19,9 +19,11 @@ import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
+import { CheckSquare } from "@/components/ui/check-square.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
+import { Heading, TextLink } from "@/components/ui/typography.tsx";
 import { useBrowserToday } from "@/components/use-browser-today.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
@@ -69,6 +71,16 @@ const CHECKABLE: ReadonlySet<DayMark> = new Set([
   "pending",
   "unadded",
 ]);
+const STREAK_MARK_STYLE: Record<
+  DayMark,
+  ComponentProps<typeof CheckSquare>["mark"]
+> = {
+  done: "checked",
+  missed: "unchecked",
+  pending: "pending",
+  unadded: "unadded",
+  untracked: "untracked",
+};
 
 // One task's mark in one period in one quest, checked or unchecked.
 interface Mark extends MarkChange {
@@ -116,31 +128,40 @@ function Square({
   }, [onMark, questId, number, date, done]);
   const period = periodName(cadence, date);
   let square = (
-    <span className="streak-square" data-mark={mark}>
+    <CheckSquare mark={STREAK_MARK_STYLE[mark]}>
       <span className="sr-only">{HOME_COPY.period(period, mark)}</span>
-    </span>
+    </CheckSquare>
   );
   if (CHECKABLE.has(mark)) {
     square = (
       <button
         aria-label={HOME_COPY.square(text, period)}
         aria-pressed={done}
-        className="streak-target"
+        className="group/streak grid min-h-(--target-size) w-full cursor-pointer place-items-center focus-visible:outline-2 focus-visible:outline-focus focus-visible:-outline-offset-(--focus-offset)"
         onClick={toggle}
         type="button"
       >
-        <span className="streak-square" data-mark={mark}>
+        <CheckSquare
+          className="group-hover/streak:border-primary"
+          mark={STREAK_MARK_STYLE[mark]}
+        >
           {done && <Icon name="check" />}
-        </span>
+        </CheckSquare>
       </button>
     );
   }
   return (
-    <td className="streak-cell" data-current={current}>
+    <td
+      className="@max-streak-table:row-start-2 grid place-items-center self-stretch data-[current=true]:bg-period-current"
+      data-current={current}
+    >
       {square}
     </td>
   );
 }
+
+const STREAK_ROW =
+  "grid grid-cols-streak items-center @max-streak-table:grid-cols-streak-compact";
 
 // One quest's recurring tasks of one cadence under a link to the quest,
 // each with its squares and its streak.
@@ -160,19 +181,29 @@ function QuestRows({
   const rows = markRows(history, tasks, dates);
   const current = periodOf(history.today, cadence);
   return (
-    <tbody>
-      <tr className="streak-row streak-quest">
-        <th colSpan={dates.length + 2} scope="rowgroup">
-          <Link className="text-link" href={`/quests/${quest.id}`}>
-            {quest.name}
-          </Link>
+    <tbody className="flex flex-col">
+      <tr
+        className={`${STREAK_ROW} in-[thead+tbody]:mt-0 mt-2 border-line border-t in-[thead+tbody]:border-t-0 pt-2`}
+      >
+        <th
+          className="wrap-anywhere col-span-full py-1 text-start font-semibold"
+          colSpan={dates.length + 2}
+          scope="rowgroup"
+        >
+          <TextLink href={`/quests/${quest.id}`}>{quest.name}</TextLink>
         </th>
       </tr>
       {rows.map((row) => {
         const streak = chains.get(row.number)?.streak ?? 0;
         return (
-          <tr className="streak-row" key={row.number}>
-            <th className="streak-task" scope="row">
+          <tr
+            className={`${STREAK_ROW} border-line/40 border-t nth-2:border-t-0`}
+            key={row.number}
+          >
+            <th
+              className="wrap-anywhere @max-streak-table:col-span-7 @max-streak-table:row-start-1 py-2 @max-streak-table:ps-0 ps-3 @max-streak-table:pt-2 @max-streak-table:pb-0 text-start font-normal"
+              scope="row"
+            >
               {row.text}
             </th>
             {row.marks.map((mark, index) => {
@@ -191,9 +222,9 @@ function QuestRows({
                 />
               );
             })}
-            <td className="streak-count">
+            <td className="@max-streak-table:col-start-8 @max-streak-table:row-span-2 @max-streak-table:row-start-1 pe-1 text-end tabular-nums">
               <strong>{formatCount(streak)}</strong>
-              <span className="streak-unit">
+              <span className="sr-only @max-streak-table:not-sr-only @max-streak-table:block @max-streak-table:text-muted @max-streak-table:text-xs">
                 {HOME_COPY.streakUnit(streak, cadence)}
               </span>
             </td>
@@ -243,21 +274,24 @@ function CadenceTable({
     STREAK_TABLE_PERIODS,
   );
   return (
-    <Card aria-labelledby={headingId} className="streak-cadence">
-      <header className="streak-cadence-head">
-        <h2 className="section-heading" id={headingId}>
-          {heading}
-        </h2>
+    <Card
+      aria-labelledby={headingId}
+      className="@container flex flex-col gap-1"
+    >
+      <header className="flex flex-wrap items-baseline gap-x-2">
+        <Heading id={headingId}>{heading}</Heading>
         <p className="text-muted text-sm">{starts}</p>
       </header>
       {quests.length === 0 && (
-        <p className="streak-empty text-muted">{HOME_COPY.noTasks(cadence)}</p>
+        <p className="py-2 ps-3 text-muted italic">
+          {HOME_COPY.noTasks(cadence)}
+        </p>
       )}
       {quests.length > 0 && (
-        <table aria-labelledby={headingId} className="streak-table">
-          <thead>
-            <tr className="streak-row streak-head">
-              <th className="streak-task-head" scope="col">
+        <table aria-labelledby={headingId} className="flex w-full flex-col">
+          <thead className="flex flex-col">
+            <tr className={STREAK_ROW}>
+              <th className="@max-streak-table:sr-only" scope="col">
                 <span className="sr-only">{HOME_COPY.taskColumn}</span>
               </th>
               {dates.map((date) => (
@@ -268,7 +302,10 @@ function CadenceTable({
                   today={today}
                 />
               ))}
-              <th className="streak-count-head" scope="col">
+              <th
+                className="self-end py-1 text-end text-muted text-xs"
+                scope="col"
+              >
                 {HOME_COPY.streakColumn}
               </th>
             </tr>
@@ -284,7 +321,7 @@ function CadenceTable({
           ))}
         </table>
       )}
-      <div className="streak-cadence-actions">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <HomeAdd
           words={{
             button: HOME_COPY.addTask(cadence),
@@ -411,7 +448,11 @@ function StreakTable({
 
   const feedback = { add, check, record };
   return (
-    <div className="streak-panel" data-settling={settling} id={STREAKS_ID}>
+    <div
+      className="@container flex flex-col gap-3"
+      data-settling={settling}
+      id={STREAKS_ID}
+    >
       {CADENCES.flatMap((cadence, index) => {
         let kind: keyof typeof feedback | undefined;
         if (latest !== null && latest.cadence === cadence) {
@@ -466,7 +507,10 @@ function StreakTable({
         if (index === 0) {
           return [table];
         }
-        return [<SectionRule key={`${cadence}-rule`} />, table];
+        return [
+          <SectionRule className="my-3" key={`${cadence}-rule`} />,
+          table,
+        ];
       })}
     </div>
   );

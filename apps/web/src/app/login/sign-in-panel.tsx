@@ -1,5 +1,8 @@
 import type { JSX, ReactNode } from "react";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
+import { Ornament } from "@/components/ui/ornament.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 
 // The frame of the pages a signed-out visitor sees: the sign-in page, the
@@ -14,25 +17,17 @@ export function SignInPanel({
 }): JSX.Element {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-16 sm:px-6">
-      <div
-        className="panel flex w-full max-w-sm flex-col gap-6"
-        data-frame="feature"
-      >
-        <FrameCorners />
+      <Panel className="flex w-full max-w-sm flex-col gap-6" emphasis="feature">
         <div className="flex flex-col items-center gap-2 text-center">
-          <span
-            className="ornament"
-            data-ornament="emblem"
-            aria-hidden="true"
-          />
-          <h1 className="site-title">{SITE_COPY.name}</h1>
-          <div className="ornamented-divider" aria-hidden="true">
-            <span className="ornament" data-ornament="divider" />
-          </div>
+          <Ornament kind="emblem" />
+          <Heading as="h1" size="site">
+            {SITE_COPY.name}
+          </Heading>
+          <FolioDivider />
           <p className="w-full break-words text-left text-muted">{intro}</p>
         </div>
         {children}
-      </div>
+      </Panel>
     </div>
   );
 }

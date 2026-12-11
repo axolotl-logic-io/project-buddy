@@ -168,36 +168,52 @@ function isPlaceIcon(name: IconName): name is PlaceIconName {
 
 type IconName = keyof typeof ICON_PATHS | keyof typeof PLACE_ICONS;
 
+const ICON_SIZES = {
+  text: "size-4 in-button-icon:size-4.5",
+  banner: "size-3 sm:size-4",
+  panel: "size-7",
+  tile: "size-4.5",
+  choice: "size-6",
+};
+
 // A small line icon in the text colour around it, as tall as a line of that
 // text, so it lines up with the first line beside it however many lines
-// wrap (put the two in an .icon-line, src/app/roles/icons-notices-panels.css). It is
+// wrap. It is
 // decoration: the words beside it carry the meaning, so assistive
 // technology skips it. className adds layout utilities, such as a position
 // or a turn.
 function Icon({
   name,
   className = "",
+  line = "text",
+  size = "text",
 }: {
   readonly name: IconName;
   readonly className?: string;
+  readonly line?: "text" | "glyph";
+  readonly size?: keyof typeof ICON_SIZES;
 }): JSX.Element {
+  let box = "h-lh";
+  if (line === "glyph") {
+    box = "";
+  }
+  const glyph = ICON_SIZES[size];
+  let drawing: JSX.Element;
   if (isPlaceIcon(name)) {
     const LibraryIcon = PLACE_ICONS[name];
-    return (
-      <span className={`icon ${className}`}>
-        <LibraryIcon aria-hidden="true" focusable="false" />
-      </span>
+    drawing = (
+      <LibraryIcon aria-hidden="true" className={glyph} focusable="false" />
     );
-  }
-  const paths: IconPaths = ICON_PATHS[name];
-  let fill = "none";
-  if (paths.filled === true) {
-    fill = "currentColor";
-  }
-  return (
-    <span className={`icon ${className}`}>
+  } else {
+    const paths: IconPaths = ICON_PATHS[name];
+    let fill = "none";
+    if (paths.filled === true) {
+      fill = "currentColor";
+    }
+    drawing = (
       <svg
         aria-hidden="true"
+        className={glyph}
         fill={fill}
         stroke="currentColor"
         strokeLinecap="round"
@@ -207,6 +223,14 @@ function Icon({
       >
         <path d={paths.stroke} strokeLinejoin={paths.lineJoin} />
       </svg>
+    );
+  }
+  return (
+    <span
+      className={`icon flex shrink-0 items-center ${box} ${className}`}
+      data-icon=""
+    >
+      {drawing}
     </span>
   );
 }

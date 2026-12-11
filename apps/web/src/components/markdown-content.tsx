@@ -35,7 +35,7 @@ const HEADING_COMPONENTS = HEADING_TAGS.map((_, index) =>
 );
 
 // Text as Markdown, with GitHub's extensions and highlighted code, styled
-// from the token contract (performances.css). While the text is still streaming,
+// from the token contract (streamdown.css). While the text is still streaming,
 // unfinished Markdown, such as an open code fence, renders as if it were
 // closed, and a caret marks where the text will continue. Links open in a
 // new tab. Inside a page that already has headings, topHeadingLevel puts
@@ -53,7 +53,7 @@ function MarkdownContent({
   return (
     <Streamdown
       caret="block"
-      className="markdown"
+      className="markdown [&_pre]:wrap-anywhere leading-markdown [&_:is([data-streamdown=link])]:underline-offset-markdown [&_:is(ul,ol)]:ps-6 [&_button:not([data-streamdown=link])]:min-h-6 [&_button:not([data-streamdown=link])]:min-w-6 [&_li]:list-outside [&_pre]:whitespace-pre-wrap"
       codeBlockMaxHeight={0}
       components={
         HEADING_COMPONENTS[topHeadingLevel - 1] ??

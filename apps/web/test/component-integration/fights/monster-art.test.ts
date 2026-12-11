@@ -2,8 +2,10 @@
 // Every monster has a drawing in public/monsters/ that the licence notice
 // Credits links to names, and a style rule that shows it, and every file
 // there is a monster or badge drawing.
+
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
+import { BADGE_MASK, MONSTER_MASK } from "@/components/monster-art-classes.ts";
 import { ACTIVE_MONSTERS, MONSTERS } from "@/fights/monsters.ts";
 
 const FILES: readonly string[] = Object.keys(
@@ -22,7 +24,7 @@ const LICENSE: string = Object.values(
   }),
 ).join("");
 const STYLES: string = Object.values(
-  import.meta.glob<string>("/src/app/roles/fights.css", {
+  import.meta.glob<string>("/src/app/globals.css", {
     query: "?raw",
     import: "default",
     eager: true,
@@ -56,21 +58,15 @@ describe("the monster drawings", () => {
     expect(LICENSE).toContain("https://creativecommons.org/licenses/by/3.0/");
   });
 
-  test("each have a style rule that shows them", () => {
-    const unshown = MONSTERS.filter(
-      ({ id }) =>
-        !STYLES.includes(
-          `.monster-art[data-monster="${id}"] {\n    --monster-art: url("/monsters/${id}.svg");`,
-        ),
-    ).map(({ id }) => id);
-
-    const unshownBadges = [...BADGES].filter(
-      (badge) =>
-        !STYLES.includes(
-          `.monster-badge-art[data-drawing="${badge}"] {\n    --badge-art: url("/monsters/${badge}.svg");`,
-        ),
-    );
-
-    expect([...unshown, ...unshownBadges]).toStrictEqual([]);
-  });
+  test.each(MONSTERS)(
+    "shows $name using its registered masks",
+    ({ id, badge }) => {
+      expect(MONSTER_MASK[id]).toBe(`mask-(--mask-${id})`);
+      expect(BADGE_MASK[badge]).toBe(`mask-(--mask-${badge})`);
+      expect(STYLES).toContain(`--mask-${id}: url("/monsters/${id}.svg");`);
+      expect(STYLES).toContain(
+        `--mask-${badge}: url("/monsters/${badge}.svg");`,
+      );
+    },
+  );
 });

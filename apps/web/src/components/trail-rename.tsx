@@ -13,10 +13,11 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import { TextInput } from "@/components/ui/field-control.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import { LIST_WORD_MAX } from "@/lists/list.ts";
 import { renameListAction } from "@/lists/rename-list-action.ts";
@@ -129,7 +130,7 @@ function NameEditor({
         <input key={field} type="hidden" name={field} value={value} />
       ))}
       <TextInput
-        className="trail-rename-input"
+        className="min-h-(--target-size) w-full min-w-0 font-heading text-section-heading sm:text-page-heading"
         name="name"
         value={draft}
         onChange={updateDraft}
@@ -197,13 +198,13 @@ function TrailRename({
     shown = saved;
   }
   return (
-    <div className="trail-rename">
+    <div className="trail-rename in-[.trail-band]:shrink-0 in-[.trail-band]:self-center">
       <Dialog.Root open={editing} onOpenChange={setEditing}>
         <Dialog.Trigger asChild={true}>
           <Button
             ref={renameRef}
             variant="quiet"
-            className="trail-rename-edit"
+            className="in-[.trail-band]:my-trail-rename shrink-0 justify-center"
             aria-label={renaming.copy.open}
             title={renaming.copy.open}
             onClick={open}
@@ -212,19 +213,17 @@ function TrailRename({
           </Button>
         </Dialog.Trigger>
         <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content
-            className="dialog-panel"
+          <DialogShade />
+          <DialogSurface
             aria-describedby={undefined}
             onEscapeKeyDown={preventDismiss}
             onPointerDownOutside={preventDismiss}
           >
-            <FrameCorners />
-            <Dialog.Title className="section-heading">
-              {renaming.copy.label}
+            <Dialog.Title asChild={true}>
+              <Heading>{renaming.copy.label}</Heading>
             </Dialog.Title>
             <NameEditor renaming={renaming} name={shown} onClose={close} />
-          </Dialog.Content>
+          </DialogSurface>
         </Dialog.Portal>
       </Dialog.Root>
       <div className="sr-only">

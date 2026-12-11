@@ -3,6 +3,7 @@
 import { type JSX, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { signOutAction, signOutEverywhereAction } from "./actions.ts";
 
@@ -20,9 +21,7 @@ export function SignOutButtons(): JSX.Element {
           {ACCOUNT_COPY.signOut}
         </Button>
       </form>
-      <div className="ornamented-divider" aria-hidden="true">
-        <span className="ornament" data-ornament="divider" />
-      </div>
+      <FolioDivider />
       <p className="text-muted">{ACCOUNT_COPY.signOutEverywhereDescription}</p>
       <form action={signOutEverywhereAction} ref={everywhereFormRef}>
         <noscript>
@@ -37,7 +36,10 @@ export function SignOutButtons(): JSX.Element {
           onConfirm={signOutEverywhere}
           title={ACCOUNT_COPY.signOutEverywhereTitle}
           trigger={
-            <Button className="sign-out-confirmation-trigger" variant="danger">
+            <Button
+              className="in-[form:has(>noscript>button)]:hidden"
+              variant="danger"
+            >
               {ACCOUNT_COPY.signOutEverywhere}
             </Button>
           }

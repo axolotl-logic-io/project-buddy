@@ -3,6 +3,7 @@
 import { Tabs } from "radix-ui";
 import type { JSX, ReactNode } from "react";
 import { POINTER_FOCUS_HANDLERS } from "@/components/tab-pointer-focus.ts";
+import { FOLDER_TAB_CLASSES } from "@/components/ui/folder-tab-classes.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 
 // One filter of a collection: its tab's name, how many things it holds and
@@ -36,29 +37,38 @@ function LedgerTabs({
   readonly children?: ReactNode;
 }): JSX.Element {
   return (
-    <Tabs.Root className="ledger" onValueChange={onValueChange} value={value}>
-      <Tabs.List aria-label={label} className="ledger-tabs">
+    <Tabs.Root
+      className="@container flex min-w-0 in-page-frame:flex-1 flex-col"
+      onValueChange={onValueChange}
+      value={value}
+    >
+      <Tabs.List
+        aria-label={label}
+        className="flex min-w-0 items-end @max-md:gap-0.75 gap-1 @max-md:px-1 px-2.5"
+      >
         {pages.map((page) => (
           <Tabs.Trigger
-            className="ledger-tab"
+            className={`group/ledger-tab @max-md:flex-col @max-md:justify-center @max-md:gap-0.5 gap-2 @max-md:px-1.75 px-3.5 @max-md:py-1 @max-md:text-dense text-ledger-tab @max-md:leading-tight data-[state=active]:z-2 data-[state=active]:bg-(--card-paper) data-pointer-focus:focus-visible:outline-none ${FOLDER_TAB_CLASSES}`}
             key={page.value}
             value={page.value}
             {...POINTER_FOCUS_HANDLERS}
           >
             {page.label}{" "}
-            <span className="ledger-count">{formatCount(page.count)}</span>
+            <span className="min-w-5.5 rounded-full bg-line/20 px-1.5 text-center font-body font-semibold text-xs tabular-nums @max-md:leading-4 leading-5 group-data-[state=active]/ledger-tab:bg-action-fill group-data-[state=active]/ledger-tab:text-on-action">
+              {formatCount(page.count)}
+            </span>
           </Tabs.Trigger>
         ))}
       </Tabs.List>
-      <div className="ledger-sheet">
-        {head !== undefined && <div className="ledger-head">{head}</div>}
+      <div className="relative z-1 flex min-w-0 in-page-frame:flex-1 flex-col gap-2 rounded-box in-page-frame:rounded-b-none border border-line in-page-frame:border-b-0 bg-(--card-paper) @max-md:px-0 px-2 not-has-[>header]:pt-1 in-page-frame:pb-6 pb-1 shadow-ledger-sheet">
+        {head !== undefined && (
+          <header className="@max-md:mx-2 flex min-w-0 flex-wrap items-center justify-between gap-x-2 border-line/45 border-b @max-md:px-0 px-1.5">
+            {head}
+          </header>
+        )}
         {children}
         {pages.map((page) => (
-          <Tabs.Content
-            className="ledger-page"
-            key={page.value}
-            value={page.value}
-          >
+          <Tabs.Content className="min-w-0" key={page.value} value={page.value}>
             {page.content}
           </Tabs.Content>
         ))}

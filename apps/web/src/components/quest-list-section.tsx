@@ -263,11 +263,11 @@ function QuestListSection({
           <ListChangeNotices changes={changes} other={tally.status} />
           {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
         </NoticeSlot>
-        <div className="pinned-foot">
+        <div className="-mx-1.5 flex flex-wrap items-center gap-x-1 border-line/50 border-t text-sm [.pinned-head+&]:border-t-0">
           <Button
             ref={openRef}
             variant="quiet"
-            className="list-section-add"
+            className="shrink-0 gap-1.5 px-2 font-normal text-primary text-sm underline decoration-1 underline-offset-4"
             aria-label={QUEST_OVERVIEW_COPY.addTo(list.type, list.name)}
             aria-haspopup="dialog"
             onClick={startAdding}
@@ -281,7 +281,7 @@ function QuestListSection({
           {/* While a performance runs the candle's place stays, so starting
               one moves nothing in the row. */}
           {rites === undefined && (
-            <span aria-hidden={true} className="rite-open-room" />
+            <span aria-hidden={true} className="w-(--target-size) shrink-0" />
           )}
         </div>
         {itemDialog !== undefined && (

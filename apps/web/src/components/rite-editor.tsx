@@ -213,7 +213,7 @@ function RiteEditor({
   );
   return (
     <form
-      className="rite-editor"
+      className="flex min-w-0 flex-col gap-4"
       data-settling={settling}
       onSubmit={submitRite}
     >
@@ -276,7 +276,7 @@ function RiteEditor({
         />
       )}
       <PlaceholderLegend />
-      <div className="rite-savebar">
+      <div className="flex flex-wrap gap-2 border-line border-t pt-4">
         <Button type="submit" disabled={pending}>
           {GRIMOIRE_COPY.save}
         </Button>

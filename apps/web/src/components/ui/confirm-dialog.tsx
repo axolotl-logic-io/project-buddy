@@ -9,8 +9,9 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 
 // The modal <dialog> the element is in, if any. A modal dialog sits in the
 // browser's top layer, above anything portalled to the body.
@@ -90,14 +91,10 @@ export function ConfirmDialog({
         {trigger}
       </AlertDialog.Trigger>
       <AlertDialog.Portal container={container}>
-        <AlertDialog.Overlay className="dialog-overlay" />
-        <AlertDialog.Content
-          className="dialog-panel"
-          onCloseAutoFocus={restoreFocus}
-        >
-          <FrameCorners />
-          <AlertDialog.Title className="section-heading">
-            {title}
+        <DialogShade confirm={true} />
+        <DialogSurface kind="confirm" onCloseAutoFocus={restoreFocus}>
+          <AlertDialog.Title asChild={true}>
+            <Heading>{title}</Heading>
           </AlertDialog.Title>
           <AlertDialog.Description className="text-muted">
             {description}
@@ -113,7 +110,7 @@ export function ConfirmDialog({
               </Button>
             </AlertDialog.Action>
           </div>
-        </AlertDialog.Content>
+        </DialogSurface>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

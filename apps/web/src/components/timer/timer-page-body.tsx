@@ -11,13 +11,19 @@ function TimerPageBody({
   readonly focus?: boolean;
   readonly children: ReactNode;
 }): JSX.Element {
-  let layout = "mx-auto my-8 w-full max-w-[49rem] px-4 sm:my-10 sm:px-6";
+  let viewport: "page" | undefined;
+  let layout = "mx-auto my-8 w-full max-w-timer-setup px-4 sm:my-10 sm:px-6";
   if (running === true) {
+    viewport = "page";
     layout =
-      "timer-page-viewport h-[calc(100dvh-var(--page-header-height))] data-[timer-focus=true]:h-dvh";
+      "timer-viewport-container h-timer-page data-[timer-focus=true]:h-dvh";
   }
   return (
-    <div className={`flex min-w-0 flex-col ${layout}`} data-timer-focus={focus}>
+    <div
+      className={`flex min-w-0 flex-col ${layout}`}
+      data-timer-focus={focus}
+      data-timer-viewport={viewport}
+    >
       {children}
     </div>
   );

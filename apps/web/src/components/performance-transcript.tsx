@@ -43,9 +43,9 @@ function PerformanceTranscript({
         running={false}
         topHeadingLevel={3}
       />
-      <ol className="performance-entries">
+      <ol className="grid gap-3 empty:hidden">
         {entries.map((entry) => (
-          <li key={entry.id} className="performance-entry">
+          <li key={entry.id} className="grid min-w-0 gap-2">
             <TranscriptEntry
               author={entry.author}
               text={entry.text}

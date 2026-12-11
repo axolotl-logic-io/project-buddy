@@ -1,8 +1,9 @@
 "use client";
 
-import { type JSX, useId } from "react";
+import type { JSX } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { SettingChoice } from "@/components/ui/setting-choice.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { FEATURES_COPY } from "@/ui/copy/features.ts";
 import { type SetFeaturesState, setFeaturesAction } from "./actions.ts";
@@ -22,7 +23,6 @@ export function FeaturesForm({
     setFeaturesAction,
     IDLE,
   );
-  const hintId = useId();
   let rites = ritesEnabled;
   let status = "";
   if (state.kind === "saved") {
@@ -35,20 +35,13 @@ export function FeaturesForm({
       onSubmit={submit}
       className="flex flex-col gap-3"
     >
-      <div className="setting-choice">
-        <label className="setting-choice-label">
-          <input
-            aria-describedby={hintId}
-            defaultChecked={rites}
-            name="rites"
-            type="checkbox"
-          />
-          <span>{FEATURES_COPY.rites}</span>
-        </label>
-        <p className="setting-choice-hint" id={hintId}>
-          {FEATURES_COPY.ritesHint}
-        </p>
-      </div>
+      <SettingChoice
+        checked={rites}
+        hint={FEATURES_COPY.ritesHint}
+        kind="checkbox"
+        label={FEATURES_COPY.rites}
+        name="rites"
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Button aria-busy={pending} disabled={pending} type="submit">
           {FEATURES_COPY.save}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   type ChangeEvent,
   type JSX,
@@ -26,6 +25,7 @@ import { TranscriptEntry } from "@/components/performance-transcript.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextAreaField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { usePerformanceScroll } from "@/components/use-performance-scroll.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
@@ -277,13 +277,13 @@ function MessageComposer({
   }, [retry]);
   return (
     <div
-      className="performance-thread gap-3"
+      className="performance-thread [:root:has(&)]:overflow-anchor-none grid min-w-0 gap-3 pb-(--performance-keyboard-inset)"
       data-settling={settling}
       ref={root}
     >
       {children}
       {request !== false && request !== undefined && (
-        <div className="performance-entry">
+        <div className="grid min-w-0 gap-2">
           <TranscriptEntry
             author={author}
             text={request.text}
@@ -291,7 +291,10 @@ function MessageComposer({
           />
         </div>
       )}
-      <form className="performance-composer grid gap-2" onSubmit={submitAction}>
+      <form
+        className="sticky bottom-(--performance-keyboard-inset) z-2 grid gap-2 bg-surface"
+        onSubmit={submitAction}
+      >
         <TextAreaField
           label={PERFORMANCE_COPY.message}
           name="text"
@@ -300,7 +303,7 @@ function MessageComposer({
           onChange={enter}
           value={saved.text}
         />
-        <div className="performance-actions">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="submit"
             disabled={busy === true || saved.text.trim() === ""}
@@ -334,9 +337,9 @@ function MessageComposer({
             {signedOut === true && (
               <>
                 {" "}
-                <Link href={SIGN_IN_PATH} className="text-link">
+                <TextLink href={SIGN_IN_PATH}>
                   {PERFORMANCE_COPY.signIn}
-                </Link>
+                </TextLink>
               </>
             )}
           </Alert>

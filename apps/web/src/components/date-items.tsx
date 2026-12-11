@@ -15,16 +15,23 @@ import {
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DateDraft, DatedRow } from "@/components/dated.ts";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import { useListChanges } from "@/components/list-changes.ts";
 import { holds } from "@/components/list-filters.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
+import { ScrollEmpty } from "@/components/scroll-heading.tsx";
+import {
+  AddBox,
+  AddBoxField,
+  AddBoxHint,
+  AddBoxRow,
+} from "@/components/ui/add-box.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   EditableList,
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId } from "@/ids.ts";
 import { isPast, splitPast } from "@/lists/dates.ts";
@@ -167,13 +174,11 @@ function DateItems({
   const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
   return (
     <EditableListScope blocked={busy}>
-      <form className="add-box" aria-label={field} onSubmit={openAdd}>
-        <div className="add-box-row">
-          <Icon name="search" />
-          <input
+      <AddBox aria-label={field} onSubmit={openAdd}>
+        <AddBoxRow icon="search">
+          <AddBoxField
             ref={inputRef}
             type="search"
-            className="add-box-field"
             aria-label={field}
             aria-describedby={hintId}
             placeholder={LIST_PAGE_COPY.search(list.type)}
@@ -184,23 +189,29 @@ function DateItems({
           <Button type="submit" disabled={busy}>
             {LIST_PAGE_COPY.add}
           </Button>
-        </div>
-        <p id={hintId} className="add-box-hint" aria-live="polite">
+        </AddBoxRow>
+        <AddBoxHint id={hintId} className="text-muted" aria-live="polite">
           {hint}
-        </p>
+        </AddBoxHint>
         <ListChangeNotices changes={changes} />
-      </form>
+      </AddBox>
       <FolioDivider />
       <div ref={listRef} className="date-list">
         {past.length > 0 && (
           <details
             aria-labelledby={pastHeadingId}
-            className="date-past"
+            className="date-past group/past mb-1 border-line/60 border-b border-dashed pb-1"
             open={pastOpen}
             onToggle={toggle}
           >
-            <summary className="date-past-head" id={pastHeadingId}>
-              <Icon name="chevron-right" />
+            <summary
+              className="flex min-h-(--target-size) cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 font-semibold text-muted text-sm hover:text-foreground [&::-webkit-details-marker]:hidden"
+              id={pastHeadingId}
+            >
+              <Icon
+                className="group-open/past:rotate-90 motion-safe:transition-transform"
+                name="chevron-right"
+              />
               {DATES_COPY.pastCount(past.length)}
             </summary>
             <EditableList label={DATES_COPY.past}>{past.map(row)}</EditableList>
@@ -211,9 +222,7 @@ function DateItems({
         )}
       </div>
       {found.length === 0 && search !== "" && (
-        <p className="list-page-empty">
-          {LIST_PAGE_COPY.noMatch(list.type, search)}
-        </p>
+        <ScrollEmpty>{LIST_PAGE_COPY.noMatch(list.type, search)}</ScrollEmpty>
       )}
       {itemMove.dialog}
       {dates.dialog}

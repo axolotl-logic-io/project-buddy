@@ -19,8 +19,10 @@ import { Button } from "@/components/ui/button.tsx";
 import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
   DialogChoice,
+  DialogChoices,
   DialogStepFoot,
-  DialogStepMarks,
+  DialogStepForm,
+  DialogSteps,
 } from "@/components/ui/dialog-steps.tsx";
 import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
@@ -64,19 +66,15 @@ function TemplateStep({
     [onNext],
   );
   return (
-    <form className="dialog-step-form" onSubmit={next}>
-      <div
-        className="dialog-choices quest-template-choices"
+    <DialogStepForm onSubmit={next}>
+      <DialogChoices
+        className="min-w-0 grid-cols-1 gap-2.5"
+        label={NEW_QUEST_COPY.templateLegend}
         role="radiogroup"
-        aria-labelledby={`${groupId}-legend`}
       >
-        <span className="sr-only" id={`${groupId}-legend`}>
-          {NEW_QUEST_COPY.templateLegend}
-        </span>
         {QUEST_TEMPLATES.map(({ id, name, summary, icon, lists }) => (
           <DialogChoice
             key={id}
-            className="quest-template-choice"
             group={groupId}
             value={id}
             checked={id === templateId}
@@ -90,7 +88,7 @@ function TemplateStep({
             onChoose={onChoose}
           />
         ))}
-      </div>
+      </DialogChoices>
       <DialogStepFoot>
         <Dialog.Close asChild={true}>
           <Button variant="quiet">{NEW_QUEST_COPY.cancel}</Button>
@@ -100,7 +98,7 @@ function TemplateStep({
           <Icon name="chevron-right" />
         </Button>
       </DialogStepFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -148,12 +146,7 @@ function NewQuestForm({
     [onStart],
   );
   return (
-    <form
-      className="dialog-step-form"
-      ref={formRef}
-      noValidate={true}
-      onSubmit={start}
-    >
+    <DialogStepForm ref={formRef} noValidate={true} onSubmit={start}>
       <TextField
         autoComplete="off"
         defaultValue={entered.name}
@@ -177,7 +170,7 @@ function NewQuestForm({
       <DialogStepFoot backLabel={NEW_QUEST_COPY.back} onBack={back}>
         <Button type="submit">{NEW_QUEST_COPY.start}</Button>
       </DialogStepFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -322,14 +315,14 @@ function NewQuest(): JSX.Element {
         </Button>
       }
     >
-      <div className="dialog-step-form" ref={stepRef}>
-        <DialogStepMarks
-          current={current}
-          label={NEW_QUEST_COPY.steps}
-          steps={STEPS}
-        />
+      <DialogSteps
+        ref={stepRef}
+        current={current}
+        label={NEW_QUEST_COPY.steps}
+        steps={STEPS}
+      >
         {step}
-      </div>
+      </DialogSteps>
     </FormDialog>
   );
 }

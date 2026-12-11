@@ -11,9 +11,10 @@ import {
 } from "react";
 import { usePerformanceStart } from "@/components/performance-start.ts";
 import { Button } from "@/components/ui/button.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { List } from "@/lists/list-store.ts";
 import { type Rite, riteFirstMessage } from "@/rites/rite.ts";
 import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
@@ -40,15 +41,18 @@ function RiteGroup({
     return undefined;
   }
   return (
-    <fieldset className="rite-group">
-      <legend className="rite-group-label">{legend}</legend>
+    <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
+      <legend className="text-(color:--rubric) all-small-caps mb-1.5 p-0 font-heading font-semibold text-sm tracking-wider">
+        {legend}
+      </legend>
       {rites.map((rite) => (
         <label
           key={rite.id}
-          className="rite-option"
+          className="relative grid min-h-(--target-size) cursor-pointer grid-cols-row-leading items-start gap-x-2.5 gap-y-0.5 rounded-control border border-line/70 bg-field px-3 py-2.5 before:mt-0.5 before:size-5 before:rounded-full before:border-2 before:border-line before:bg-field has-checked:inset-ring has-checked:inset-ring-primary has-checked:border-primary has-checked:bg-rite-chosen has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-(--focus-offset) has-checked:before:border-primary has-checked:before:bg-radio-dot"
           htmlFor={`${groupId}-${rite.id}`}
         >
           <input
+            className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
             id={`${groupId}-${rite.id}`}
             type="radio"
             name="riteId"
@@ -56,8 +60,12 @@ function RiteGroup({
             defaultChecked={rite.id === first}
             required={true}
           />
-          <span className="rite-option-name">{rite.name}</span>
-          <q className="rite-option-message">{riteFirstMessage(rite, list)}</q>
+          <span className="wrap-anywhere font-heading font-semibold">
+            {rite.name}
+          </span>
+          <q className="wrap-anywhere col-start-2 block text-muted text-xs italic leading-snug">
+            {riteFirstMessage(rite, list)}
+          </q>
         </label>
       ))}
     </fieldset>
@@ -99,20 +107,20 @@ function RiteForm({
   const own = rites.filter(({ source }) => source === "own");
   return (
     <>
-      <div className="rite-dialog-head">
-        <Dialog.Title className="section-heading">
-          {QUEST_OVERVIEW_COPY.performRite}
+      <div className="-me-2 -mt-2 flex items-start justify-between gap-2">
+        <Dialog.Title asChild={true}>
+          <Heading className="pt-2">{QUEST_OVERVIEW_COPY.performRite}</Heading>
         </Dialog.Title>
         <Dialog.Close asChild={true}>
-          <Button aria-label={COPY.close} variant="quiet">
+          <Button aria-label={COPY.close} className="px-0" variant="icon">
             <Icon name="close" />
           </Button>
         </Dialog.Close>
       </div>
-      <Dialog.Description className="rite-dialog-list">
+      <Dialog.Description className="-mt-3 text-muted text-sm">
         {COPY.on(list.name)}
       </Dialog.Description>
-      <form className="rite-dialog-form" onSubmit={perform}>
+      <form className="flex flex-col gap-4" onSubmit={perform}>
         <RiteGroup
           legend={COPY.builtIn}
           rites={builtIn}
@@ -199,30 +207,26 @@ function RiteDialog({
       <Dialog.Trigger asChild={true}>
         <Button
           variant="quiet"
-          className="rite-open"
+          className="shrink-0 px-0"
           aria-busy={waitingHere}
           aria-disabled={starting}
           aria-label={QUEST_OVERVIEW_COPY.performRiteOn(list.name)}
           ref={triggerRef}
           title={QUEST_OVERVIEW_COPY.performRiteOn(list.name)}
         >
-          <Icon name="candle" />
+          <Icon className="text-(color:--rubric)" name="candle" />
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content
-          className="dialog-panel rite-dialog"
-          onCloseAutoFocus={placeFocus}
-        >
-          <FrameCorners />
+        <DialogShade />
+        <DialogSurface className="rite-dialog" onCloseAutoFocus={placeFocus}>
           <RiteForm
             list={list}
             rites={rites}
             refusal={refusal}
             onPerform={perform}
           />
-        </Dialog.Content>
+        </DialogSurface>
       </Dialog.Portal>
     </Dialog.Root>
   );

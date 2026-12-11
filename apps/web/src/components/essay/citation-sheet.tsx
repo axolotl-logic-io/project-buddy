@@ -14,7 +14,7 @@ import {
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { TextInput } from "@/components/ui/field-control.tsx";
-import { FormStatus } from "@/components/ui/form-message.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { WorksCitedText } from "@/components/zotero/zotero-references.tsx";
 import {
   CITATION_TEXT,
@@ -38,19 +38,21 @@ function ReferenceChoice({
   const { entry, defaultText } = reference;
   return (
     <Button
-      className="citation-choice"
+      className="flex w-full flex-col items-start gap-1 rounded-none border-0 border-line/55 border-b px-2 py-2.5 text-start font-normal no-underline hover:bg-primary/15 focus-visible:bg-primary/15"
       variant="quiet"
       disabled={defaultText === null}
       onClick={select}
     >
       <WorksCitedText entry={entry} />
       {defaultText !== null && (
-        <span className="citation-default">
+        <span className="font-semibold text-muted text-sm">
           {COPY.citationPreview(defaultText)}
         </span>
       )}
       {defaultText === null && (
-        <span className="citation-default">{COPY.citationNeedsSync}</span>
+        <span className="font-semibold text-muted text-sm">
+          {COPY.citationNeedsSync}
+        </span>
       )}
     </Button>
   );
@@ -64,12 +66,14 @@ function CitationGroups({
   readonly choose: (reference: CitationReference) => void;
 }): JSX.Element {
   return (
-    <div className="citation-groups">
+    <div>
       {groups
         .filter(({ references }) => references.length > 0)
         .map(({ id, name, references }) => (
-          <section key={id}>
-            <h3 className="citation-group-name">{name}</h3>
+          <section className="grid" key={id}>
+            <h3 className="mt-2 mb-1 font-semibold text-muted text-sm">
+              {name}
+            </h3>
             {references.map((reference) => (
               <ReferenceChoice
                 key={reference.id}
@@ -201,12 +205,12 @@ function CitationDetails({
     setText(event.currentTarget.value);
   }, []);
   return (
-    <form className="citation-details" onSubmit={submit}>
+    <form className="wrap-anywhere grid min-w-0 gap-3" onSubmit={submit}>
       <p>
-        <WorksCitedText entry={citation.entry} />
+        <WorksCitedText entry={citation.entry} hanging={false} />
       </p>
       {citation.referenceId === null && (
-        <p className="citation-missing">{COPY.noLongerInZotero}</p>
+        <p className="bg-field/70 text-muted">{COPY.noLongerInZotero}</p>
       )}
       <div className="grid gap-1">
         <label htmlFor={id}>{COPY.citationText}</label>
@@ -220,9 +224,9 @@ function CitationDetails({
         <p id={hint} className="text-muted text-sm">
           {COPY.defaultCitationText(citation.defaultText)}
         </p>
-        {invalid === true && <p role="alert">{COPY.citationLength}</p>}
+        {invalid === true && <Alert boxed={false}>{COPY.citationLength}</Alert>}
       </div>
-      <div className="citation-actions">
+      <div className="flex flex-wrap items-center gap-2">
         <Button variant="danger" onClick={remove}>
           {COPY.remove}
         </Button>
@@ -238,7 +242,7 @@ function CitationDetails({
             {COPY.replaceCitation}
           </Button>
         )}
-        <Button className="citation-done" type="submit">
+        <Button className="ms-auto" type="submit">
           {COPY.citationDone}
         </Button>
       </div>
@@ -270,8 +274,9 @@ function CitationSheet({
   }, []);
   return (
     <FormDialog
-      className="paragraph-context-sheet citation-sheet"
-      overlayClassName="paragraph-context-veil"
+      className="citation-sheet"
+      sheet={true}
+      lightShade={true}
       title={title}
       closeLabel={COPY.close}
       trigger={null}

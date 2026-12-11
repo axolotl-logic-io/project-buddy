@@ -51,6 +51,9 @@ function paintChips(
   }
 }
 
+const CITATION_CHIP =
+  "inline-block min-h-citation max-w-full cursor-pointer wrap-anywhere rounded-control bg-primary/15 px-1.5 align-baseline font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 data-[missing=true]:bg-field/70 data-[missing=true]:text-muted data-[selected=true]:outline-2 data-[selected=true]:outline-primary data-[selected=true]:outline-offset-1";
+
 function ParagraphField({
   draft,
   citations,
@@ -87,7 +90,7 @@ function ParagraphField({
           const chip = document.createElement("button");
           chip.type = "button";
           chip.contentEditable = "false";
-          chip.className = "paragraph-citation";
+          chip.className = CITATION_CHIP;
           chip.setAttribute("data-marker", marker);
           content.append(chip);
         }
@@ -184,7 +187,7 @@ function ParagraphField({
     // biome-ignore lint/a11y/useSemanticElements: The multiline editing host contains interactive inline citations.
     <div
       ref={fieldRef}
-      className="paragraph-field"
+      className="wrap-anywhere supports-[field-sizing:content]:field-sizing-content max-h-96 min-h-48 w-full min-w-0 resize-y overflow-y-auto whitespace-pre-wrap rounded-control border border-primary bg-field p-3 font-heading text-base leading-relaxed focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 supports-[field-sizing:content]:min-h-40"
       tabIndex={0}
       role="textbox"
       aria-label={COPY.paragraphText}

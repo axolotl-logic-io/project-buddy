@@ -28,7 +28,10 @@ function QuestTimer({
     [account, questId],
   );
   return (
-    <div className="quest-timer">
+    <div
+      data-quest-timer=""
+      className="quest-timer timer-quest-dimensions grid min-w-0 gap-3"
+    >
       {schedule !== undefined && (
         <TimerDisplay
           schedule={schedule}

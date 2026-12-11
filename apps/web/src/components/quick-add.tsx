@@ -16,9 +16,8 @@ import {
   useState,
 } from "react";
 import { closePanelAround } from "@/components/close-panel-around.ts";
-import { DateCalendar } from "@/components/date-calendar.tsx";
-import { DateLeaf } from "@/components/date-leaf.tsx";
-import { dayWords } from "@/components/date-words.ts";
+import { chosenCalendarDay } from "@/components/date-calendar-focus.ts";
+import { DateFields } from "@/components/date-fields.tsx";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
@@ -86,15 +85,6 @@ function dayAsked(
 // date's day.
 type QuickAddStep = "text" | "date";
 
-// The day in the calendar that takes Tab: the chosen one.
-function focusChosenDay(within: HTMLElement | null): void {
-  const day = [
-    ...(within?.querySelectorAll<HTMLButtonElement>(".date-calendar-day") ??
-      []),
-  ].find(({ tabIndex }) => tabIndex === 0);
-  day?.focus();
-}
-
 // The quest Quick Add adds to: the quest whose page is open, if it is
 // one of the offered quests, or else the newest.
 function chosenQuest(
@@ -123,25 +113,20 @@ function QuickAddDateStep({
 }): JSX.Element {
   const stepRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    focusChosenDay(stepRef.current);
+    const step = stepRef.current;
+    if (step !== null) {
+      chosenCalendarDay(step)?.focus();
+    }
   }, []);
-  const words = dayWords(day, today);
   return (
-    <div className="date-form" ref={stepRef}>
-      <p className="date-form-text">{text}</p>
-      <DateCalendar
+    <div className="grid min-w-0 gap-3" ref={stepRef}>
+      <DateFields
+        text={text}
         label={DATES_COPY.quickAdd.step}
-        chosen={day}
+        day={day}
         today={today}
         onChoose={onChoose}
       />
-      <p className="date-form-chosen">
-        <DateLeaf words={words} />
-        <span className="date-form-chosen-words">
-          <strong className="date-form-chosen-name">{words.name}</strong>
-          <span>{words.countdown}</span>
-        </span>
-      </p>
     </div>
   );
 }
@@ -204,8 +189,8 @@ function QuickAddFoot({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="quick-add-foot grid min-w-0 items-start gap-x-4">
-      <div className="flex flex-wrap gap-2">{children}</div>
+    <div className="flex min-w-0 items-start gap-x-4 [&>.status-box]:flex-1">
+      <div className="flex shrink-0 flex-wrap gap-2">{children}</div>
       <FormStatus>{status}</FormStatus>
     </div>
   );

@@ -49,6 +49,7 @@ function CadenceMenu({
   disabled,
   portal = false,
   startAligned = false,
+  inAddBox = false,
 }: {
   readonly cadence: Cadence | undefined;
   readonly onChange: (cadence: Cadence | undefined) => void;
@@ -56,6 +57,7 @@ function CadenceMenu({
   readonly disabled: boolean;
   readonly portal?: boolean;
   readonly startAligned?: boolean;
+  readonly inAddBox?: boolean;
 }): JSX.Element {
   const selectedRef = useRef<boolean>(false);
   const choose = useCallback(
@@ -84,25 +86,30 @@ function CadenceMenu({
   if (wide && startAligned !== true) {
     align = "end";
   }
+  let triggerLayout = "";
+  if (inAddBox === true) {
+    triggerLayout =
+      "max-sm:col-span-2 justify-start font-normal data-[recurring=false]:bg-field";
+  }
   return (
     <ActionsMenu
       label={CADENCE_COPY.menu(label)}
       onCloseAutoFocus={focusAfterClose}
-      menuClassName="editable-menu cadence-menu"
+      menu="picker"
       align={align}
       selection={cadence ?? ONE_OFF}
       portal={portal}
       trigger={
         <Button
           variant="secondary"
-          className="cadence-button data-[recurring=true]:border-primary data-[recurring=true]:bg-secondary-surface [.add-box-row>&]:data-[recurring=false]:bg-field"
+          className={`data-[recurring=true]:border-primary data-[recurring=true]:bg-secondary-surface data-[recurring=true]:font-semibold ${triggerLayout}`}
           aria-label={CADENCE_COPY.menu(label)}
           data-recurring={cadence !== undefined}
           disabled={disabled}
         >
           {cadence !== undefined && <Icon name="repeat" />}
           {label}
-          <Icon name="chevron-down" />
+          <Icon className="ms-auto size-4" line="glyph" name="chevron-down" />
         </Button>
       }
     >

@@ -1,11 +1,15 @@
-import Link from "next/link";
 import type { JSX, ReactNode } from "react";
 import {
   dayOfMonth,
   periodName,
   weekdayOf,
 } from "@/components/calendar-days.ts";
+import {
+  type ChangeKind,
+  HealthChange,
+} from "@/components/ui/health-change.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
 import { WORDS_PER_EXPERIENCE } from "@/essays/essay-words.ts";
 import { damageMultipliers } from "@/fights/monsters.ts";
 import { type LogDay, type LogRow, logDayId } from "@/health/activity-log.ts";
@@ -30,7 +34,15 @@ const WEEKDAY = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 });
 
-type ChangeKind = "damage" | "healing" | "experience" | "at-stake" | "none";
+const LOG_NUMBER =
+  "w-26 whitespace-nowrap border-line/30 border-s text-end! @max-sm:w-13 @max-sm:px-1.5!";
+const LOG_TIME = "w-24 whitespace-nowrap text-muted text-dense @max-sm:hidden";
+const LOG_NOTE = "text-muted text-dense";
+const LOG_TABLE =
+  "w-full border-collapse rounded-box border border-line/55 text-activity-log " +
+  "[&_th]:whitespace-nowrap [&_th]:border-line [&_th]:border-b-log-heading [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-semibold [&_th]:text-muted [&_th]:text-dense @max-sm:[&_th]:px-2 " +
+  "[&_td]:border-line/20 [&_td]:border-b [&_td]:px-2.5 [&_td]:py-log-cell [&_td]:align-baseline [&_td]:tabular-nums @max-sm:[&_td]:px-2 " +
+  "[&_tfoot_td]:border-line [&_tfoot_td]:border-t-3 [&_tfoot_td]:border-b-0 [&_tfoot_td]:border-double [&_tfoot_td]:font-bold";
 
 // A change of health or experience in a column, coloured by its kind, or
 // an empty cell when there is none.
@@ -42,13 +54,11 @@ function Change({
   readonly kind: ChangeKind;
 }): JSX.Element {
   if (amount === 0) {
-    return <td className="log-number" />;
+    return <td className={LOG_NUMBER} />;
   }
   return (
-    <td className="log-number">
-      <span className="health-change" data-kind={kind}>
-        {HEALTH_COPY.change(amount)}
-      </span>
+    <td className={LOG_NUMBER}>
+      <HealthChange kind={kind}>{HEALTH_COPY.change(amount)}</HealthChange>
     </td>
   );
 }
@@ -81,11 +91,7 @@ function QuestName({
   if (quest === undefined) {
     return <>{ACTIVITY_LOG_COPY.goneQuest}</>;
   }
-  return (
-    <Link className="text-link" href={`/quests/${quest.id}`}>
-      {quest.name}
-    </Link>
-  );
+  return <TextLink href={`/quests/${quest.id}`}>{quest.name}</TextLink>;
 }
 
 // A row's event: what happened, what it names in bold, and under it a
@@ -106,10 +112,10 @@ function EventCell({
 }): JSX.Element {
   let noteLine: ReactNode = null;
   if (quest === "named" && note !== undefined) {
-    noteLine = <p className="log-note">{note}</p>;
+    noteLine = <p className={LOG_NOTE}>{note}</p>;
   } else if (quest !== "named") {
     noteLine = (
-      <p className="log-note">
+      <p className={LOG_NOTE}>
         {note !== undefined && (
           <>
             {note} {ACTIVITY_LOG_COPY.separator}{" "}
@@ -120,10 +126,10 @@ function EventCell({
     );
   }
   return (
-    <td className="log-event">
-      <span>
+    <td className="pointer-coarse:[&_[data-text-link]]:wrap-anywhere pointer-coarse:[&_[data-text-link]]:inline-flex pointer-coarse:[&_[data-text-link]]:min-h-(--target-size) pointer-coarse:[&_[data-text-link]]:min-w-(--target-size) pointer-coarse:[&_[data-text-link]]:max-w-full pointer-coarse:[&_[data-text-link]]:items-center">
+      <span className="wrap-anywhere">
         {lead}
-        <b>{named}</b>
+        <b className="font-semibold">{named}</b>
         {trail}
       </span>
       {noteLine}
@@ -176,15 +182,21 @@ function Row({
 }): JSX.Element {
   if (row.kind === "circle") {
     return (
-      <tr data-kind="circle">
-        <td className="log-time">{clockTime(row.at, timeZone)}</td>
-        <td className="log-event" colSpan={3}>
-          <span className="log-circle">
-            <Icon className="text-experience" name="sparkle" />
+      <tr className="[&>td]:bg-experience/6" data-kind="circle">
+        <td className={LOG_TIME}>{clockTime(row.at, timeZone)}</td>
+        <td colSpan={3}>
+          <span className="me-2 inline-flex items-center gap-1.5 font-semibold">
+            <Icon
+              className="size-3.5 text-experience"
+              line="glyph"
+              name="sparkle"
+            />
             {ACTIVITY_LOG_COPY.reached}
-            <b>{ACTIVITY_LOG_COPY.circle(row.circle)}</b>
+            <b className="font-semibold">
+              {ACTIVITY_LOG_COPY.circle(row.circle)}
+            </b>
           </span>{" "}
-          <span className="log-note">{row.title}</span>
+          <span className={LOG_NOTE}>{row.title}</span>
         </td>
       </tr>
     );
@@ -196,7 +208,7 @@ function Row({
     }
     return (
       <tr data-kind="adding">
-        <td className="log-time">{clockTime(row.at, timeZone)}</td>
+        <td className={LOG_TIME}>{clockTime(row.at, timeZone)}</td>
         <EventCell
           lead={ACTIVITY_LOG_COPY.added(row.count)}
           named={row.list ?? ACTIVITY_LOG_COPY.goneList}
@@ -244,7 +256,7 @@ function Row({
               <span key={quest?.id ?? monster.id}>
                 {" "}
                 {ACTIVITY_LOG_COPY.separator}{" "}
-                <span className="fight-damage">
+                <span className="text-health">
                   {ACTIVITY_LOG_COPY.hit(monster.name, quest?.name)}
                 </span>
               </span>
@@ -283,7 +295,7 @@ function Row({
                 <span key={quest?.id ?? monster.id}>
                   {" "}
                   {ACTIVITY_LOG_COPY.separator}{" "}
-                  <span className="fight-damage">
+                  <span className="text-health">
                     {ACTIVITY_LOG_COPY.wordHit(monster.name, hit)}
                   </span>
                 </span>
@@ -319,7 +331,7 @@ function Row({
       case "fight-started":
         lead = ACTIVITY_LOG_COPY.fightStarted;
         trail = (
-          <span className="log-preset">
+          <span className="text-muted text-sm">
             {ACTIVITY_LOG_COPY.preset(FIGHTS_COPY.preset(entry.monster))}
           </span>
         );
@@ -330,7 +342,7 @@ function Row({
       case "slaying":
         lead = ACTIVITY_LOG_COPY.slain;
         trail = (
-          <span className="log-preset">
+          <span className="text-muted text-sm">
             {ACTIVITY_LOG_COPY.preset(FIGHTS_COPY.capacity(entry.monster))}
           </span>
         );
@@ -359,9 +371,17 @@ function Row({
       />
     );
   }
+  let timeClass = LOG_TIME;
+  if (
+    entry.kind === "missing" ||
+    entry.kind === "bite" ||
+    entry.kind === "word-shortfall"
+  ) {
+    timeClass += " italic";
+  }
   return (
     <tr data-kind={entry.kind}>
-      <td className="log-time">{when}</td>
+      <td className={timeClass}>{when}</td>
       {cell}
       <Change amount={entry.health} kind={healthKind(entry.health)} />
       <Change amount={entry.experience} kind="experience" />
@@ -373,8 +393,8 @@ function Row({
 function AtStakeRow({ stake }: { readonly stake: AtStake }): JSX.Element {
   if (stake.kind !== "missing") {
     return (
-      <tr data-kind="at-stake">
-        <td className="log-time">{ACTIVITY_LOG_COPY.tonight}</td>
+      <tr className="[&>td]:bg-stripes-at-stake" data-kind="at-stake">
+        <td className={`${LOG_TIME} italic`}>{ACTIVITY_LOG_COPY.tonight}</td>
         <AttackCell attack={stake} tonight={true} />
         <Change amount={stake.health} kind="at-stake" />
         <Change amount={0} kind="none" />
@@ -382,8 +402,8 @@ function AtStakeRow({ stake }: { readonly stake: AtStake }): JSX.Element {
     );
   }
   return (
-    <tr data-kind="at-stake">
-      <td className="log-time">{ACTIVITY_LOG_COPY.tonight}</td>
+    <tr className="[&>td]:bg-stripes-at-stake" data-kind="at-stake">
+      <td className={`${LOG_TIME} italic`}>{ACTIVITY_LOG_COPY.tonight}</td>
       <EventCell
         lead=""
         named={HEALTH_COPY.taskList(stake.tasks.map(({ text }) => text))}
@@ -408,11 +428,16 @@ function StandingRow({
   readonly standing: Standing;
 }): JSX.Element {
   return (
-    <tr data-kind={kind}>
-      <td className="log-time" />
+    <tr
+      className="data-[kind=start]:[&>td]:bg-field/50 data-[kind=start]:[&>td]:text-muted data-[kind=start]:[&>td]:text-sm"
+      data-kind={kind}
+    >
+      <td className={LOG_TIME} />
       <td>{label}</td>
-      <td className="log-number text-health">{formatCount(standing.health)}</td>
-      <td className="log-number text-experience">
+      <td className={`${LOG_NUMBER} text-health`}>
+        {formatCount(standing.health)}
+      </td>
+      <td className={`${LOG_NUMBER} text-experience`}>
         {formatCount(standing.experience)}
       </td>
     </tr>
@@ -455,53 +480,91 @@ function ActivityLogDay({
     end = ACTIVITY_LOG_COPY.now;
   }
   return (
-    <section aria-labelledby={`${id}-heading`} className="log-day" id={id}>
-      <div className="log-day-head">
-        <h2 className="log-day-title" id={`${id}-heading`}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="@container flex min-w-0 scroll-mt-4 flex-col gap-1"
+      id={id}
+    >
+      <div className="flex flex-wrap items-center gap-x-3">
+        <h2
+          className="flex items-baseline gap-1.5 font-heading font-semibold text-sm uppercase tracking-wider"
+          id={`${id}-heading`}
+        >
           <span>{name}</span>
-          <span className="log-day-date">{date}</span>
+          <span className="font-body font-normal text-muted normal-case tracking-normal before:content-log-date">
+            {date}
+          </span>
         </h2>
-        <span aria-hidden="true" className="log-day-rule" />
-        <p className="log-day-change">
+        <span
+          aria-hidden="true"
+          className="border-t-(length:--rule-width) hidden min-w-4 flex-1 border-line/45 sm:block"
+        />
+        <p className="ms-auto inline-flex gap-3 text-sm sm:ms-0">
           <span className="sr-only">
             {ACTIVITY_LOG_COPY.dayChange(
               HEALTH_COPY.change(health),
               HEALTH_COPY.change(experience),
             )}
           </span>
-          <span aria-hidden="true" className="log-unit" data-kind="health">
-            <Icon className="text-health" name="heart" />
-            <span className="health-change" data-kind={healthKind(health)}>
+          <span
+            aria-hidden="true"
+            className="inline-flex items-center gap-1 whitespace-nowrap"
+            data-kind="health"
+          >
+            <Icon className="size-3.5 text-health" line="glyph" name="heart" />
+            <HealthChange kind={healthKind(health)}>
               {HEALTH_COPY.change(health)}
-            </span>
+            </HealthChange>
           </span>
-          <span aria-hidden="true" className="log-unit" data-kind="experience">
-            <Icon className="text-experience" name="sparkle" />
-            <span className="health-change" data-kind={experienceKind}>
+          <span
+            aria-hidden="true"
+            className="inline-flex items-center gap-1 whitespace-nowrap"
+            data-kind="experience"
+          >
+            <Icon
+              className="size-3.5 text-experience"
+              line="glyph"
+              name="sparkle"
+            />
+            <HealthChange kind={experienceKind}>
               {HEALTH_COPY.change(experience)}
-            </span>
+            </HealthChange>
           </span>
         </p>
       </div>
-      <table aria-labelledby={`${id}-heading`} className="log-table">
+      <table aria-labelledby={`${id}-heading`} className={LOG_TABLE}>
         <thead>
           <tr>
-            <th className="log-time" scope="col">
+            <th className={LOG_TIME} scope="col">
               {ACTIVITY_LOG_COPY.timeColumn}
             </th>
             <th scope="col">{ACTIVITY_LOG_COPY.eventColumn}</th>
-            <th className="log-number" scope="col">
-              <span className="log-unit" data-kind="health">
-                <Icon className="text-health" name="heart" />
-                <span className="log-unit-name">
+            <th className={LOG_NUMBER} scope="col">
+              <span
+                className="inline-flex items-center gap-1 whitespace-nowrap"
+                data-kind="health"
+              >
+                <Icon
+                  className="size-3.5 text-health"
+                  line="glyph"
+                  name="heart"
+                />
+                <span className="@max-sm:sr-only">
                   {ACTIVITY_LOG_COPY.healthColumn}
                 </span>
               </span>
             </th>
-            <th className="log-number" scope="col">
-              <span className="log-unit" data-kind="experience">
-                <Icon className="text-experience" name="sparkle" />
-                <span className="log-unit-name">
+            <th className={LOG_NUMBER} scope="col">
+              <span
+                className="inline-flex items-center gap-1 whitespace-nowrap"
+                data-kind="experience"
+              >
+                <Icon
+                  className="size-3.5 text-experience"
+                  line="glyph"
+                  name="sparkle"
+                />
+                <span className="@max-sm:sr-only">
                   {ACTIVITY_LOG_COPY.experienceColumn}
                 </span>
               </span>

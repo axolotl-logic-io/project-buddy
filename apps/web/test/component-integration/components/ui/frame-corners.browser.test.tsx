@@ -6,7 +6,7 @@ import type { JSX } from "react";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
 import { THEME_IDS, THEME_MODES } from "@/themes/themes.ts";
 import { frameCorners } from "../../../support/parts/frame/browser.ts";
 import { boxOf, boxOfNow } from "../../../support/stable/browser.ts";
@@ -19,12 +19,9 @@ const NESTED_NAME = "Nested";
 // A feature panel holding a panel of its own.
 function framed(): JSX.Element {
   return (
-    <section aria-label={FRAME_NAME} className="panel" data-frame="feature">
-      <FrameCorners />
-      <section aria-label={NESTED_NAME} className="panel">
-        <FrameCorners />
-      </section>
-    </section>
+    <Panel as="section" aria-label={FRAME_NAME} emphasis="feature">
+      <Panel as="section" aria-label={NESTED_NAME} />
+    </Panel>
   );
 }
 

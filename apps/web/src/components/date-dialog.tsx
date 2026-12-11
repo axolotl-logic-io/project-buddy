@@ -10,9 +10,8 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { DateCalendar } from "@/components/date-calendar.tsx";
-import { DateLeaf } from "@/components/date-leaf.tsx";
-import { dayWords } from "@/components/date-words.ts";
+import { chosenCalendarDay } from "@/components/date-calendar-focus.ts";
+import { DateFields } from "@/components/date-fields.tsx";
 import type { DateDialogPurpose, DateDraft } from "@/components/dated.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { editorFor } from "@/components/list-changes.ts";
@@ -36,10 +35,7 @@ function focusChosenDay(event: Event): void {
   if (!(target instanceof HTMLElement)) {
     return;
   }
-  // The calendar's day that takes Tab.
-  const day = [
-    ...target.querySelectorAll<HTMLButtonElement>(".date-calendar-day"),
-  ].find(({ tabIndex }) => tabIndex === 0);
+  const day = chosenCalendarDay(target);
   if (day !== undefined) {
     event.preventDefault();
     day.focus();
@@ -110,7 +106,6 @@ function DateForm({
     },
     [check, day, fixedText, onSave, text],
   );
-  const words = dayWords(day, today);
   let shown = refused;
   if (failed) {
     shown = problem;
@@ -119,7 +114,7 @@ function DateForm({
   if (saving) {
     status = purpose.saving;
   }
-  let textField = <p className="date-form-text">{text}</p>;
+  let textField: string | JSX.Element = text;
   if (!fixedText) {
     textField = (
       <TextField
@@ -140,24 +135,17 @@ function DateForm({
     [save],
   );
   return (
-    <form className="date-form" onSubmit={submitSave}>
-      {textField}
-      <DateCalendar
+    <form className="grid min-w-0 gap-3" onSubmit={submitSave}>
+      <DateFields
+        text={textField}
         label={COPY.date}
-        chosen={day}
+        day={day}
         today={today}
         onChoose={choose}
       />
-      <p className="date-form-chosen">
-        <DateLeaf words={words} />
-        <span className="date-form-chosen-words">
-          <strong className="date-form-chosen-name">{words.name}</strong>
-          <span>{words.countdown}</span>
-        </span>
-      </p>
       {shown !== undefined && <Alert>{shown}</Alert>}
       <FormStatus icon="more">{status}</FormStatus>
-      <div className="date-form-foot">
+      <div className="flex flex-wrap justify-end gap-2">
         <Dialog.Close asChild={true}>
           <Button variant="secondary">{COPY.cancel}</Button>
         </Dialog.Close>

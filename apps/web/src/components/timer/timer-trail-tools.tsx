@@ -9,6 +9,7 @@ import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
 import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PanelLabel, PanelRows } from "@/components/ui/panel-section.tsx";
 import type { SoundKind } from "@/sounds/sound-effects.ts";
 import type { TimerPresence } from "@/timer/presence.ts";
 import { TIMER_PATH, type TimerSchedule } from "@/timer/schedule.ts";
@@ -95,7 +96,11 @@ function OthersFollowing({
   readonly schedule: TimerSchedule;
 }): JSX.Element {
   const presence = useTimerPresence(schedule);
-  return <p className="timer-others">{othersText(presence)}</p>;
+  return (
+    <p className="min-w-0 truncate text-muted text-sm">
+      {othersText(presence)}
+    </p>
+  );
 }
 
 // The ways to share a schedule: its link, and a Stream URL for a streaming
@@ -107,13 +112,13 @@ function ShareSchedule({
   readonly schedule: TimerSchedule;
 }): JSX.Element {
   return (
-    <fieldset className="panel-section">
-      <legend className="panel-label">{TIMER_COPY.share}</legend>
-      <div className="panel-rows">
+    <fieldset className="m-0 mt-3 flex min-w-0 flex-col border-0 p-0">
+      <PanelLabel as="legend">{TIMER_COPY.share}</PanelLabel>
+      <PanelRows>
         <CopyLink />
         <StreamUrlGenerator initialSchedule={schedule} trigger="row" />
-      </div>
-      <p className="panel-hint">{TIMER_COPY.shareHint}</p>
+      </PanelRows>
+      <p className="px-2 pt-1 text-muted text-sm">{TIMER_COPY.shareHint}</p>
     </fieldset>
   );
 }
@@ -133,7 +138,7 @@ function TimerTrailTools({
     others = <OthersFollowing schedule={schedule} />;
   }
   return (
-    <div className="timer-trail-tools">
+    <div className="ms-auto flex min-w-min items-center gap-3 self-center">
       {others}
       <TimerPreferences>
         <PanelLink href={TIMER_PATH}>{TIMER_COPY.startNewTimer}</PanelLink>

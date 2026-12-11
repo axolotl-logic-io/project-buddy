@@ -110,7 +110,7 @@ function OutlineDialog({
       onOpenAutoFocus={focusField}
       onCloseAutoFocus={restoreFocus}
     >
-      <form ref={formRef} className="essay-dialog" onSubmit={onSubmit}>
+      <form ref={formRef} className="grid gap-3" onSubmit={onSubmit}>
         {(kind === "topic" || kind === "rename") && (
           <TextField
             label={COPY.topicName}
@@ -134,7 +134,7 @@ function OutlineDialog({
           />
         )}
         {problem !== "" && <Alert>{problem}</Alert>}
-        <Button type="submit" disabled={busy}>
+        <Button className="justify-self-start" type="submit" disabled={busy}>
           {COPY.save}
         </Button>
       </form>

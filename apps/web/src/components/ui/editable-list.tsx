@@ -126,7 +126,7 @@ function EditableList({
   return (
     <ReorderableList
       label={label}
-      className="editable-list"
+      className="editable-list flex min-w-0 flex-col gap-0 font-body in-[:is(.list-page,.list-section)]:text-base text-sm data-[layout=cards]:grid data-[layout=cards]:grid-cols-editable-cards data-[layout=cards]:gap-3"
       layout={layout}
       onMove={onMove}
     >
@@ -343,14 +343,18 @@ function TextEditor({
     Field = "textarea";
   }
   return (
-    <fieldset ref={formRef} className="editable-form" aria-label={editor.label}>
+    <fieldset
+      ref={formRef}
+      className="editable-form col-start-1 flex min-w-0 flex-wrap items-start group-has-[.task-check]/edit-row:col-start-2"
+      aria-label={editor.label}
+    >
       <label className="sr-only" htmlFor={inputId}>
         {editor.label}
       </label>
       <Field
         ref={focus}
         id={inputId}
-        className="input-field w-full min-w-0 rounded-none border-0 bg-transparent px-0 py-2.5 text-foreground text-sm placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60"
+        className="input-field min-h-(--target-size) w-full min-w-0 grow basis-32 rounded-none border-0 bg-transparent px-0 py-2.5 text-foreground text-sm placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 [&:is(textarea)]:min-h-three-targets [&:is(textarea)]:basis-full [&:is(textarea)]:resize-y"
         value={text}
         onChange={change}
         onKeyDown={editWithKey}
@@ -363,7 +367,7 @@ function TextEditor({
       <Button
         type="button"
         onClick={submitEdit}
-        variant="quiet"
+        variant="icon"
         aria-label={editor.save}
         title={editor.save}
         disabled={disabled}
@@ -371,7 +375,7 @@ function TextEditor({
         <Icon name="check" />
       </Button>
       <Button
-        variant="quiet"
+        variant="icon"
         onClick={onCancel}
         aria-label={editor.cancel}
         title={editor.cancel}
@@ -379,7 +383,11 @@ function TextEditor({
       >
         <Icon name="close" />
       </Button>
-      {problem !== undefined && <Alert id={problemId}>{problem}</Alert>}
+      {problem !== undefined && (
+        <Alert className="basis-full pb-2" id={problemId}>
+          {problem}
+        </Alert>
+      )}
     </fieldset>
   );
 }
@@ -401,7 +409,9 @@ function Marked({
   return (
     <span>
       {text.slice(0, at)}
-      <mark className="editable-match">{text.slice(at, end)}</mark>
+      <mark className="rounded-bar bg-primary/35 px-px text-inherit">
+        {text.slice(at, end)}
+      </mark>
       {text.slice(end)}
     </span>
   );
@@ -542,7 +552,25 @@ function EditableListRow({
   if (onToggle !== undefined) {
     toggle = toggleItem;
   }
-  let headingClass = "editable-text list-item-title-block";
+  const textStyle =
+    "editable-text min-w-0 wrap-anywhere whitespace-pre-wrap font-body font-normal text-foreground group-data-[completed=true]/edit-row:text-muted group-data-[completed=true]/edit-row:line-through group-has-[.date-mark[data-today=true]]/edit-row:font-bold in-[.date-past]:text-muted in-[.editable-list[data-layout=cards]]:font-semibold";
+  const rowStyle =
+    "editable-row group/edit-row in-[:is(.list-page,.list-section)]:[.editable-row+&]:border-line/30 in-[:is(.list-page,.list-section)]:[.editable-row+&]:border-t relative grid min-w-0 grid-cols-row-actions items-start rounded-control hover:bg-field/60 focus-within:bg-field/60 has-[.task-check]:grid-cols-control-row has-[:is([data-text-list-marker])]:grid-cols-control-row has-[:is([data-text-list-marker])]:gap-x-2 has-[.date-mark]:grid-cols-control-row has-[.date-mark]:gap-x-1 has-[.date-mark]:py-0.5 has-[.date-mark[data-today=true]]:bg-accent/14 has-[.date-mark[data-fresh=true]]:inset-ring-2 has-[.date-mark[data-fresh=true]]:inset-ring-accent in-[.editable-list[data-layout=cards]]:border in-[.editable-list[data-layout=cards]]:border-line/60 in-[.editable-list[data-layout=cards]]:bg-surface in-[.editable-list[data-layout=cards]]:px-3 in-[.editable-list[data-layout=cards]]:pb-3 in-[.editable-list[data-layout=cards]]:hover:bg-surface in-[.editable-list[data-layout=cards]]:focus-within:bg-surface";
+  let linkedRow = "";
+  let actions = "flex items-center";
+  let detailLayout =
+    "col-start-1 -col-end-1 -mt-1.5 min-w-0 pb-2.5 group-has-[.task-check]/edit-row:col-start-2 group-has-[.date-mark]/edit-row:col-start-2 group-has-[.date-mark]/edit-row:col-end-3 in-[.editable-list[data-layout=cards]]:mt-0 in-[.editable-list[data-layout=cards]]:pb-0";
+  if (textLink !== undefined && editing === false) {
+    linkedRow =
+      "max-item-actions:grid-cols-1 max-item-actions:has-[.task-check]:grid-cols-row-leading max-item-actions:has-[.editable-leading]:grid-cols-row-leading";
+    actions +=
+      " max-item-actions:col-start-1 max-item-actions:-col-end-1 max-item-actions:justify-end";
+    detailLayout += " max-item-actions:-col-end-1";
+  }
+  if (pageHeading === true) {
+    actions += " justify-end";
+  }
+  let headingClass = `${textStyle} py-2`;
   if (editing === true) {
     headingClass = "sr-only";
   }
@@ -557,7 +585,9 @@ function EditableListRow({
         />
       )}
       {editing === false && leading !== undefined && (
-        <span className="editable-leading">{leading}</span>
+        <span className="editable-leading min-w-0 has-[.date-mark]:row-span-2 has-[.date-mark]:self-center">
+          {leading}
+        </span>
       )}
       {editing === true && (
         <TextEditor
@@ -572,14 +602,16 @@ function EditableListRow({
       {pageHeading === true && (
         <div className={headingClass}>
           {menuLabel !== undefined && (
-            <p className="list-item-number">{menuLabel}</p>
+            <p className="mb-1 text-muted text-sm">{menuLabel}</p>
           )}
-          <h2 className="list-item-title">{text}</h2>
+          <h2 className="wrap-anywhere whitespace-pre-wrap font-heading font-semibold text-page-heading-phone leading-tight sm:text-page-heading">
+            {text}
+          </h2>
         </div>
       )}
       {editing === false && textLink !== undefined && (
         <a
-          className="editable-text list-item-link"
+          className={`${textStyle} block min-h-(--target-size) list-item-link rounded-action py-2.5 [&>span:first-child]:underline [&>span:first-child]:underline-offset-4`}
           aria-label={textLink.label}
           href={textLink.href}
           target="_blank"
@@ -587,8 +619,9 @@ function EditableListRow({
         >
           <Marked text={text} match={match} />
           {textLink.count !== undefined && (
-            <span className="list-item-note-count">
-              <Icon name="list-quick-note" /> {textLink.count}
+            <span className="mt-1 flex items-center gap-1.5 text-muted text-xs no-underline">
+              <Icon className="size-3.5" line="glyph" name="list-quick-note" />{" "}
+              {textLink.count}
             </span>
           )}
         </a>
@@ -597,7 +630,7 @@ function EditableListRow({
         <Button
           ref={editRef}
           variant="quiet"
-          className="editable-text"
+          className={`${textStyle} justify-start px-0 py-2.5 text-start no-underline hover:underline disabled:opacity-100`}
           aria-label={EDITABLE_LIST_COPY.edit(editLabel, text)}
           onClick={editText}
           disabled={disabled || checked === true}
@@ -605,7 +638,7 @@ function EditableListRow({
           <Marked text={text} match={match} />
         </Button>
       )}
-      <span className="editable-actions">
+      <span className={actions}>
         {badge}
         <ReorderHandle id={id} text={text} disabled={disabled} />
         <ActionsMenu
@@ -645,16 +678,13 @@ function EditableListRow({
         )}
       </span>
       {editing === false && detail !== undefined && (
-        <span className="editable-detail">{detail}</span>
+        <span className={detailLayout}>{detail}</span>
       )}
     </>
   );
   if (pageHeading === true) {
     return (
-      <div
-        className="editable-row list-item-heading"
-        data-completed={checked === true}
-      >
+      <div className={rowStyle} data-completed={checked === true}>
         {contents}
       </div>
     );
@@ -662,7 +692,7 @@ function EditableListRow({
   return (
     <ReorderableItem
       id={id}
-      className="editable-row"
+      className={`${rowStyle} ${linkedRow}`}
       data-completed={checked === true}
     >
       {contents}
@@ -687,8 +717,12 @@ function NewListItem({
   readonly onDismiss: () => void;
 }): JSX.Element {
   return (
-    <div className="editable-add-form">
-      <Icon name="plus" />
+    <div className="grid min-w-0 grid-cols-row-leading items-start rounded-control bg-field/60">
+      <Icon
+        className="size-(--target-size) justify-center text-muted"
+        line="glyph"
+        name="plus"
+      />
       <TextEditor
         initial=""
         editor={editor}

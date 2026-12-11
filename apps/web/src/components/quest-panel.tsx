@@ -59,23 +59,23 @@ function QuestPanel({
             <>
               <Link
                 href={`/quests/${quest.id}?section=members`}
-                className="quest-panel-members"
+                className="grid min-h-(--target-size) grid-cols-control-row items-center gap-3 rounded-control border border-line/70 bg-surface/50 px-3 py-2 no-underline hover:border-primary"
               >
-                <Icon name="people" className="quest-panel-members-icon" />
+                <Icon name="people" className="shrink-0 text-primary" />
                 <span className="grid min-w-0">
-                  <span className="quest-panel-members-name">
+                  <span className="font-heading font-semibold">
                     {QUEST_MEMBERS_COPY.heading}
                   </span>{" "}
-                  <span className="quest-panel-members-hint">
+                  <span className="text-muted text-xs">
                     {QUEST_OVERVIEW_COPY.membersHint(people)}
                   </span>
                 </span>
-                <Icon name="chevron-right" />
+                <Icon className="shrink-0 text-muted" name="chevron-right" />
               </Link>
               {!(quest.life || onList) && (
                 <section
                   aria-label={QUEST_OVERVIEW_COPY.status}
-                  className="quest-panel-status"
+                  className="mt-3 grid gap-2 [&_form:has(>[name=fromStatus])]:grid [&_form:has(>[name=fromStatus])]:auto-cols-fr [&_form:has(>[name=fromStatus])]:grid-flow-col [&_form:has(>[name=fromStatus])]:gap-2"
                 >
                   <QuestStatusControls quest={quest} />
                 </section>

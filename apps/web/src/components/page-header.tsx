@@ -2,6 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { HeaderPanelControl } from "@/components/header-panel-control.tsx";
 import { PageChangeBand } from "@/components/page-change-band.tsx";
 import { PanelLink, SitePanel } from "@/components/site-panel.tsx";
+import { PanelLabel, PanelRule } from "@/components/ui/panel-section.tsx";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
@@ -48,9 +49,9 @@ function Places({
   );
   return (
     <>
-      <p className="panel-label" id={PLACES_LABEL_ID}>
+      <PanelLabel id={PLACES_LABEL_ID}>
         {SITE_PANEL_COPY.placesLabel}
-      </p>
+      </PanelLabel>
       <ul aria-labelledby={PLACES_LABEL_ID} className="flex flex-col">
         {shown.map(({ href, label }) => (
           <li key={href}>
@@ -74,12 +75,10 @@ function AccountLinks({
   return (
     <nav aria-label={SITE_PANEL_COPY.title} className="flex flex-col">
       {quickAdd}
-      {quickAdd !== undefined && <hr className="panel-rule" />}
+      {quickAdd !== undefined && <PanelRule />}
       <Places rites={rites} signedIn={true} />
-      <hr className="panel-rule" />
-      <p className="panel-label" id={YOU_LABEL_ID}>
-        {SITE_PANEL_COPY.youLabel}
-      </p>
+      <PanelRule />
+      <PanelLabel id={YOU_LABEL_ID}>{SITE_PANEL_COPY.youLabel}</PanelLabel>
       <ul aria-labelledby={YOU_LABEL_ID} className="flex flex-col">
         <li>
           <PanelLink href="/profile">{PROFILE_COPY.headerLink}</PanelLink>
@@ -100,10 +99,8 @@ function VisitorLinks(): JSX.Element {
   return (
     <nav aria-label={SITE_PANEL_COPY.title} className="flex flex-col">
       <Places signedIn={false} />
-      <hr className="panel-rule" />
-      <p className="panel-label" id={YOU_LABEL_ID}>
-        {SITE_PANEL_COPY.youLabel}
-      </p>
+      <PanelRule />
+      <PanelLabel id={YOU_LABEL_ID}>{SITE_PANEL_COPY.youLabel}</PanelLabel>
       <ul aria-labelledby={YOU_LABEL_ID} className="flex flex-col">
         <li>
           <PanelLink href="/signup">{LOGIN_COPY.signUpLink}</PanelLink>
@@ -130,7 +127,7 @@ function PageHeader({
   readonly timer?: ReactNode;
 }): JSX.Element {
   return (
-    <header className="page-header">
+    <header className="page-header sticky top-0 z-20 timer-focus:hidden shadow-raised">
       <PageChangeBand>
         {panel}
         {trail}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   type JSX,
   type KeyboardEvent,
@@ -17,7 +16,6 @@ import { CadenceMenu, RepeatAction } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import type { DatedRow } from "@/components/dated.ts";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import {
   editorFor,
   type ListChanges,
@@ -28,8 +26,15 @@ import {
 import { holds } from "@/components/list-filters.ts";
 import { LocalTime } from "@/components/local-time.tsx";
 import { type ItemMove, useItemMove } from "@/components/move-item-dialog.tsx";
+import { ScrollEmpty, ScrollSection } from "@/components/scroll-heading.tsx";
 import { TallyCard } from "@/components/tally-card.tsx";
 import { MenuAction } from "@/components/ui/actions-menu.tsx";
+import {
+  AddBox,
+  AddBoxField,
+  AddBoxHint,
+  AddBoxRow,
+} from "@/components/ui/add-box.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   EditableList,
@@ -37,8 +42,10 @@ import {
   EditableListScope,
 } from "@/components/ui/editable-list.tsx";
 import type { SplitOptions } from "@/components/ui/editable-list-contract.ts";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
 import { sameText } from "@/lists/list.ts";
@@ -61,7 +68,6 @@ import {
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
-import { formatCount } from "@/ui/copy/count.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
@@ -121,9 +127,7 @@ function ListChangeNotices({
               </Button>
             )}
             {link !== undefined && (
-              <Link className="text-link" href={link.href}>
-                {link.label}
-              </Link>
+              <TextLink href={link.href}>{link.label}</TextLink>
             )}
           </>
         }
@@ -266,7 +270,7 @@ function ListItemRow({
   }
   if (list.type === "quick-note") {
     added = (
-      <span className="item-added">
+      <span className="block text-muted text-xs">
         <LocalTime dateTime={item.createdAt} detail="day" />
       </span>
     );
@@ -283,7 +287,7 @@ function ListItemRow({
       >
         <button
           type="button"
-          className="date-leaf-button"
+          className="grid min-h-(--target-size) min-w-(--target-size) cursor-pointer place-items-center rounded-control disabled:cursor-not-allowed"
           aria-label={DATES_COPY.changeDay(item.text, words.name)}
           title={DATES_COPY.dialog.changeTitle}
           disabled={busy}
@@ -293,7 +297,7 @@ function ListItemRow({
         </button>
       </span>
     );
-    when = <span className="date-when">{words.when}</span>;
+    when = <span className="block text-muted text-xs">{words.when}</span>;
   }
   const makeOneOff = useCallback((): void => {
     reportAsyncEventFailure(oneOff());
@@ -337,7 +341,9 @@ function ListItemRow({
           {added}
           {when}
           {chain !== undefined && <Streak chain={chain} />}
-          {note !== undefined && <span className="streak-note">{note}</span>}
+          {note !== undefined && (
+            <span className="text-muted text-xs">{note}</span>
+          )}
           {card !== undefined && <TallyCard {...card} />}
         </>
       }
@@ -363,8 +369,8 @@ function ListItemRow({
 
 function Streak({ chain }: { readonly chain: StreakChain }): JSX.Element {
   return (
-    <span className="streak-chain">
-      <span className="streak-links" aria-hidden="true">
+    <span className="flex flex-col gap-1">
+      <span className="flex max-w-80 gap-0.5" aria-hidden="true">
         {Array.from({ length: chain.links }, (_, index) => index).map(
           (index) => {
             let mark = "today";
@@ -372,12 +378,16 @@ function Streak({ chain }: { readonly chain: StreakChain }): JSX.Element {
               mark = "earned";
             }
             return (
-              <span key={index} className="streak-link" data-link={mark} />
+              <span
+                key={index}
+                className="h-1.5 min-w-0.5 flex-1 rounded-full bg-line/25 [&[data-link=earned]]:bg-primary [&[data-link=today]]:border [&[data-link=today]]:border-primary [&[data-link=today]]:border-dashed [&[data-link=today]]:bg-transparent"
+                data-link={mark}
+              />
             );
           },
         )}
       </span>
-      <span className="streak-note">{LISTS_COPY.streakNote(chain)}</span>
+      <span className="text-muted text-xs">{LISTS_COPY.streakNote(chain)}</span>
     </span>
   );
 }
@@ -400,7 +410,6 @@ function ListItems({
   today,
 }: ListItemsProps): JSX.Element {
   const hintId = useId();
-  const doneId = useId();
   const changes = useListChanges(questId, { listId: list.id });
   const { addTo, runOn, busy } = changes;
   const [chosenCadence, setChosenCadence] = useState<Cadence>();
@@ -497,10 +506,10 @@ function ListItems({
   } else if (search !== "") {
     hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
   }
-  let hintClass = "add-box-hint";
+  let hintClass = "text-muted";
   if (problem !== undefined) {
     hint = problem;
-    hintClass = "add-box-hint error-text";
+    hintClass = "font-medium text-danger";
   }
   // Moving an item among some of them would leave the hidden ones out of
   // place, so the open items reorder only while nothing is searched for.
@@ -546,13 +555,11 @@ function ListItems({
   );
   return (
     <EditableListScope blocked={busy}>
-      <form className="add-box" aria-label={field} onSubmit={submitEntry}>
-        <div className="add-box-row">
-          <Icon name="search" />
-          <input
+      <AddBox aria-label={field} onSubmit={submitEntry}>
+        <AddBoxRow icon="search" cadence={list.type === "task"}>
+          <AddBoxField
             ref={inputRef}
             type="search"
-            className="add-box-field"
             aria-label={field}
             aria-describedby={hintId}
             aria-invalid={problem !== undefined}
@@ -563,6 +570,7 @@ function ListItems({
           />
           {list.type === "task" && (
             <CadenceMenu
+              inAddBox={true}
               cadence={addCadence}
               onChange={setChosenCadence}
               inputRef={inputRef}
@@ -572,13 +580,13 @@ function ListItems({
           <Button type="submit" disabled={busy}>
             {LIST_PAGE_COPY.add}
           </Button>
-        </div>
-        <p id={hintId} className={hintClass} aria-live="polite">
+        </AddBoxRow>
+        <AddBoxHint id={hintId} className={hintClass} aria-live="polite">
           {hint}
-        </p>
+        </AddBoxHint>
         <ListChangeNotices changes={changes} other={tally.status} />
         {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
-      </form>
+      </AddBox>
       <FolioDivider />
       {open.length > 0 && (
         <EditableList label={list.name} layout={layout} onMove={move}>
@@ -586,24 +594,12 @@ function ListItems({
         </EditableList>
       )}
       {found.length === 0 && search !== "" && (
-        <p className="list-page-empty">
-          {LIST_PAGE_COPY.noMatch(list.type, search)}
-        </p>
+        <ScrollEmpty>{LIST_PAGE_COPY.noMatch(list.type, search)}</ScrollEmpty>
       )}
       {done.length > 0 && (
-        <>
-          <FolioDivider />
-          <section aria-labelledby={doneId} className="list-page-done">
-            <h3 id={doneId} className="list-page-done-head">
-              {LISTS_COPY.done}
-              <span className="list-section-size">
-                <span aria-hidden={true} className="list-section-dot" />{" "}
-                {formatCount(done.length)}
-              </span>
-            </h3>
-            <EditableList label={LISTS_COPY.done}>{done.map(row)}</EditableList>
-          </section>
-        </>
+        <ScrollSection title={LISTS_COPY.done} count={done.length}>
+          <EditableList label={LISTS_COPY.done}>{done.map(row)}</EditableList>
+        </ScrollSection>
       )}
       {itemMove.dialog}
       {dates.dialog}

@@ -26,6 +26,7 @@ import {
 } from "@/components/running-performance.tsx";
 import { Notice } from "@/components/ui/form-message.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { ZoteroSetupPanel } from "@/components/zotero/zotero-setup.tsx";
 import { AppError } from "@/errors/app-error.ts";
@@ -176,11 +177,11 @@ async function overviewOf({
   ]);
   return (
     <PageWorkspace inset="quest">
-      <header className="quest-focus-head">
-        <div className="quest-focus-line">
-          <h2 className="quest-focus-title">{quest.name}</h2>
-          <p className="quest-overview-meta">
-            <span className="quest-status-mark">
+      <header className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Heading size="folio">{quest.name}</Heading>
+          <p className="flex flex-wrap items-center gap-2 text-muted text-sm">
+            <span className="inline-flex items-center gap-2 rounded-action border border-line/60 bg-secondary-surface px-2 py-0.5 text-foreground before:size-1 before:rotate-45 before:bg-primary">
               {QUEST_STATUS_COPY.labels[quest.status]}
             </span>
             {quest.sharing.kind === "private" && (
@@ -191,7 +192,9 @@ async function overviewOf({
         </div>
         {quest.startingContext !== undefined &&
           quest.startingContext !== "" && (
-            <p className="quest-overview-summary">{quest.startingContext}</p>
+            <p className="wrap-anywhere mt-2 max-w-prose whitespace-pre-line text-muted">
+              {quest.startingContext}
+            </p>
           )}
       </header>
       {quest.status !== "active" && (

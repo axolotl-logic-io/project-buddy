@@ -12,6 +12,7 @@ import type * as MembershipStore from "@/quests/membership-store.ts";
 import type * as QuestIndexStore from "@/quests/quest-index-store.ts";
 import type * as RiteActions from "@/rites/rite-actions.ts";
 import type * as StreakStore from "@/streaks/streak-store.ts";
+import { DEFAULT_THEME_ATTRIBUTES } from "@/themes/theme-choice.ts";
 import type * as SprintAction from "@/timer/sprint-action.ts";
 import type * as ZoteroActions from "@/zotero/zotero-actions.ts";
 import "./src/app/globals.css";
@@ -131,6 +132,10 @@ HTMLMediaElement.prototype.play = function playMuted(
 };
 
 beforeEach(({ onTestFailed }) => {
+  // Component tests skip RootLayout, which supplies these theme tokens.
+  for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
+    document.documentElement.setAttribute(name, value);
+  }
   keepRunnerPageStill();
   focusTestPage();
   localStorage.clear();

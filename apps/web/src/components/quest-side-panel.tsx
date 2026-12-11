@@ -120,7 +120,7 @@ function QuestSidePanel({
   useLayoutEffect(() => {
     if (open === true && initiallyOpen === true) {
       dialogRef.current
-        ?.querySelector(".side-panel-body")
+        ?.querySelector("[data-side-panel-body]")
         ?.scrollTo({ top: 0 });
     }
   }, [initiallyOpen, open]);
@@ -141,7 +141,7 @@ function QuestSidePanel({
   }
   return (
     <div
-      className="quest-layout flex min-w-0 flex-1 flex-col"
+      className="quest-layout flex min-w-0 flex-1 flex-col motion-safe:has-[>.quest-sidebar-frame[data-slides]]:transition-panel-gutter lg:data-[sidebar-open=auto]:pe-(--quest-panel-width) lg:data-[sidebar-open=true]:pe-(--quest-panel-width)"
       data-settling={settling}
       data-sidebar-open={expanded ?? "auto"}
       ref={layoutRef}
@@ -150,9 +150,10 @@ function QuestSidePanel({
         {children}
       </div>
       <SidePanel
-        className="quest-sidebar-frame"
+        kind="quest"
+        className="quest-sidebar-frame side-panel-quest side-panel-sidebar text-sm lg:z-20"
         dialogRef={dialogRef}
-        triggerClassName="quest-sidebar-expand"
+        triggerClassName="quest-sidebar-expand side-panel-sidebar quest-panel-open:invisible end-0"
         triggerHost={triggerHost}
         side="right"
         label={labels.label}

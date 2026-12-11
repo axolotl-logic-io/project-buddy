@@ -12,6 +12,7 @@ import {
 } from "react";
 import { TextArea, TextInput } from "@/components/ui/field-control.tsx";
 import { FIELD_CONTROL } from "@/components/ui/field-control-classes.ts";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { COMBOBOX_COPY } from "@/ui/copy/combobox.ts";
@@ -76,14 +77,10 @@ function FieldFrame({
 }): JSX.Element {
   return (
     <div className="field flex flex-col gap-1.5">
-      <Label.Root className="field-label" htmlFor={wiring.id}>
+      <Label.Root className="font-medium text-sm" htmlFor={wiring.id}>
         {label}
       </Label.Root>
-      {hint !== undefined && (
-        <p className="field-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
+      {hint !== undefined && <FieldHint id={hintId}>{hint}</FieldHint>}
       {children}
       {error !== undefined && <Alert id={errorId}>{error}</Alert>}
     </div>
@@ -231,14 +228,18 @@ export function SelectControl({
       />
       <Combobox.Portal container={popupContainer ?? undefined}>
         <Combobox.Positioner
-          className="combobox-positioner"
+          className="z-60 w-combobox"
+          data-combobox="positioner"
           sideOffset={4}
           positionMethod="fixed"
         >
-          <Combobox.Popup className="combobox-popup">
+          <Combobox.Popup
+            className="max-h-combobox-options overflow-y-auto rounded-control border border-line bg-surface p-1 text-foreground shadow-control"
+            data-combobox="popup"
+          >
             <Combobox.Empty
               aria-label={COMBOBOX_COPY.searchStatus}
-              className="combobox-empty"
+              className="not-empty:px-2 not-empty:py-1 not-empty:text-sm text-muted"
             >
               {COMBOBOX_COPY.noMatches}
             </Combobox.Empty>
@@ -248,13 +249,13 @@ export function SelectControl({
                   key={option.value}
                   value={option}
                   disabled={option.disabled}
-                  className="combobox-option"
+                  className="flex min-h-(--target-size) cursor-default flex-col justify-center rounded-control px-2 py-1 text-sm data-highlighted:bg-field data-selected:font-semibold data-disabled:text-muted"
                   aria-label={option.label}
                   aria-description={option.description}
                 >
                   <span>{option.label}</span>
                   {option.description !== undefined && (
-                    <span className="combobox-description">
+                    <span className="font-normal text-muted text-xs">
                       {option.description}
                     </span>
                   )}

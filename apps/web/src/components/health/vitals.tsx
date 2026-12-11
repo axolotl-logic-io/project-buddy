@@ -1,8 +1,14 @@
-import Link from "next/link";
 import type { JSX } from "react";
 import { CircleProgress } from "@/components/experience/experience-card.tsx";
 import { EXPERIENCE_ID } from "@/components/experience/experience-id.ts";
+import { HealthMeter } from "@/components/ui/health-meter.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
+import {
+  VitalLabel,
+  VitalRows,
+  VitalValue,
+} from "@/components/ui/vital-rows.tsx";
 import type { Experience } from "@/experience/experience.ts";
 import { MAX_HEALTH } from "@/health/health.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -22,43 +28,42 @@ function Vitals({
   const { circle, title, nextCircleStart } = experience;
   return (
     <>
-      <div className="vitals">
-        <span className="vital-label" data-kind="health">
+      <VitalRows>
+        <VitalLabel>
           <Icon className="text-health" name="heart" />
           {HEALTH_COPY.health}
-        </span>
-        <meter
+        </VitalLabel>
+        <HealthMeter
           aria-label={HEALTH_COPY.health}
-          className="health-bar"
           max={MAX_HEALTH}
           min={0}
           value={health}
         />
-        <span className="vital-value">
+        <VitalValue>
           <strong className="text-health">{formatCount(health)}</strong>{" "}
           <span className="text-muted">{HEALTH_COPY.outOf}</span>
-        </span>
-        <span className="vital-label" data-kind="experience">
+        </VitalValue>
+        <VitalLabel>
           <Icon className="text-experience" name="sparkle" />
           {HEALTH_COPY.circle(circle)}
-        </span>
-        <CircleProgress experience={experience} />
-        <span className="vital-value">
+        </VitalLabel>
+        <CircleProgress experience={experience} compact={true} />
+        <VitalValue>
           <strong className="text-experience">
             {formatCount(experience.experience)}
           </strong>{" "}
           <span className="text-muted">{HEALTH_COPY.experienceUnit}</span>
-        </span>
-      </div>
+        </VitalValue>
+      </VitalRows>
       <p className="text-muted text-sm">
         {HEALTH_COPY.standing(
           title,
           nextCircleStart - experience.experience,
           circle + 1,
         )}{" "}
-        <Link className="text-link" href={`/profile#${EXPERIENCE_ID}`}>
+        <TextLink href={`/profile#${EXPERIENCE_ID}`}>
           {HEALTH_COPY.profileLink}
-        </Link>
+        </TextLink>
       </p>
     </>
   );

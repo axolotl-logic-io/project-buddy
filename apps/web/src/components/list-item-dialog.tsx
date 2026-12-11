@@ -1,6 +1,5 @@
 "use client";
 
-import { Dialog } from "radix-ui";
 import {
   type ChangeEvent,
   type JSX,
@@ -14,7 +13,7 @@ import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { CadenceMenu } from "@/components/cadence-menu.tsx";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { editorFor, type ListChanges } from "@/components/list-changes.ts";
-import { Button } from "@/components/ui/button.tsx";
+import { ListItemForm } from "@/components/list-item-form.tsx";
 import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { sameText } from "@/lists/list.ts";
@@ -199,7 +198,13 @@ function ListItemDialog({
       onOpenAutoFocus={opened}
       onCloseAutoFocus={closed}
     >
-      <form className="list-item-form" noValidate={true} onSubmit={submit}>
+      <ListItemForm
+        cancelLabel={LISTS_COPY.cancel}
+        submitLabel={submitLabel}
+        saving={saving}
+        noValidate={true}
+        onSubmit={submit}
+      >
         {input}
         {choice.kind === "add" && type === "task" && (
           <CadenceMenu
@@ -213,17 +218,7 @@ function ListItemDialog({
         )}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <FormStatus icon="more">{saving === true && pendingLabel}</FormStatus>
-        <div className="list-item-form-actions">
-          <Dialog.Close asChild={true}>
-            <Button disabled={saving} variant="secondary">
-              {LISTS_COPY.cancel}
-            </Button>
-          </Dialog.Close>
-          <Button aria-busy={saving} disabled={saving} type="submit">
-            {submitLabel}
-          </Button>
-        </div>
-      </form>
+      </ListItemForm>
     </FormDialog>
   );
 }

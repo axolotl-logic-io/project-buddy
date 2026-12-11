@@ -22,7 +22,9 @@ import { Button } from "@/components/ui/button.tsx";
 import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
   DialogChoice,
-  DialogStepMarks,
+  DialogChoices,
+  DialogStepForm,
+  DialogSteps,
 } from "@/components/ui/dialog-steps.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -73,13 +75,12 @@ function KindStep({
     [onNext],
   );
   return (
-    <form className="dialog-step-form" onSubmit={next}>
-      <fieldset className="dialog-choices new-list-kinds">
-        <legend className="sr-only">{COPY.kindLegend}</legend>
+    <DialogStepForm onSubmit={next}>
+      <DialogChoices className="grid-cols-3 gap-2" label={COPY.kindLegend}>
         {types.map((option) => {
           let className = "";
           if (option === "zotero-collection") {
-            className = "new-list-zotero-choice";
+            className = "col-span-2 flex-row gap-2.5 px-3 text-start";
           }
           return (
             <DialogChoice
@@ -95,7 +96,7 @@ function KindStep({
             />
           );
         })}
-      </fieldset>
+      </DialogChoices>
       <NewListFoot>
         <Dialog.Close asChild={true}>
           <Button variant="quiet">{COPY.cancel}</Button>
@@ -105,7 +106,7 @@ function KindStep({
           <Icon name="chevron-right" />
         </Button>
       </NewListFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -172,7 +173,7 @@ function NamedListForm({
     [make],
   );
   return (
-    <form className="dialog-step-form" onSubmit={submitNewList}>
+    <DialogStepForm onSubmit={submitNewList}>
       <TextField
         autoComplete="off"
         label={label}
@@ -191,7 +192,7 @@ function NamedListForm({
           {COPY.create}
         </Button>
       </NewListFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -331,14 +332,14 @@ function NewListDialog({
         </Button>
       }
     >
-      <div className="dialog-step-form" ref={stepRef}>
-        <DialogStepMarks
-          label={COPY.steps}
-          steps={[COPY.kind, COPY.details]}
-          current={current}
-        />
+      <DialogSteps
+        ref={stepRef}
+        label={COPY.steps}
+        steps={[COPY.kind, COPY.details]}
+        current={current}
+      >
         <NewListBackContext value={back}>{body}</NewListBackContext>
-      </div>
+      </DialogSteps>
     </FormDialog>
   );
 }

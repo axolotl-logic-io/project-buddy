@@ -6,11 +6,10 @@ import {
   startTransition,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
-import { FolioDivider } from "@/components/folio-divider.tsx";
+import { ScrollEmpty, ScrollSection } from "@/components/scroll-heading.tsx";
 import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -23,7 +22,6 @@ import { TaskCheck } from "@/components/ui/task-check.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import { formatCount } from "@/ui/copy/count.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
@@ -44,23 +42,38 @@ import {
   moveZoteroReferenceAction,
 } from "@/zotero/zotero-actions.ts";
 import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
+import {
+  REFERENCE_BODY,
+  REFERENCE_LIST,
+  REFERENCE_ROW,
+} from "./reference-classes.ts";
 import { ReferenceNotes } from "./zotero-notes.tsx";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const FILTERS_COPY: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
+const WORKS_COLUMNS = "@container/works flex flex-col";
+const WORKS_LABEL =
+  "flex items-center gap-2 after:h-px after:flex-1 after:bg-line/40";
+const WORKS_ROW = `${REFERENCE_ROW} flex-wrap @works/works:flex-nowrap @works/works:gap-4`;
 
 // A Works Cited entry as MLA sets it: its titles in italics, wrapping
 // anywhere a long address needs to, and anything that follows its last
 // word, such as the numerals of its notes.
 function WorksCitedText({
   entry,
+  hanging = true,
   children,
 }: {
   readonly entry: WorksCitedEntry;
+  readonly hanging?: boolean;
   readonly children?: ReactNode;
 }): JSX.Element {
+  let layout = "block wrap-anywhere";
+  if (hanging === true) {
+    layout += " ps-bibliography indent-bibliography";
+  }
   return (
-    <span className="zotero-entry">
+    <span className={layout}>
       {entry.map((run, index) => {
         const key = `${index}-${run.text}`;
         if (run.italic) {
@@ -174,7 +187,7 @@ function ReferenceRow({
   return (
     <ReorderableItem
       id={reference.id}
-      className="zotero-reference"
+      className={WORKS_ROW}
       data-pending={reference.pending !== undefined}
     >
       {checkmarks !== "hidden" && (
@@ -185,21 +198,24 @@ function ReferenceRow({
           label={COPY.check(text)}
         />
       )}
-      <div className="zotero-reference-body">
+      <div className={REFERENCE_BODY}>
         <WorksCitedText entry={reference.entry}>
           {numerals.length > 0 && (
-            <sup className="zotero-note-ref" aria-hidden="true">
+            <sup
+              className="font-(family-name:--initial-font) text-(color:--rubric) ms-0.5 font-semibold text-xs"
+              aria-hidden="true"
+            >
               {numerals.join(" ")}
             </sup>
           )}
         </WorksCitedText>
-        <span className="zotero-reference-meta">
+        <span className="flex flex-wrap gap-3 text-sm">
           {reference.pending !== undefined && (
-            <span className="zotero-reference-waiting">{COPY.waiting}</span>
+            <span className="text-muted text-sm italic">{COPY.waiting}</span>
           )}
           {reference.href !== undefined && (
             <a
-              className="zotero-reference-open"
+              className="text-muted underline underline-offset-2 hover:text-foreground"
               href={reference.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -259,7 +275,6 @@ function ZoteroReferences({
   readonly filters: ReferenceFilters;
   readonly onClearFilters: () => void;
 }): JSX.Element {
-  const buriedId = useId();
   const [problem, setProblem] = useState<string | undefined>();
   const [arrived, setArrived] = useState<ZoteroReferenceId | undefined>();
   const mark = useCallback(
@@ -360,16 +375,17 @@ function ZoteroReferences({
         onClear={onClearFilters}
       />
       {open.length > 0 && (
-        <div className="zotero-works">
-          <div className="zotero-works-heads" aria-hidden="true">
-            <span className="zotero-works-head">{ZOTERO_COPY.notes.works}</span>
-            <span className="zotero-works-head">
-              {ZOTERO_COPY.notes.heading}
-            </span>
+        <div className={WORKS_COLUMNS}>
+          <div
+            className="label-caps label-case font-(family-name:--label-font) text-(color:--label-ink) @max-works/works:sr-only grid grid-cols-works gap-4 px-2.5 pb-1 font-semibold text-sm tracking-(--label-tracking)"
+            aria-hidden="true"
+          >
+            <span className={WORKS_LABEL}>{ZOTERO_COPY.notes.works}</span>
+            <span className={WORKS_LABEL}>{ZOTERO_COPY.notes.heading}</span>
           </div>
           <ReorderableList
             label={label}
-            className="zotero-references"
+            className={REFERENCE_LIST}
             onMove={onMove}
           >
             {open.map(row)}
@@ -377,32 +393,19 @@ function ZoteroReferences({
         </div>
       )}
       {searched.length === 0 && search.trim() !== "" && (
-        <p className="list-page-empty">{COPY.noMatch(search.trim())}</p>
+        <ScrollEmpty>{COPY.noMatch(search.trim())}</ScrollEmpty>
       )}
       {inView.length === 0 && searched.length > 0 && (
-        <p className="list-page-empty">{FILTERS_COPY.noMatch}</p>
+        <ScrollEmpty>{FILTERS_COPY.noMatch}</ScrollEmpty>
       )}
       {buried.length > 0 && (
-        <>
-          <FolioDivider />
-          <section aria-labelledby={buriedId} className="list-page-done">
-            <h3 id={buriedId} className="list-page-done-head">
-              {COPY.buried}
-              <span className="list-section-size">
-                <span aria-hidden={true} className="list-section-dot" />{" "}
-                {formatCount(buried.length)}
-              </span>
-            </h3>
-            <div className="zotero-works">
-              <ReorderableList
-                label={COPY.buried}
-                className="zotero-references"
-              >
-                {buried.map(row)}
-              </ReorderableList>
-            </div>
-          </section>
-        </>
+        <ScrollSection title={COPY.buried} count={buried.length}>
+          <div className={WORKS_COLUMNS}>
+            <ReorderableList label={COPY.buried} className={REFERENCE_LIST}>
+              {buried.map(row)}
+            </ReorderableList>
+          </div>
+        </ScrollSection>
       )}
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>

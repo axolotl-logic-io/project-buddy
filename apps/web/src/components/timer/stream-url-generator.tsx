@@ -12,16 +12,19 @@ import {
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { useRememberedDurations } from "@/components/timer/remembered-durations.ts";
+import { TIMER_STAGE_CLASSES } from "@/components/timer/timer-classes.ts";
 import { TimerFace } from "@/components/timer/timer-display.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import {
   SelectField,
   TextAreaField,
   TextField,
 } from "@/components/ui/field.tsx";
-import { FormStatus } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import {
   parseTimerTheme,
@@ -164,17 +167,15 @@ function StreamUrlGenerator({
           {TIMER_COPY.makeStreamUrl}
         </Button>
       )}
-      <dialog
+      <DialogSurface
+        kind="native"
         aria-labelledby={headingId}
-        className="dialog-panel stream-url-dialog"
+        wide={true}
         onClose={markClosed}
         ref={dialogRef}
       >
-        <FrameCorners />
         <div className="flex items-center justify-between gap-3">
-          <h2 className="section-heading" id={headingId}>
-            {TIMER_COPY.makeStreamUrl}
-          </h2>
+          <Heading id={headingId}>{TIMER_COPY.makeStreamUrl}</Heading>
           <Button
             aria-label={TIMER_COPY.closeStreamUrl}
             className="min-w-(--target-size)"
@@ -206,7 +207,7 @@ function StreamUrlGenerator({
                 />
               </div>
               {durations === undefined && (
-                <p className="error-text">{TIMER_COPY.streamInvalid}</p>
+                <Alert boxed={false}>{TIMER_COPY.streamInvalid}</Alert>
               )}
               <SelectField
                 label={TIMER_COPY.streamTheme}
@@ -235,20 +236,19 @@ function StreamUrlGenerator({
                   </Button>
                 )}
               </div>
-              <p className="field-hint">{TIMER_COPY.streamHint}</p>
+              <FieldHint>{TIMER_COPY.streamHint}</FieldHint>
               <FormStatus>
                 {copyResult?.url === url && copyResult.message}
               </FormStatus>
             </div>
             <figure className="grid min-w-0 content-start gap-2">
-              <figcaption className="field-hint">
-                {TIMER_COPY.streamPreview}
-              </figcaption>
+              <FieldHint as="figcaption">{TIMER_COPY.streamPreview}</FieldHint>
               <div
-                className="stream-timer-viewport"
+                className="timer-viewport-container flex h-timer-preview flex-col rounded-box border border-line bg-background bg-center bg-cover bg-timer-preview"
+                data-timer-viewport="preview"
                 {...themeAttributes({ ...preference, mode })}
               >
-                <div className="timer-stage">
+                <div className={TIMER_STAGE_CLASSES}>
                   {preview.kind !== "not-started" && (
                     <TimerFace phase={preview} words={undefined} />
                   )}
@@ -257,7 +257,7 @@ function StreamUrlGenerator({
             </figure>
           </div>
         )}
-      </dialog>
+      </DialogSurface>
     </>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { JSX } from "react";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
+import { Heading, TextLink } from "@/components/ui/typography.tsx";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 
 export const metadata: Metadata = {
@@ -14,23 +14,23 @@ export const metadata: Metadata = {
 export default function CreditsPage(): JSX.Element {
   return (
     <PageFrame>
-      <div className="panel flex flex-col gap-4" data-frame="feature">
-        <FrameCorners />
-        <h1 className="page-heading">{CREDITS_COPY.heading}</h1>
+      <Panel className="flex flex-col gap-4" emphasis="feature">
+        <Heading as="h1" size="page">
+          {CREDITS_COPY.heading}
+        </Heading>
         <p>
           {CREDITS_COPY.iconCredit(
-            <a className="text-link" href="https://lucide.dev" key="lucide">
+            <TextLink as="a" href="https://lucide.dev" key="lucide">
               {CREDITS_COPY.iconLibrary}
-            </a>,
-            <Link
-              className="text-link"
+            </TextLink>,
+            <TextLink
               href="/licenses/lucide.txt"
               key="isc"
               prefetch={false}
               rel="license"
             >
               {CREDITS_COPY.iconLicense}
-            </Link>,
+            </TextLink>,
           )}
         </p>
         <p>
@@ -38,46 +38,40 @@ export default function CreditsPage(): JSX.Element {
             CREDITS_COPY.soundPacks.map(({ title, author, href }) => (
               <span key={href}>
                 {CREDITS_COPY.soundPack(
-                  <a className="text-link" href={href} key="pack">
+                  <TextLink as="a" href={href} key="pack">
                     {title}
-                  </a>,
+                  </TextLink>,
                   author,
                 )}
               </span>
             )),
-            <Link
-              className="text-link"
+            <TextLink
               href="/licenses/sound-effects.txt"
               key="cc-by"
               prefetch={false}
               rel="license"
             >
               {CREDITS_COPY.soundLicense}
-            </Link>,
+            </TextLink>,
           )}
         </p>
         <p>
           {CREDITS_COPY.artCredit(
-            <a
-              className="text-link"
-              href={CREDITS_COPY.artSource}
-              key="game-icons"
-            >
+            <TextLink as="a" href={CREDITS_COPY.artSource} key="game-icons">
               {CREDITS_COPY.artSourceName}
-            </a>,
-            <Link
-              className="text-link"
+            </TextLink>,
+            <TextLink
               href="/licenses/monster-art.txt"
               key="cc-by-3"
               prefetch={false}
               rel="license"
             >
               {CREDITS_COPY.artLicense}
-            </Link>,
+            </TextLink>,
           )}
         </p>
         <p>{CREDITS_COPY.artDrawings}</p>
-      </div>
+      </Panel>
     </PageFrame>
   );
 }

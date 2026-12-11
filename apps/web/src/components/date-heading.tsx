@@ -5,6 +5,9 @@ import { dayOfMonth, monthOf, weekdayOf } from "@/components/calendar-days.ts";
 import { type Cadence, type LocalDate, periodOf } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 
+const DATE_HEADING =
+  "flex flex-col items-center self-stretch py-1 text-muted text-xs leading-tight nth-last-2:bg-period-current data-[today=true]:font-bold data-[today=true]:text-foreground";
+
 // A date's column heading in Home's tables: its weekday and day of the
 // month, or Today on the browser's own date. On a phone the weekday shrinks
 // to its letter.
@@ -18,8 +21,8 @@ function DateHeading({
   const weekday = weekdayOf(date);
   let name = (
     <>
-      <span className="streak-weekday">{weekday}</span>
-      <span aria-hidden="true" className="streak-weekday-letter">
+      <span className="@max-streak-table:sr-only">{weekday}</span>
+      <span aria-hidden="true" className="@max-streak-table:inline hidden">
         {weekday.slice(0, 1)}
       </span>
     </>
@@ -28,7 +31,7 @@ function DateHeading({
     name = <span>{HOME_COPY.today}</span>;
   }
   return (
-    <th className="streak-date" data-today={date === today} scope="col">
+    <th className={DATE_HEADING} data-today={date === today} scope="col">
       {name}
       <span>{dayOfMonth(date)}</span>
     </th>
@@ -57,8 +60,8 @@ function PeriodHeading({
   if (cadence === "weekly") {
     name = (
       <>
-        <span className="streak-week-start">
-          <span className="streak-weekday">{weekdayOf(start)} </span>
+        <span className="whitespace-nowrap">
+          <span className="@max-streak-table:sr-only">{weekdayOf(start)} </span>
           {dayOfMonth(start)}
         </span>
         <span>{monthOf(start)}</span>
@@ -66,7 +69,7 @@ function PeriodHeading({
     );
   }
   return (
-    <th className="streak-date" data-today={current} scope="col">
+    <th className={DATE_HEADING} data-today={current} scope="col">
       {name}
     </th>
   );

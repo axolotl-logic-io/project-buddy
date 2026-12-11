@@ -81,7 +81,7 @@ function NoticeSlot({
 }): JSX.Element {
   const ref = useHeldRoom(fresh);
   return (
-    <div className="notice-slot" ref={ref}>
+    <div className="notice-slot flex min-w-0 flex-col gap-inherit" ref={ref}>
       {children}
     </div>
   );

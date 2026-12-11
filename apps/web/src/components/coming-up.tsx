@@ -4,6 +4,7 @@ import { ComingDateAdd } from "@/components/coming-date-add.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import { Card } from "@/components/ui/card.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { ComingDate, DateLists } from "@/lists/date-store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
@@ -16,16 +17,21 @@ function ComingDateRow({ date }: { readonly date: ComingDate }): JSX.Element {
   const words = dayWords(date.day, date.today);
   return (
     <li
-      className="coming-date"
+      className="group/date flex min-w-0 items-center gap-3 rounded-control border-line/40 border-t p-1.5 first:border-t-0 data-[today=true]:bg-accent/14"
       data-today={words.today}
       aria-label={COPY.row(date.text, words.name, date.quest.name)}
     >
       <DateLeaf words={words} label={words.name} />
-      <span className="coming-date-body">
-        <span className="coming-date-text">{date.text}</span>
-        <span className="date-when">
+      <span className="grid min-w-0 flex-1">
+        <span className="wrap-anywhere group-data-[today=true]/date:font-bold">
+          {date.text}
+        </span>
+        <span className="block text-muted text-xs">
           <span>{COPY.before(words.countdown)}</span>
-          <Link className="coming-date-quest" href={`/quests/${date.quest.id}`}>
+          <Link
+            className="wrap-anywhere text-muted underline underline-offset-2 hover:text-foreground"
+            href={`/quests/${date.quest.id}`}
+          >
             {date.quest.name}
           </Link>
         </span>
@@ -49,7 +55,7 @@ function ComingUp({
   let body = <p className="text-muted text-sm">{COPY.empty}</p>;
   if (dates.length > 0) {
     body = (
-      <ul className="coming-dates" aria-labelledby={headingId}>
+      <ul className="grid" aria-labelledby={headingId}>
         {dates.map((date) => (
           <ComingDateRow key={date.id} date={date} />
         ))}
@@ -58,9 +64,7 @@ function ComingUp({
   }
   return (
     <Card aria-labelledby={headingId} className="streak-panel">
-      <h2 className="section-heading" id={headingId}>
-        {COPY.heading}
-      </h2>
+      <Heading id={headingId}>{COPY.heading}</Heading>
       {body}
       <ComingDateAdd dates={dates} lists={lists} />
     </Card>

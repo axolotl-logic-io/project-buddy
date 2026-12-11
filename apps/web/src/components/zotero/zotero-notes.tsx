@@ -1,7 +1,8 @@
 "use client";
 
 import { type JSX, useCallback, useState } from "react";
-import { NoteEditor } from "@/components/ui/note-editor.tsx";
+import { AddNoteButton, NoteEditor } from "@/components/ui/note-editor.tsx";
+import { NoteBody, NoteEntry, NoteList } from "@/components/ui/note-list.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
 import { NOTE_MAX, type NoteSaveResult } from "@/notes/plain-note.ts";
@@ -62,31 +63,37 @@ function MarginNote({
 }): JSX.Element {
   const edit = useCallback((): void => onEdit?.(note.id), [note.id, onEdit]);
   let status = COPY.inZotero;
+  let statusClass = "";
   if (note.waiting) {
+    statusClass = "italic";
     status = COPY.waiting;
   }
   return (
-    <li className="zotero-note" data-waiting={note.waiting}>
-      <span className="zotero-note-key">
+    <NoteEntry>
+      <span className="font-(family-name:--initial-font) text-(color:--rubric) absolute -start-note-key top-0 font-semibold text-xs not-italic leading-snug">
         <span aria-hidden="true">{numeral}</span>
         <span className="sr-only">{COPY.key(numeral)}</span>
       </span>
-      <p className="zotero-note-text">{note.text}</p>
-      <p className="zotero-note-by">
-        {note.author !== undefined && <span>{note.author}</span>}
-        <span className="zotero-note-status">{status}</span>
-        {onEdit !== undefined && note.editable && (
-          <button
-            type="button"
-            className="zotero-note-edit"
-            onClick={edit}
-            aria-label={COPY.editFor(numeral)}
-          >
-            {COPY.edit}
-          </button>
-        )}
-      </p>
-    </li>
+      <NoteBody
+        text={note.text}
+        metadata={
+          <>
+            {note.author !== undefined && <span>{note.author}</span>}
+            <span className={statusClass}>{status}</span>
+            {onEdit !== undefined && note.editable && (
+              <button
+                type="button"
+                className="min-h-6 cursor-pointer border-0 bg-transparent p-0 text-muted text-xs underline underline-offset-2 hover:text-foreground"
+                onClick={edit}
+                aria-label={COPY.editFor(numeral)}
+              >
+                {COPY.edit}
+              </button>
+            )}
+          </>
+        }
+      />
+    </NoteEntry>
   );
 }
 
@@ -121,27 +128,22 @@ function ReferenceNotes({
   if (notes.length === 0 && !open) {
     return null;
   }
-  // Under notes, Add a note is a quiet line; alone, it holds the margin.
-  let addClass = "zotero-note-add";
-  if (notes.length > 0) {
-    addClass = "zotero-note-add zotero-note-add-more";
-  }
   return (
-    <div className="zotero-notes">
+    <div className="flex @works/works:w-64 @works/works:flex-none basis-full flex-col gap-2 @works/works:ps-4 ps-zotero-notes @works/works:pt-0 pt-1">
       {notes.length > 0 && (
-        <ol className="zotero-note-list" aria-label={COPY.heading}>
+        <NoteList aria-label={COPY.heading}>
           {notes.map((note, index) => {
             const numeral = numerals[index] ?? "";
             if (editing === note.id) {
               return (
-                <li key={note.id} className="zotero-note">
+                <NoteEntry key={note.id}>
                   <ReferenceNoteEditor
                     place={{ ...place, noteId: note.id }}
                     initial={note.text}
                     label={COPY.field(entry)}
                     onDone={stop}
                   />
-                </li>
+                </NoteEntry>
               );
             }
             return (
@@ -153,7 +155,7 @@ function ReferenceNotes({
               />
             );
           })}
-        </ol>
+        </NoteList>
       )}
       {editing === "new" && (
         <ReferenceNoteEditor
@@ -164,14 +166,13 @@ function ReferenceNotes({
         />
       )}
       {open && editing !== "new" && (
-        <button
-          type="button"
-          className={addClass}
+        <AddNoteButton
+          compact={notes.length > 0}
           onClick={add}
           aria-label={COPY.addFor(entry)}
         >
           {COPY.add}
-        </button>
+        </AddNoteButton>
       )}
     </div>
   );

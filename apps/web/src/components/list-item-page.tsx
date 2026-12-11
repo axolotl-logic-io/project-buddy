@@ -164,9 +164,13 @@ function ItemNotesUnavailable(): JSX.Element {
     router.refresh();
   }, [router]);
   return (
-    <div className="list-item-notes">
+    <div className="mt-1 grid min-w-0 gap-3 border-line border-t pt-4">
       <Alert>{COPY.unavailable}</Alert>
-      <Button variant="secondary" onClick={retry}>
+      <Button
+        className="justify-self-start"
+        variant="secondary"
+        onClick={retry}
+      >
         {COPY.tryAgain}
       </Button>
     </div>

@@ -10,6 +10,7 @@ import {
 import { NewListFoot } from "@/components/new-list-foot.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
@@ -52,12 +53,20 @@ function SetupStep({
     mark = "✓";
   }
   return (
-    <li className="zotero-step" data-state={state}>
-      <span className="zotero-step-mark" aria-hidden="true">
+    <li
+      className="group/setup-step relative grid grid-cols-row-leading gap-x-2.5 pb-3 not-last:after:absolute not-last:after:start-2.75 not-last:after:top-5.5 not-last:after:bottom-1 not-last:after:w-px not-last:after:bg-line/30"
+      data-state={state}
+    >
+      <span
+        className="relative grid size-5.5 place-items-center rounded-full border border-line bg-field font-heading font-semibold text-xs group-data-[state=done]/setup-step:border-primary group-data-[state=now]/setup-step:border-(--rubric) group-data-[state=done]/setup-step:bg-primary group-data-[state=now]/setup-step:bg-(--rubric) group-data-[state=done]/setup-step:text-on-primary group-data-[state=now]/setup-step:text-field"
+        aria-hidden="true"
+      >
         {mark}
       </span>
-      <div className="zotero-step-body">
-        <h3 className="zotero-step-title">{title}</h3>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h3 className="m-0 pt-0.5 font-heading font-semibold text-base leading-tight">
+          {title}
+        </h3>
         {children}
       </div>
     </li>
@@ -69,32 +78,43 @@ function SetupStep({
 function CollectionTree({
   nodes,
   chosen,
+  nested = false,
 }: {
+  readonly nested?: boolean;
   readonly nodes: readonly CollectionNode[];
   readonly chosen: string | undefined;
 }): JSX.Element {
+  let inset = "";
+  if (nested === true) {
+    inset = "ps-5";
+  }
   return (
-    <ul className="zotero-collections">
+    <ul className={`m-0 list-disc p-0 [&>li]:marker:text-transparent ${inset}`}>
       {nodes.map((node) => (
         <li key={node.key}>
-          <label className="zotero-collection">
+          <label className="relative flex min-h-9 pointer-coarse:min-h-(--target-size) cursor-pointer items-center gap-2 rounded-control px-3 py-1 has-checked:bg-secondary-surface has-checked:font-semibold has-checked:before:absolute has-checked:before:start-1 has-checked:before:size-rule-mark has-checked:before:rotate-45 has-checked:before:bg-header-gold">
             <input
+              className="m-0 grid size-3.5 shrink-0 appearance-none place-items-center rounded-full border border-line bg-field checked:before:size-2 checked:before:rounded-full checked:before:bg-primary forced-colors:appearance-auto forced-colors:checked:before:content-none"
               type="radio"
               name="collectionKey"
               value={node.key}
               defaultChecked={node.key === chosen}
               required={true}
             />
-            <span className="zotero-collection-name">{node.name}</span>
+            <span className="wrap-anywhere min-w-0">{node.name}</span>
             {node.count !== undefined && (
-              <span className="zotero-collection-count">
+              <span className="ms-auto shrink-0 text-muted text-xs">
                 <span aria-hidden="true">{formatCount(node.count)}</span>
                 <span className="sr-only">{STEPS.count(node.count)}</span>
               </span>
             )}
           </label>
           {node.children.length > 0 && (
-            <CollectionTree nodes={node.children} chosen={chosen} />
+            <CollectionTree
+              nodes={node.children}
+              chosen={chosen}
+              nested={true}
+            />
           )}
         </li>
       ))}
@@ -125,14 +145,14 @@ function ConnectedStep({
   const title = (
     <>
       {STEPS.connected}{" "}
-      <small className="zotero-step-aside">
+      <small className="ms-1 font-body font-normal text-muted text-sm">
         <span className="sr-only">{COPY.connected(username)}</span>
         <span aria-hidden="true">{STEPS.connectedAs(username)}</span>
         <ConfirmDialog
           trigger={
             <button
               type="button"
-              className="zotero-step-change"
+              className="ms-1.5 cursor-pointer border-0 bg-transparent p-0 text-muted underline underline-offset-2 before:inline-block before:whitespace-pre before:no-underline before:content-log-date hover:text-foreground"
               disabled={busy}
               aria-label={COPY.disconnect}
             >
@@ -161,7 +181,9 @@ function CheckmarksTitle(): JSX.Element {
   return (
     <>
       {STEPS.checkmarks}{" "}
-      <small className="zotero-step-aside">{STEPS.optional}</small>
+      <small className="ms-1 font-body font-normal text-muted text-sm">
+        {STEPS.optional}
+      </small>
     </>
   );
 }
@@ -204,17 +226,17 @@ function CreateForm({
       <form
         action={nativeAction}
         onSubmit={submit}
-        className="zotero-form"
+        className="flex flex-col gap-3"
         aria-label={COPY.title}
       >
         <input name="questId" type="hidden" value={questId} />
-        <ol className="zotero-steps">
+        <ol className="m-0 flex list-none flex-col p-0">
           <ConnectedStep username={username} />
           <SetupStep number={2} state="now" title={STEPS.collection}>
-            <fieldset className="zotero-collection-choice">
+            <fieldset className="flex flex-col gap-1 border-0 p-0">
               <legend className="sr-only">{COPY.collection}</legend>
-              <p className="zotero-hint">{COPY.collectionHint}</p>
-              <div className="zotero-collection-box">
+              <FieldHint>{COPY.collectionHint}</FieldHint>
+              <div className="inset-shadow-collection-field max-h-52 overflow-y-auto rounded-control border border-line bg-field p-1">
                 <CollectionTree nodes={collections} chosen={collectionDraft} />
               </div>
             </fieldset>
@@ -278,7 +300,7 @@ function WaitingSteps({
         )}
         {setup.kind === "not-connected" && (
           <>
-            <p className="zotero-hint">{COPY.connectHint}</p>
+            <FieldHint>{COPY.connectHint}</FieldHint>
             <ReconnectForm
               questId={questId}
               section="zotero"
@@ -296,7 +318,7 @@ function WaitingSteps({
   }
   return (
     <>
-      <ol className="zotero-steps">
+      <ol className="m-0 flex list-none flex-col p-0">
         {connect}
         <SetupStep number={2} state={collectionState} title={STEPS.collection}>
           {collection}
@@ -341,7 +363,7 @@ function ZoteroSetupPanel({
     );
   }
   return (
-    <div className="zotero-setup">
+    <div className="flex flex-col gap-4">
       {outcome === "connected" && setup.kind === "connected" && (
         // The Connected step shows it; a screen reader hears it once.
         <p role="status" className="sr-only">

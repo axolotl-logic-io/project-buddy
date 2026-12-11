@@ -172,6 +172,8 @@ function ReorderableList({
   const [tileDrop, setTileDrop] = useState<TileDrop | undefined>();
   const [selected, setSelected] = useState<string | undefined>();
   const [announcement, setAnnouncement] = useState("");
+  // Pointer-up can arrive before React has painted the drag started by a move.
+  const draggedIdRef = useRef<string | undefined>(undefined);
   const targetRef = useRef<string | undefined>(undefined);
   const focusAfterMoveRef = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -191,12 +193,14 @@ function ReorderableList({
     }
   });
   const start = useCallback((id: string): void => {
+    draggedIdRef.current = id;
     setDragging(id);
     targetRef.current = id;
     setBefore(id);
     setSelected(undefined);
   }, []);
   const cancel = useCallback((): void => {
+    draggedIdRef.current = undefined;
     setDragging(undefined);
     setBefore(undefined);
     setTileDrop(undefined);
@@ -238,8 +242,8 @@ function ReorderableList({
       }
       const bounds = list.getBoundingClientRect();
       if (x < bounds.left || x > bounds.right) {
-        targetRef.current = dragging;
-        setBefore(dragging);
+        targetRef.current = draggedIdRef.current;
+        setBefore(draggedIdRef.current);
         return;
       }
       const rows = Array.from(list.children).filter(
@@ -253,28 +257,29 @@ function ReorderableList({
       targetRef.current = reorderItem;
       setBefore(targetRef.current);
     },
-    [dragging, layout],
+    [layout],
   );
   const drop = useCallback(
     (point?: Point): void => {
-      if (dragging !== undefined) {
+      const draggedId = draggedIdRef.current;
+      if (draggedId !== undefined) {
         if (layout !== "tiles") {
-          reorder(dragging, targetRef.current);
+          reorder(draggedId, targetRef.current);
         } else if (listRef.current !== null && point !== undefined) {
           const destination = tileAt(
             listRef.current,
-            dragging,
+            draggedId,
             point.x,
             point.y,
           );
           if (destination !== undefined) {
-            reorder(dragging, destination.target, destination.edge);
+            reorder(draggedId, destination.target, destination.edge);
           }
         }
       }
       cancel();
     },
-    [cancel, dragging, layout, reorder],
+    [cancel, layout, reorder],
   );
   const keyboard = useCallback(
     (id: string, direction: "up" | "down"): void => {
@@ -336,7 +341,7 @@ function ReorderableList({
       <ul
         ref={listRef}
         aria-label={label}
-        className={className}
+        className={`relative data-[drop-end=true]:after:absolute data-[drop-end=true]:after:inset-x-0 data-[drop-end=true]:after:bottom-0 data-[drop-end=true]:after:border-primary data-[drop-end=true]:after:border-t-2 ${className}`}
         data-reorder-list={true}
         data-layout={layout}
         data-dragging={dragging !== undefined}
@@ -359,6 +364,7 @@ function ReorderableItem({
   id,
   children,
   tileLabel,
+  className = "",
   ...attributes
 }: Omit<ComponentPropsWithoutRef<"li">, "id"> & {
   readonly id: string;
@@ -375,6 +381,7 @@ function ReorderableItem({
   return (
     <li
       {...attributes}
+      className={`relative data-[dragging=true]:opacity-50 data-[drop-before=true]:before:absolute data-[drop-before=true]:before:inset-x-0 data-[drop-before=true]:before:border-primary data-[drop-before=true]:before:border-t-2 ${className}`}
       data-reorder-item={id}
       data-dragging={reorder?.dragging === id}
       data-drop-edge={dropEdge}
@@ -389,7 +396,7 @@ function ReorderableItem({
         place !== undefined &&
         reorder?.selected !== undefined &&
         reorder.selected !== id && (
-          <div className="tile-placements">
+          <div className="flex flex-wrap items-center justify-center gap-1 rounded-control border border-line bg-field">
             {TILE_EDGES.map(({ edge, icon }) => (
               <TilePlacement
                 key={edge}
@@ -559,8 +566,8 @@ function MoveHandle({
   }
   return (
     <Button
-      variant="quiet"
-      className="reorder-handle"
+      variant="icon"
+      className="in-[.pinned-head]:w-8 in-data-outline-node:w-(--target-size) in-[.pinned-head]:min-w-8 cursor-grab touch-none in-[.pinned-head]:px-0 in-data-outline-node:px-0 active:cursor-grabbing"
       data-reorder-handle={true}
       aria-label={REORDER_COPY.reorder(text)}
       title={hint}

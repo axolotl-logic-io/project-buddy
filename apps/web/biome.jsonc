@@ -266,7 +266,7 @@
     // utilities like every other file. These rules follow imports, so they
     // check only the root layouts' document, the frame it renders (header, the site
     // panel, its appearance choices, experience feedback and Quick Add) and
-    // the global CSS files whose classes pages use.
+    // the theme adapter for Markdown rendered by Streamdown.
     {
       "includes": [
         "src/app/layout.tsx",
@@ -280,8 +280,7 @@
         "src/components/quick-add.tsx",
         "src/components/ui/field.tsx",
         "src/components/ui/form-message.tsx",
-        "src/app/roles/*.css",
-        "src/components/performances.css"
+        "src/themes/streamdown.css"
       ],
       "linter": {
         "rules": {

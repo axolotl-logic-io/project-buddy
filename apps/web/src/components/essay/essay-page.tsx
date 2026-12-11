@@ -11,6 +11,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { ScrollEmpty } from "@/components/scroll-heading.tsx";
 import {
   ActionsMenu,
   MenuAction,
@@ -22,6 +23,7 @@ import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { MoveHandle } from "@/components/ui/reorderable-list.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
 import { usePanelLocation } from "@/components/use-panel-location.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
@@ -44,6 +46,8 @@ import {
 import { paragraphPath } from "@/essays/paragraph.ts";
 import type { UserId } from "@/ids.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
+import { EssayDock } from "./essay-dock.tsx";
+import { DOCK_ACTION } from "./essay-dock-classes.ts";
 import { EssaySettings } from "./essay-settings.tsx";
 import { OutlineDialog } from "./outline-dialog.tsx";
 import {
@@ -74,7 +78,14 @@ interface VisitFeedback extends OutlineFeedback {
   readonly visit: { readonly location: string };
 }
 
-const MAX_VISUAL_DEPTH = 5;
+const OUTLINE_INDENT = [
+  "",
+  "ms-outline-level-1",
+  "ms-outline-level-2",
+  "ms-outline-level-3",
+  "ms-outline-level-4",
+  "ms-outline-level-5",
+];
 const NO_FOLDS: ReadonlySet<string> = new Set<string>();
 
 function readFolds(key: string): ReadonlySet<string> {
@@ -198,10 +209,9 @@ function EssayNode({
   }
   return (
     <li
-      className="essay-node"
+      className={`relative flex min-w-0 items-center border-line/35 border-b data-[drop=after]:inset-shadow-outline-after data-[drop=before]:inset-shadow-outline-before data-[drop=inside]:inset-shadow-outline-inside data-[marked=true]:inset-shadow-outline-marked data-[kind=topic]:bg-field/45 data-[marked=true]:bg-primary/10 data-[dragging=true]:opacity-55 ${OUTLINE_INDENT[Math.min(depth, OUTLINE_INDENT.length - 1)] ?? ""}`}
       data-outline-node={node.id}
       data-kind={node.kind}
-      data-depth={Math.min(depth, MAX_VISUAL_DEPTH)}
       data-marked={marked}
       data-dragging={reorder.dragging === node.id}
       data-drop={drop?.edge}
@@ -215,24 +225,24 @@ function EssayNode({
       {node.kind === "topic" && (
         <Button
           variant="quiet"
-          className="essay-topic-name"
+          className="min-w-0 flex-1 justify-start gap-1 px-0 text-start font-heading font-semibold text-base no-underline"
           aria-expanded={!folded}
           onClick={fold}
         >
-          <Icon name={chevron} />
+          <Icon className="shrink-0 text-primary" name={chevron} />
           <span className="wrap-anywhere">{label}</span>
         </Button>
       )}
       {node.kind === "paragraph" && (
         <Link
-          className="essay-paragraph-name"
+          className="min-h-(--target-size) min-w-0 flex-1 content-center truncate pe-1 text-sm decoration-line/60 underline-offset-3 hover:underline focus-visible:underline"
           title={label}
           href={paragraphPath(address, { id: node.id })}
         >
           {label}
         </Link>
       )}
-      <span className="essay-node-size">
+      <span className="shrink-0 ps-1 text-muted text-sm tabular-nums">
         <span aria-hidden={true}>{size}</span>
         <span className="sr-only">{sizeLabel}</span>
       </span>
@@ -542,21 +552,21 @@ function EssayPage({
       flow="flex flex-col gap-4"
       className="list-page"
     >
-      <header className="list-page-top">
-        <div className="essay-back-row">
+      <header className="flex min-w-0 flex-col">
+        <div className="flex items-start justify-between gap-2">
           <BackLink href={back} aria-label={COPY.back(quest)}>
             {quest}
           </BackLink>
           <EssaySettings address={address} title={title} />
         </div>
-        <h2 className="quest-focus-title wrap-anywhere">{title}</h2>
-        <p className="list-section-size">
+        <Heading size="folio">{title}</Heading>
+        <p className="text-muted">
           {COPY.summary(summary.words, summary.paragraphs)}
         </p>
       </header>
-      {nodes.length === 0 && <p className="list-page-empty">{COPY.empty}</p>}
+      {nodes.length === 0 && <ScrollEmpty>{COPY.empty}</ScrollEmpty>}
       <div
-        className="essay-outline"
+        className="min-w-0 pb-3 data-[root-drop=true]:inset-shadow-outline-after"
         ref={outlineRef}
         data-root-drop={drop?.row === null}
       >
@@ -605,15 +615,14 @@ function EssayPage({
       >
         {status}
       </FormStatus>
-      <fieldset className="essay-dock">
-        <legend className="sr-only">{COPY.dock}</legend>
-        <Button asChild={true}>
+      <EssayDock label={COPY.dock}>
+        <Button asChild={true} className={DOCK_ACTION}>
           <Link href={writeTo}>
             <Icon name="pencil" />
             {COPY.write}
           </Link>
         </Button>
-        <Button asChild={true} variant="quiet">
+        <Button asChild={true} className={DOCK_ACTION} variant="quiet">
           <Link href={paragraphPath(address, {})}>
             <Icon name="list-essay" />
             {COPY.paragraph}
@@ -621,6 +630,7 @@ function EssayPage({
         </Button>
         <Button
           ref={topicRef}
+          className={DOCK_ACTION}
           variant="secondary"
           disabled={busy}
           onClick={addTopic}
@@ -628,7 +638,7 @@ function EssayPage({
           <Icon name="topic" />
           {COPY.topic}
         </Button>
-      </fieldset>
+      </EssayDock>
       {mode !== undefined && (
         <OutlineDialog
           mode={mode}

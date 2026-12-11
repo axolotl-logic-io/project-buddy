@@ -11,7 +11,9 @@ import {
 import { LocalTime } from "@/components/local-time.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
-import { NoteEditor } from "@/components/ui/note-editor.tsx";
+import { AddNoteButton, NoteEditor } from "@/components/ui/note-editor.tsx";
+import { NoteBody, NoteEntry, NoteList } from "@/components/ui/note-list.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListItemId } from "@/lists/list-item.ts";
@@ -49,13 +51,21 @@ function MarginNote({
   }, [note.id, note.revision, onRemove]);
   return (
     <>
-      <p className="zotero-note-text">{note.text}</p>
-      <p className="zotero-note-by">
-        {note.author !== null && <span>{note.author}</span>}
-        {note.editedAt !== null && <span>{COPY.edited}</span>}
-        <LocalTime dateTime={note.editedAt ?? note.createdAt} detail="minute" />
-      </p>
-      <div className="list-note-actions">
+      <NoteBody
+        item={true}
+        text={note.text}
+        metadata={
+          <>
+            {note.author !== null && <span>{note.author}</span>}
+            {note.editedAt !== null && <span>{COPY.edited}</span>}
+            <LocalTime
+              dateTime={note.editedAt ?? note.createdAt}
+              detail="minute"
+            />
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center">
         <Button
           variant="quiet"
           aria-label={COPY.editFor(index + 1)}
@@ -208,10 +218,12 @@ function ListItemNotes({
   return (
     <section
       ref={sectionRef}
-      className="list-item-notes"
+      className="mt-1 grid min-w-0 gap-3 border-line border-t pt-4"
       aria-labelledby={headingId}
     >
-      <h3 id={headingId}>{heading}</h3>
+      <Heading as="h3" id={headingId}>
+        {heading}
+      </Heading>
       <FormStatus
         actions={
           removed !== undefined &&
@@ -233,14 +245,15 @@ function ListItemNotes({
         <Alert>{problem}</Alert>
       )}
       {visibleNotes.length === 0 && (
-        <p className="list-note-empty">{COPY.empty}</p>
+        <p className="text-muted text-sm">{COPY.empty}</p>
       )}
       {visibleNotes.length > 0 && (
-        <ol className="zotero-note-list">
+        <NoteList variant="item">
           {visibleNotes.map((note, index) => (
-            <li className="zotero-note" key={note.id}>
+            <NoteEntry key={note.id}>
               {editor !== "new" && editor?.id === note.id && (
                 <NoteEditor
+                  item={true}
                   initial={editor.text}
                   label={COPY.field}
                   onSave={save}
@@ -257,12 +270,13 @@ function ListItemNotes({
                   onRemove={remove}
                 />
               )}
-            </li>
+            </NoteEntry>
           ))}
-        </ol>
+        </NoteList>
       )}
       {editor === "new" && (
         <NoteEditor
+          item={true}
           initial=""
           label={COPY.field}
           onSave={save}
@@ -271,16 +285,15 @@ function ListItemNotes({
         />
       )}
       {editor !== "new" && (
-        <button
-          type="button"
-          className="zotero-note-add"
+        <AddNoteButton
+          item={true}
           aria-label={COPY.add}
           onClick={add}
           disabled={busy || editor !== undefined}
           data-note-focus="add"
         >
           {COPY.add}
-        </button>
+        </AddNoteButton>
       )}
     </section>
   );

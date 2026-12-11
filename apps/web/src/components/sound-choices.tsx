@@ -1,6 +1,8 @@
 "use client";
 
-import { type ChangeEvent, type JSX, useId } from "react";
+import type { ChangeEvent, JSX } from "react";
+import { PanelLabel } from "@/components/ui/panel-section.tsx";
+import { SettingChoice } from "@/components/ui/setting-choice.tsx";
 import {
   chooseSound,
   SOUND_KINDS,
@@ -11,36 +13,6 @@ import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
 
 function chooseSoundOf(event: ChangeEvent<HTMLInputElement>): void {
   chooseSound(event.currentTarget.name, event.currentTarget.checked);
-}
-
-function SoundSwitch({
-  kind,
-  on,
-}: {
-  readonly kind: SoundKind;
-  readonly on: boolean;
-}): JSX.Element {
-  const hintId = useId();
-  return (
-    <div className="setting-choice">
-      <label className="setting-choice-label">
-        <span>{SOUNDS_COPY.kinds[kind]}</span>
-        <input
-          aria-checked={on}
-          aria-describedby={hintId}
-          checked={on}
-          className="switch"
-          name={kind}
-          onChange={chooseSoundOf}
-          role="switch"
-          type="checkbox"
-        />
-      </label>
-      <p className="setting-choice-hint" id={hintId}>
-        {SOUNDS_COPY.hints[kind]}
-      </p>
-    </div>
-  );
 }
 
 // A switch for each kind of sound, or just those in kinds, applied at once
@@ -54,15 +26,26 @@ function SoundChoices({
   readonly settings?: boolean;
 }): JSX.Element {
   const choices = useSoundChoices();
-  let legendClass = "panel-label";
+  let legend = <PanelLabel as="legend">{SOUNDS_COPY.heading}</PanelLabel>;
+  let choicesClass = "mt-3 gap-1";
   if (settings === true) {
-    legendClass = "sr-only";
+    legend = <legend className="sr-only">{SOUNDS_COPY.heading}</legend>;
+    choicesClass = "gap-2";
   }
   return (
-    <fieldset className="sound-choices">
-      <legend className={legendClass}>{SOUNDS_COPY.heading}</legend>
+    <fieldset className={`flex max-w-md flex-col border-0 p-0 ${choicesClass}`}>
+      {legend}
       {kinds.map((kind) => (
-        <SoundSwitch key={kind} kind={kind} on={choices[kind]} />
+        <SettingChoice
+          checked={choices[kind]}
+          framed={settings !== true}
+          hint={SOUNDS_COPY.hints[kind]}
+          key={kind}
+          kind="switch"
+          label={SOUNDS_COPY.kinds[kind]}
+          name={kind}
+          onChange={chooseSoundOf}
+        />
       ))}
     </fieldset>
   );

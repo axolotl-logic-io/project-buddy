@@ -47,17 +47,23 @@ function RunningHeaderTimer({
   }
   const total = currentSprintWords(words, schedule, now);
   return (
-    <div className="header-timer">
-      <Link href={href} className="header-timer-link">
+    <div
+      data-header-timer=""
+      className="header-timer ms-1 me-(--trail-end) max-w-header-timer flex-none max-trail-compact:min-w-24 max-trail-compact:max-w-header-timer-phone"
+    >
+      <Link
+        href={href}
+        className="flex min-h-(--target-size) flex-wrap place-content-center items-center gap-x-1 rounded-control px-2 text-center text-foreground text-xs tabular-nums hover:bg-field max-trail-compact:grid max-trail-compact:place-items-center"
+      >
         <span className="sr-only">{TIMER_COPY.headerLabel} </span>
-        <span>
+        <span className="max-w-full truncate">
           {TIMER_COPY.phase(phase.kind)}
           {TIMER_COPY.headerSeparator}
           {formatRemaining(phase.remainingMs)}
         </span>
         {total !== undefined && (
-          <span>
-            <span aria-hidden="true" className="header-timer-separator">
+          <span className="max-w-full truncate">
+            <span aria-hidden="true" className="max-trail-compact:hidden">
               {TIMER_COPY.headerSeparator}
             </span>
             {TIMER_COPY.sprintWords(total)}

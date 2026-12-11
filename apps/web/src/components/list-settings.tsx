@@ -86,7 +86,7 @@ function ListSettingsForm({
     <form
       action={action}
       onSubmit={submit}
-      className="list-settings-form"
+      className="grid gap-4"
       aria-label={LISTS_COPY.settings}
     >
       <input name="questId" type="hidden" value={questId} />
@@ -127,7 +127,7 @@ function ListSettingsForm({
           </Notice>
         )}
       {state.error !== undefined && <Alert>{state.error}</Alert>}
-      <div className="list-settings-foot">
+      <div className="flex justify-end border-line/30 border-t pt-3">
         <Button type="submit" aria-busy={pending} disabled={pending}>
           {LISTS_COPY.save}
         </Button>
@@ -162,7 +162,7 @@ function ListSettings(props: ListSettingsProps): JSX.Element {
         trigger={
           <Button
             variant="quiet"
-            className="list-page-settings-open"
+            className="shrink-0 px-0 aria-expanded:bg-field aria-expanded:text-primary"
             aria-label={LISTS_COPY.settings}
             title={LISTS_COPY.settings}
           >

@@ -81,8 +81,8 @@ async function GrimoirePage({
     report,
   ]);
   return (
-    <PageWorkspace>
-      <WorkspaceContent>
+    <PageWorkspace className="flex-1">
+      <WorkspaceContent className="flex-1">
         <RiteFinder
           forgotten={forgotten.filter(
             ({ forgottenAt }) => forgottenAt !== undefined,

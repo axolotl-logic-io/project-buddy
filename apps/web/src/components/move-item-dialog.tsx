@@ -4,7 +4,7 @@ import { Dialog } from "radix-ui";
 import { type JSX, useCallback, useRef, useState } from "react";
 import type { DateDialogs } from "@/components/date-dialogs.tsx";
 import type { ListChanges } from "@/components/list-changes.ts";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveList, MoveQuest } from "@/lists/list-move-choices.ts";
@@ -107,12 +107,8 @@ function useItemMove({
     dialog = (
       <Dialog.Root open={open} onOpenChange={changeOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content
-            className="dialog-panel split-dialog"
-            onCloseAutoFocus={closed}
-          >
-            <FrameCorners />
+          <DialogShade />
+          <DialogSurface className="split-dialog" onCloseAutoFocus={closed}>
             <MoveForm
               quests={quests}
               source={{ questId, list }}
@@ -121,7 +117,7 @@ function useItemMove({
               problem={failure}
               onMove={move}
             />
-          </Dialog.Content>
+          </DialogSurface>
         </Dialog.Portal>
       </Dialog.Root>
     );

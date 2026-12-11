@@ -46,7 +46,7 @@ function EssayListSection({
       {essay.topics.length > 0 && (
         <ol
           aria-label={QUEST_OVERVIEW_COPY.pinned.topics}
-          className="essay-summary-topics"
+          className="wrap-anywhere list-decimal space-y-1 py-2 ps-6 text-muted text-sm marker:text-muted"
         >
           {keyedTopics(essay.topics).map(({ key, topic }) => (
             <li key={key}>{topic}</li>

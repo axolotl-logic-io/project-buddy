@@ -7,6 +7,7 @@ import {
   selectQuestPanelTab,
   useQuestPanelTab,
 } from "@/components/quest-panel-tab.ts";
+import { FOLDER_TAB_CLASSES } from "@/components/ui/folder-tab-classes.ts";
 import { Icon } from "@/components/ui/icon.tsx";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 
@@ -47,24 +48,32 @@ function QuestPanelTabs({
   }, []);
   return (
     <Tabs.Root
-      className="quest-panel-folders"
+      className="@container -mx-(--header-gutter) mx-0 mt-4 -mb-3 flex min-w-0 flex-1 flex-col"
       value={selected}
       onValueChange={select}
     >
       <Tabs.List
         aria-label={QUEST_SIDEBAR_COPY.tabs}
-        className="quest-panel-tabs"
+        className="relative z-2 grid auto-cols-fr grid-flow-col items-end gap-1 px-(--header-gutter)"
+        data-quest-panel-tabs=""
       >
         {tabs.map((tab) => (
-          <Tabs.Trigger className="quest-panel-tab" value={tab} key={tab}>
-            <Icon name={TAB_ICONS[tab]} />
+          <Tabs.Trigger
+            className={`min-w-0 justify-center gap-1.5 px-1 text-sm data-[state=active]:bg-field ${FOLDER_TAB_CLASSES}`}
+            value={tab}
+            key={tab}
+          >
+            <Icon
+              className="@max-quest-tabs-compact:fourth-quest-tab:hidden"
+              name={TAB_ICONS[tab]}
+            />
             {QUEST_SIDEBAR_COPY.tabNames[tab]}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
       {tabs.map((tab) => (
         <Tabs.Content
-          className="quest-panel-folder"
+          className="relative z-1 min-w-0 flex-1 border-line border-t bg-field px-(--header-gutter) pt-3 pb-6"
           forceMount={true}
           hidden={selected !== tab}
           key={tab}

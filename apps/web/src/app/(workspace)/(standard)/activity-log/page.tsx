@@ -7,6 +7,7 @@ import { ActivityLogDay } from "@/components/health/activity-log-day.tsx";
 import { Vitals } from "@/components/health/vitals.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
 import { readExperience } from "@/experience/experience-store.ts";
 import { LOG_FILTER, type LogFilter, logPage } from "@/health/activity-log.ts";
 import { readActivityNow } from "@/health/health-store.ts";
@@ -64,11 +65,17 @@ async function ActivityLogPage({
   return (
     <WorkspaceContent spacing="gap-6">
       <p className="workspace-intro">{ACTIVITY_LOG_COPY.intro}</p>
-      <section aria-label={HEALTH_COPY.heading} className="home-vitals">
+      <section
+        aria-label={HEALTH_COPY.heading}
+        className="@container flex flex-col gap-3 border-line/40 border-b pb-6"
+      >
         <Vitals experience={experience} health={activity.health} />
         <p className="text-muted text-sm">{ACTIVITY_LOG_COPY.rules}</p>
       </section>
-      <nav aria-label={ACTIVITY_LOG_COPY.filterLabel} className="log-filters">
+      <nav
+        aria-label={ACTIVITY_LOG_COPY.filterLabel}
+        className="inline-flex max-w-full self-start overflow-hidden rounded-control border border-line"
+      >
         {LOG_FILTER.options.map((choice) => {
           let current: "page" | undefined;
           if (choice === filter) {
@@ -77,7 +84,7 @@ async function ActivityLogPage({
           return (
             <Link
               aria-current={current}
-              className="log-filter"
+              className="inline-flex min-h-(--target-size) items-center border-line border-e px-3 text-muted text-sm no-underline last:border-e-0 hover:text-foreground [&[aria-current=page]]:bg-primary [&[aria-current=page]]:font-bold [&[aria-current=page]]:text-on-primary"
               href={logHref(choice, undefined)}
               key={choice}
             >
@@ -96,20 +103,23 @@ async function ActivityLogPage({
         />
       ))}
       {(from !== undefined || page.earlier !== undefined) && (
-        <nav aria-label={ACTIVITY_LOG_COPY.pages} className="log-pages">
+        <nav
+          aria-label={ACTIVITY_LOG_COPY.pages}
+          className="flex items-center gap-4"
+        >
           {from !== undefined && (
-            <Link className="text-link" href={logHref(filter, undefined)}>
+            <TextLink href={logHref(filter, undefined)}>
               {ACTIVITY_LOG_COPY.latest}
-            </Link>
+            </TextLink>
           )}
           {page.earlier !== undefined && (
-            <Link
-              className="icon-line ms-auto text-link"
+            <TextLink
+              className="ms-auto flex items-start gap-2"
               href={logHref(filter, page.earlier)}
             >
               {ACTIVITY_LOG_COPY.earlier}
               <Icon name="chevron-right" />
-            </Link>
+            </TextLink>
           )}
         </nav>
       )}

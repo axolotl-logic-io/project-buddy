@@ -1,12 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { type JSX, type ReactNode, useCallback, useState } from "react";
 import { CopyWithTime } from "@/components/copy-with-time.tsx";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { ForgottenRiteActions } from "@/components/forgotten-rite-actions.tsx";
 import { RiteSeal, RiteText } from "@/components/rite-text.tsx";
 import { TIME_SLOT } from "@/components/time-format.ts";
+import {
+  FinderEmpty,
+  FinderLink,
+  FinderMeta,
+  FinderResultTitle,
+  FinderRow,
+  FinderTag,
+} from "@/components/ui/finder-results.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { LedgerTabs } from "@/components/ui/ledger-tabs.tsx";
 import {
@@ -44,8 +51,10 @@ function matches(rite: Rite, needle: string): boolean {
 function ReplyCount({ rite }: { readonly rite: Rite }): JSX.Element {
   const count = rite.replies.length;
   return (
-    <p className="quest-finder-open">
-      <strong>{formatCount(count)}</strong>{" "}
+    <p className="text-end text-muted text-xs">
+      <strong className="font-bold font-heading text-finder-count text-foreground leading-none">
+        {formatCount(count)}
+      </strong>{" "}
       {GRIMOIRE_COPY.repliesAfterCount(count)}
     </p>
   );
@@ -55,39 +64,34 @@ function ReplyCount({ rite }: { readonly rite: Rite }): JSX.Element {
 // says, and its reply count how much it can say.
 function RiteRow({ rite }: { readonly rite: Rite }): JSX.Element {
   return (
-    <li className="quest-finder-row">
+    <FinderRow>
       <RiteSeal rite={rite} />
       <div className="min-w-0">
-        <div className="quest-finder-top">
-          <Link
-            className="quest-finder-name quest-finder-link rite-finder-link"
-            href={`/grimoire/${rite.id}`}
-          >
-            {rite.name}
-          </Link>
+        <FinderResultTitle>
+          <FinderLink href={`/grimoire/${rite.id}`}>{rite.name}</FinderLink>
           {rite.source === "built-in" && (
-            <span className="quest-finder-tag">{GRIMOIRE_COPY.builtInTag}</span>
+            <FinderTag>{GRIMOIRE_COPY.builtInTag}</FinderTag>
           )}
-        </div>
-        <p className="rite-finder-first">
+        </FinderResultTitle>
+        <p className="truncate text-muted text-rite-preview italic">
           <RiteText text={rite.firstMessage} />
         </p>
         {rite.source === "built-in" && (
-          <p className="quest-finder-meta">{GRIMOIRE_COPY.readOnly}</p>
+          <FinderMeta>{GRIMOIRE_COPY.readOnly}</FinderMeta>
         )}
         {rite.updatedAt !== undefined && (
-          <p className="quest-finder-meta">
+          <FinderMeta>
             <CopyWithTime
               dateTime={rite.updatedAt}
               detail="day"
               text={GRIMOIRE_COPY.editedOn(TIME_SLOT)}
             />
-          </p>
+          </FinderMeta>
         )}
       </div>
       <ReplyCount rite={rite} />
       <Icon className="text-muted" name="chevron-right" />
-    </li>
+    </FinderRow>
   );
 }
 
@@ -99,32 +103,27 @@ function ForgottenRiteRow({
   readonly rite: ForgottenRite;
 }): JSX.Element {
   return (
-    <li className="quest-finder-row rite-finder-forgotten">
-      <RiteSeal rite={rite} />
+    <FinderRow>
+      <RiteSeal rite={rite} faded={true} />
       <div className="min-w-0">
-        <Link
-          className="quest-finder-name quest-finder-link rite-finder-link"
-          href={`/grimoire/${rite.id}`}
-        >
-          {rite.name}
-        </Link>
-        <p className="rite-finder-first">
+        <FinderLink href={`/grimoire/${rite.id}`}>{rite.name}</FinderLink>
+        <p className="truncate text-muted text-rite-preview italic">
           <RiteText text={rite.firstMessage} />
         </p>
-        <p className="quest-finder-meta">
+        <FinderMeta>
           <CopyWithTime
             dateTime={rite.forgottenAt}
             detail="day"
             text={GRIMOIRE_COPY.forgottenOn(TIME_SLOT)}
           />
-        </p>
+        </FinderMeta>
       </div>
       <ReplyCount rite={rite} />
       <Icon className="text-muted" name="chevron-right" />
-      <div className="quest-finder-restore">
+      <div className="relative z-10 col-start-2 col-end-5 justify-self-start">
         <ForgottenRiteActions id={rite.id} name={rite.name} />
       </div>
-    </li>
+    </FinderRow>
   );
 }
 
@@ -152,10 +151,10 @@ function RiteRows({
     if (rites.length > 0) {
       message = GRIMOIRE_COPY.noMatches;
     }
-    return <p className="quest-finder-empty">{message}</p>;
+    return <FinderEmpty>{message}</FinderEmpty>;
   }
   return (
-    <ul className="quest-finder-rows">
+    <ul className="flex min-w-0 flex-col">
       {found.map((rite) => {
         const { forgottenAt } = rite;
         if (forgottenAt === undefined) {
@@ -217,7 +216,7 @@ function RiteFinder({
     forgotten,
   };
   return (
-    <div className="quest-finder">
+    <div className="flex min-w-0 in-page-frame:flex-1 flex-col gap-3.5">
       <FinderSearch
         label={GRIMOIRE_COPY.searchLabel}
         onValueChange={search}

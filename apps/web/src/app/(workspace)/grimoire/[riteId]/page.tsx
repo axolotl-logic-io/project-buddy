@@ -15,6 +15,7 @@ import {
   PageWorkspace,
   WorkspaceContent,
 } from "@/components/ui/page-workspace.tsx";
+import { SectionLabel } from "@/components/ui/section-label.tsx";
 import type { Rite } from "@/rites/rite.ts";
 import { changeRiteAction, copyRiteAction } from "@/rites/rite-actions.ts";
 import { readRite } from "@/rites/rite-store.ts";
@@ -33,19 +34,40 @@ function endingOf(rite: Rite): "loop" | "conclude" {
 function ReplyList({ rite }: { readonly rite: Rite }): JSX.Element {
   // A reply can appear more than once, so each key counts its copies.
   const copies = new Map<string, number>();
-  const items = rite.replies.map((reply) => {
+  let List: "ul" | "ol" = "ul";
+  if (rite.order === "ordered") {
+    List = "ol";
+  }
+  const items = rite.replies.map((reply, index) => {
+    let marker: string | number = "•";
+    if (List === "ol") {
+      marker = index + 1;
+    }
     const copy = (copies.get(reply) ?? 0) + 1;
     copies.set(reply, copy);
     return (
-      <li key={`${copy}:${reply}`}>
+      <li
+        className="wrap-anywhere flex gap-3 whitespace-pre-wrap border-line/40 border-b px-3 py-2.5 last:border-b-0"
+        key={`${copy}:${reply}`}
+      >
+        <span
+          className="min-w-5 shrink-0 font-bold font-heading text-muted tabular-nums"
+          aria-hidden="true"
+        >
+          {marker}
+        </span>
         <RiteText text={reply} />
       </li>
     );
   });
-  if (rite.order === "ordered") {
-    return <ol className="rite-replies">{items}</ol>;
-  }
-  return <ul className="rite-replies rite-replies-bulleted">{items}</ul>;
+  return (
+    <List
+      className="flex min-w-0 flex-col rounded-control border border-line bg-field"
+      role="list"
+    >
+      {items}
+    </List>
+  );
 }
 
 // What the rite is to the user, and what the header says beside it.
@@ -71,9 +93,9 @@ function RiteFacts({ rite }: { readonly rite: Rite }): JSX.Element {
     );
   }
   return (
-    <div className="rite-head-text">
-      <p className="quests-label">{label}</p>
-      <p className="quest-finder-meta rite-head-meta">
+    <div className="flex min-w-0 grow basis-36 flex-col gap-0.5">
+      <SectionLabel as="p">{label}</SectionLabel>
+      <p className="text-finder-meta text-muted [&>span+span]:before:mx-1.5 [&>span+span]:before:content-note-separator">
         <span>{GRIMOIRE_COPY.replyCount(rite.replies.length)}</span>
         <span>{GRIMOIRE_COPY.orders[rite.order]}</span>
         <span>{GRIMOIRE_COPY.endingFacts[endingOf(rite)]}</span>
@@ -88,7 +110,7 @@ function RiteFacts({ rite }: { readonly rite: Rite }): JSX.Element {
 function RiteActions({ rite }: { readonly rite: Rite }): JSX.Element {
   if (rite.forgottenAt !== undefined) {
     return (
-      <div className="rite-head-actions">
+      <div className="flex flex-wrap items-center gap-2">
         <ForgottenRiteActions id={rite.id} name={rite.name} />
       </div>
     );
@@ -98,7 +120,7 @@ function RiteActions({ rite }: { readonly rite: Rite }): JSX.Element {
     copyVariant = "secondary";
   }
   return (
-    <div className="rite-head-actions">
+    <div className="flex flex-wrap items-center gap-2">
       <form action={copyRiteAction}>
         <input name="id" type="hidden" value={rite.id} />
         <Button type="submit" variant={copyVariant}>
@@ -122,24 +144,27 @@ function RiteActions({ rite }: { readonly rite: Rite }): JSX.Element {
   );
 }
 
+const READ_ONLY_MESSAGE =
+  "wrap-anywhere border-header-gold border-s-3 py-1 ps-3 whitespace-pre-wrap";
+
 // A rite the user may not change: a built-in one, or one they forgot.
 function ReadOnlyRite({ rite }: { readonly rite: Rite }): JSX.Element {
   return (
     <>
-      <section className="rite-section">
-        <h2 className="quests-label">{GRIMOIRE_COPY.firstMessage}</h2>
-        <p className="rite-readonly">
+      <section className="flex min-w-0 flex-col gap-2">
+        <SectionLabel as="h2">{GRIMOIRE_COPY.firstMessage}</SectionLabel>
+        <p className={READ_ONLY_MESSAGE}>
           <RiteText text={rite.firstMessage} />
         </p>
       </section>
-      <section className="rite-section">
-        <h2 className="quests-label">{GRIMOIRE_COPY.replies}</h2>
+      <section className="flex min-w-0 flex-col gap-2">
+        <SectionLabel as="h2">{GRIMOIRE_COPY.replies}</SectionLabel>
         <ReplyList rite={rite} />
       </section>
       {!rite.loop && (
-        <section className="rite-section">
-          <h2 className="quests-label">{GRIMOIRE_COPY.finalReply}</h2>
-          <p className="rite-readonly">
+        <section className="flex min-w-0 flex-col gap-2">
+          <SectionLabel as="h2">{GRIMOIRE_COPY.finalReply}</SectionLabel>
+          <p className={READ_ONLY_MESSAGE}>
             <RiteText text={rite.finalReply} />
           </p>
         </section>
@@ -179,7 +204,7 @@ async function RitePage({
   return (
     <PageWorkspace>
       <WorkspaceContent>
-        <header className="rite-head">
+        <header className="flex flex-wrap items-center gap-x-3.5 gap-y-3 border-line/50 border-b pb-4">
           <RiteSeal rite={rite} />
           <RiteFacts rite={rite} />
           <RiteActions rite={rite} />

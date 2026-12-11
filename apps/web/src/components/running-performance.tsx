@@ -15,6 +15,7 @@ import {
   PerformanceStartContext,
   usePerformanceStart,
 } from "@/components/performance-start.ts";
+import { Heading } from "@/components/ui/typography.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
   newPerformanceId,
@@ -57,10 +58,13 @@ function RunningPerformance({
   }, [focusStarted, performance.id]);
 
   return (
-    <section aria-label={performance.rite.name} className="quest-section-body">
-      <h2 className="section-heading" ref={headingRef} tabIndex={-1}>
+    <section
+      aria-label={performance.rite.name}
+      className="bg-(color:--content-surface) bg-(image:--frame-decoration) flex min-w-0 flex-col gap-4 rounded-box border border-line/70 p-4 sm:p-6"
+    >
+      <Heading ref={headingRef} tabIndex={-1}>
         {performance.rite.name}
-      </h2>
+      </Heading>
       <MessageComposer
         key={performance.id}
         questId={stage.questId}

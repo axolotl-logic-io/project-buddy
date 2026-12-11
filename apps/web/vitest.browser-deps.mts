@@ -33,6 +33,7 @@ const PREBUNDLED_DEPS: string[] = [
   "react-dom/client",
   "react-dom/server",
   "streamdown",
+  "tailwind-merge",
   "shiki/langs",
   "vitest-browser-react",
   "zod",

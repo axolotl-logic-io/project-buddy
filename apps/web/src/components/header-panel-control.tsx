@@ -15,7 +15,12 @@ function HeaderPanelControl(): JSX.Element {
   if (hydrated) {
     marked = "";
   }
-  return <div className="header-panel-control" data-hydrated={marked} />;
+  return (
+    <div
+      className="header-panel-control absolute inset-y-0 end-0 empty:hidden has-[.quest-sidebar-expand]:w-panel-tab-width"
+      data-hydrated={marked}
+    />
+  );
 }
 
 export { HeaderPanelControl };

@@ -1,8 +1,9 @@
 import type { JSX, ReactNode } from "react";
 import { EXPERIENCE_ID } from "@/components/experience/experience-id.ts";
 import { ProgressRing } from "@/components/experience/progress-ring.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
+import { ProgressBar } from "@/components/ui/progress-bar.tsx";
 import { type Experience, nextTitleOf } from "@/experience/experience.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
@@ -15,10 +16,12 @@ function CircleRing({
   readonly experience: Experience;
 }): JSX.Element {
   return (
-    <p className="profile-ring">
+    <p className="text-(color:--ring-ink) relative grid size-28 shrink-0 place-items-center sm:size-33">
       <ProgressRing experience={experience} />
-      <span className="profile-ring-label">{EXPERIENCE_COPY.circleLabel}</span>{" "}
-      <span className="profile-ring-number">
+      <span className="text-(color:--label-ink) absolute top-1/5 font-extrabold text-xs uppercase tracking-widest">
+        {EXPERIENCE_COPY.circleLabel}
+      </span>{" "}
+      <span className="circle-number font-(family-name:--numeral-font) relative font-bold text-5xl lining-nums tabular-nums leading-none">
         {formatCount(experience.circle)}
       </span>
     </p>
@@ -28,14 +31,21 @@ function CircleRing({
 // The bar toward the next circle.
 function CircleProgress({
   experience,
+  compact = false,
 }: {
   readonly experience: Experience;
+  readonly compact?: boolean;
 }): JSX.Element {
+  let size = "mt-2 h-3.5";
+  if (compact === true) {
+    size = "h-2.5";
+  }
   const { circle, circleStart, nextCircleStart } = experience;
   return (
-    <progress
+    <ProgressBar
+      tone="experience"
       aria-label={EXPERIENCE_COPY.progressLabel(circle + 1)}
-      className="profile-progress"
+      className={size}
       max={nextCircleStart - circleStart}
       value={experience.experience - circleStart}
     />
@@ -55,18 +65,20 @@ function ExperienceCard({
   const { circle, title, nextCircleStart } = experience;
   const next = nextTitleOf(circle);
   return (
-    <section
+    <Panel
+      as="section"
       aria-label={EXPERIENCE_COPY.heading}
-      className="panel profile-card"
+      className="flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-6 sm:text-start"
       id={EXPERIENCE_ID}
     >
-      <FrameCorners />
       <CircleRing experience={experience} />
-      <div className="profile-card-body">
+      <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-2 sm:items-start">
         {children}
-        <p className="profile-title">{title}</p>
+        <p className="text-(color:--hud-gold) rounded-full bg-(--hud-ink) px-3 py-0.5 font-extrabold text-xs uppercase tracking-circle-title">
+          {title}
+        </p>
         <CircleProgress experience={experience} />
-        <p className="profile-standing">
+        <p className="flex w-full flex-wrap justify-between gap-x-3 text-sm [&>strong]:text-experience">
           <strong>{EXPERIENCE_COPY.experience(experience.experience)}</strong>{" "}
           <span className="text-muted">
             {EXPERIENCE_COPY.toNext(
@@ -76,13 +88,13 @@ function ExperienceCard({
           </span>
         </p>
         {next !== undefined && (
-          <p className="profile-next icon-line">
+          <p className="flex items-start gap-2 text-muted text-sm">
             <Icon name="flag" />
             {EXPERIENCE_COPY.nextTitle(next.title, next.circle)}
           </p>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 

@@ -1,12 +1,22 @@
 "use client";
 
-import { Switch, Tabs } from "radix-ui";
-import { type JSX, useCallback, useId, useMemo, useRef, useState } from "react";
+import { Tabs } from "radix-ui";
+import {
+  type ChangeEvent,
+  type JSX,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { BackLink } from "@/components/ui/back-link.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { EssayExport } from "@/essays/essay-export.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
 import {
@@ -51,7 +61,20 @@ function selectPreview(preview: HTMLElement | null): void {
 }
 
 const DOWNLOAD_URL_LIFETIME_MS = 1000;
-const MAX_VISUAL_DEPTH = 6;
+const TOPIC_INDENT = [
+  "",
+  "",
+  "ps-export-topic-1",
+  "ps-export-topic-2",
+  "ps-export-topic-3",
+  "ps-export-topic-4",
+  "ps-export-topic-5",
+];
+const PREVIEW_SURFACE =
+  "rounded-control border border-line bg-field text-foreground";
+const WORD_SHEET = `${PREVIEW_SURFACE} export-word-sheet whitespace-pre-wrap p-export-paper font-export-serif text-export-word not-first:mt-3`;
+const FORMAT_TAB =
+  "min-h-(--target-size) min-w-0 whitespace-nowrap font-action text-action-ink text-export-tab not-first:border-line not-first:border-s focus-visible:outline-offset-export-tab data-[state=active]:bg-action-fill data-[state=active]:text-on-action";
 
 function clipboardHtml(preview: HTMLDivElement | null): string {
   const original = preview?.firstElementChild;
@@ -83,14 +106,45 @@ function clipboardHtml(preview: HTMLDivElement | null): string {
   return copy.outerHTML;
 }
 
-function previewBlock({ key, kind, depth, runs }: ExportBlock): JSX.Element {
+function previewAppearance(format: Format): string {
+  if (format === "word") {
+    return "";
+  }
+  const surface = `${PREVIEW_SURFACE} px-4 py-3`;
+  if (format === "rich") {
+    return `${surface} export-rich-sheet font-export-serif text-base leading-export-rich`;
+  }
+  return surface;
+}
+
+function previewBlock(
+  { key, kind, depth, runs }: ExportBlock,
+  format: "rich" | "word",
+): JSX.Element {
+  let layout = "";
+  if (kind === "topic") {
+    layout = `italic ${TOPIC_INDENT[Math.min(depth, TOPIC_INDENT.length - 1)] ?? ""}`;
+  } else if (kind === "title") {
+    layout = "text-center";
+    if (format === "rich") {
+      layout += " mb-export-paragraph text-export-heading";
+    }
+  } else if (kind === "works-cited") {
+    layout = "text-center";
+    if (format === "rich") {
+      layout += " mt-export-paragraph";
+    }
+  } else if (kind === "paragraph") {
+    layout = "indent-export-text";
+    if (format === "rich") {
+      layout = "mb-export-paragraph indent-0";
+    }
+  } else {
+    layout = "ps-export-hanging indent-export-hanging";
+  }
   let offset = 0;
   return (
-    <p
-      key={key}
-      data-kind={kind}
-      data-depth={Math.min(depth, MAX_VISUAL_DEPTH)}
-    >
+    <p key={key} data-kind={kind} className={layout}>
       {runs.map(({ text, italic }) => {
         const from = offset;
         offset += text.length;
@@ -111,16 +165,18 @@ function WordPreview({
   const works = blocks.findIndex(({ kind }) => kind === "works-cited");
   if (works === -1) {
     return (
-      <div className="essay-export-word-sheet">{blocks.map(previewBlock)}</div>
+      <div className={WORD_SHEET}>
+        {blocks.map((block) => previewBlock(block, "word"))}
+      </div>
     );
   }
   return (
     <>
-      <div className="essay-export-word-sheet">
-        {blocks.slice(0, works).map(previewBlock)}
+      <div className={WORD_SHEET}>
+        {blocks.slice(0, works).map((block) => previewBlock(block, "word"))}
       </div>
-      <div className="essay-export-word-sheet">
-        {blocks.slice(works).map(previewBlock)}
+      <div className={WORD_SHEET}>
+        {blocks.slice(works).map((block) => previewBlock(block, "word"))}
       </div>
     </>
   );
@@ -135,10 +191,10 @@ function ExportPage({
 }): JSX.Element {
   const [format, setFormat] = useState<Format>("rich");
   const [headings, setHeadings] = useState(false);
+  const switchId = useId();
   const [feedback, setFeedback] = useState<Feedback>();
   const requestRef = useRef(0);
   const previewRef = useRef<HTMLDivElement>(null);
-  const switchId = useId();
   const blocks = useMemo(
     () => exportBlocks(essay, headings),
     [essay, headings],
@@ -173,9 +229,9 @@ function ExportPage({
   );
 
   const chooseHeadings = useCallback(
-    (checked: boolean): void => {
+    (event: ChangeEvent<HTMLInputElement>): void => {
       resetFeedback();
-      setHeadings(checked);
+      setHeadings(event.currentTarget.checked);
     },
     [resetFeedback],
   );
@@ -243,59 +299,71 @@ function ExportPage({
       inset="quest"
       as="article"
       flow="grid gap-2"
-      className="essay-export list-page"
+      className="mx-auto w-full max-w-3xl list-page"
     >
       <header>
         <BackLink href={essayPath(address)}>{essay.title}</BackLink>
-        <h2 className="quest-focus-title">{COPY.export}</h2>
+        <Heading size="folio">{COPY.export}</Heading>
       </header>
       <Tabs.Root
         value={format}
         onValueChange={chooseFormat}
-        className="essay-export-layout"
+        className="grid min-w-0 gap-2"
       >
         <Tabs.List
           aria-label={COPY.exportFormats}
-          className="essay-export-tabs"
+          className="grid grid-cols-4 overflow-hidden rounded-control border border-line bg-surface"
         >
           {FORMATS.map((name) => (
-            <Tabs.Trigger key={name} value={name}>
+            <Tabs.Trigger className={FORMAT_TAB} key={name} value={name}>
               {COPY[name]}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        <div className="essay-export-setting">
-          <Switch.Root
-            id={switchId}
-            className="essay-export-switch"
-            checked={headings}
-            onCheckedChange={chooseHeadings}
-          >
-            <Switch.Thumb />
-          </Switch.Root>
-          <label htmlFor={switchId}>{COPY.topicHeadings}</label>
-        </div>
+        <label
+          className="flex min-h-(--target-size) w-fit cursor-pointer items-center gap-2 font-action text-action-ink"
+          htmlFor={switchId}
+        >
+          <Switch checked={headings} id={switchId} onChange={chooseHeadings} />
+          {COPY.topicHeadings}
+        </label>
         {essay.omitted.length > 0 && (
           <Notice>{COPY.topicsOmitted(essay.omitted)}</Notice>
         )}
         {FORMATS.map((name) => (
-          <Tabs.Content key={name} value={name} className="essay-export-panel">
+          <Tabs.Content
+            key={name}
+            value={name}
+            className="wrap-anywhere max-h-export-preview min-w-0 overflow-auto focus-visible:outline-offset-export-preview"
+          >
             {format === name && (
               <div
                 ref={previewRef}
                 tabIndex={-1}
-                className="essay-export-preview"
+                className={`wrap-anywhere min-w-0 ${previewAppearance(name)}`}
                 data-format={name}
               >
-                {name === "rich" && <div>{blocks.map(previewBlock)}</div>}
-                {name === "plain" && <pre>{exportPlain(blocks)}</pre>}
-                {name === "markdown" && <pre>{exportMarkdown(blocks)}</pre>}
+                {name === "rich" && (
+                  <div>
+                    {blocks.map((block) => previewBlock(block, "rich"))}
+                  </div>
+                )}
+                {name === "plain" && (
+                  <pre className="m-0 whitespace-pre-wrap font-inherit">
+                    {exportPlain(blocks)}
+                  </pre>
+                )}
+                {name === "markdown" && (
+                  <pre className="m-0 whitespace-pre-wrap font-export-mono text-sm leading-export-code">
+                    {exportMarkdown(blocks)}
+                  </pre>
+                )}
                 {name === "word" && <WordPreview blocks={blocks} />}
               </div>
             )}
           </Tabs.Content>
         ))}
-        <div className="essay-export-dock">
+        <div className="grid gap-2 border-line border-t bg-surface p-2">
           <p className="sr-only" role="status">
             {feedback === "copied" && COPY.copied}
           </p>

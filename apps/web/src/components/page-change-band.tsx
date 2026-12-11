@@ -100,7 +100,8 @@ function PageChangeBand({
       <section
         aria-busy={busy}
         aria-label={SITE_COPY.breadcrumbs}
-        className="trail-band"
+        className="trail-band trail-end bg-(image:--trail-decoration) has-[:is(.quest-sidebar-expand,.timer-panel)]:trail-end-tab lg:has-[.timer-panel[open]]:trail-end-timer-dock lg:has-[.quest-sidebar-expand[aria-expanded=true]]:trail-end-dock relative flex min-h-(--trail-band-min-height) min-w-0 items-center border-line border-b bg-trail-surface py-(--trail-band-padding) text-foreground"
+        data-trail-band=""
         data-loading={animating}
         data-settling={settling}
         ref={bandRef}
@@ -108,7 +109,10 @@ function PageChangeBand({
         {children}
       </section>
       {/* A busy region can defer live announcements from its children. */}
-      <div className="trail-loading" role="status">
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-(--line-width) z-1 h-trail-loading overflow-hidden [.trail-band[data-loading]+&]:after:block [.trail-band[data-loading]+&]:after:h-full [.trail-band[data-loading]+&]:after:w-trail-loading-mark [.trail-band[data-loading]+&]:after:bg-(--hud-gold) motion-safe:[.trail-band[data-loading]+&]:after:animate-trail-loading"
+        role="status"
+      >
         <span className="sr-only">{busy === true && SITE_COPY.loading}</span>
       </div>
     </>

@@ -4,6 +4,7 @@ import {
   type ComponentProps,
   type JSX,
   type ReactNode,
+  type Ref,
   useCallback,
   useId,
 } from "react";
@@ -11,32 +12,94 @@ import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { formatCount } from "@/ui/copy/count.ts";
 
-function DialogStepMarks({
+const STEP_LAYOUT = "flex flex-col gap-4";
+
+function StepMark({ className }: { readonly className: string }): JSX.Element {
+  return (
+    <span
+      aria-hidden={true}
+      className={`size-rule-mark shrink-0 rotate-45 bg-header-gold ${className}`}
+    />
+  );
+}
+
+function DialogStepForm(props: ComponentProps<"form">): JSX.Element {
+  return <form {...props} className={STEP_LAYOUT} />;
+}
+
+function DialogChoices({
+  className,
+  label,
+  children,
+  role,
+}: {
+  readonly className: string;
+  readonly label: string;
+  readonly children: ReactNode;
+  readonly role?: "radiogroup";
+}): JSX.Element {
+  const layout = `m-0 grid border-0 p-0 ${className}`;
+  if (role === "radiogroup") {
+    return (
+      <div aria-label={label} className={layout} role="radiogroup">
+        {children}
+      </div>
+    );
+  }
+  return (
+    <fieldset className={layout}>
+      <legend className="sr-only">{label}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function DialogSteps({
   label,
   steps,
   current,
+  children,
+  ref,
 }: {
   readonly label: string;
   readonly steps: readonly string[];
   readonly current: number;
+  readonly children: ReactNode;
+  readonly ref: Ref<HTMLDivElement>;
 }): JSX.Element {
   return (
-    <ol className="dialog-steps" aria-label={label}>
-      {steps.map((name, index) => {
-        let mark: "step" | undefined;
-        if (index === current) {
-          mark = "step";
-        }
-        return (
-          <li key={name} className="dialog-step" aria-current={mark}>
-            <span className="dialog-step-number" aria-hidden="true">
-              {formatCount(index + 1)}
-            </span>
-            {name}
-          </li>
-        );
-      })}
-    </ol>
+    <div className={STEP_LAYOUT} data-dialog-steps="" ref={ref}>
+      <ol
+        className="font-(family-name:--label-font) all-small-caps -mt-1 flex list-none items-center gap-2 p-0 font-semibold text-muted text-sm tracking-(--label-tracking)"
+        aria-label={label}
+      >
+        {steps.map((name, index) => {
+          let mark: "step" | undefined;
+          let number = "border-current";
+          if (index === current) {
+            mark = "step";
+            number = "border-(--rubric) bg-(--rubric) text-field";
+          }
+          return (
+            <li
+              key={name}
+              className="inline-flex items-center gap-1.5 aria-[current=step]:text-foreground"
+              aria-current={mark}
+            >
+              {index > 0 && <StepMark className="me-1" />}
+              <span
+                className={`normal-caps inline-grid size-4.5 place-items-center rounded-full border text-step-number leading-none tracking-normal ${number}`}
+                aria-hidden="true"
+              >
+                {formatCount(index + 1)}
+              </span>
+              {name}
+            </li>
+          );
+        })}
+      </ol>
+      {children}
+    </div>
   );
 }
 
@@ -67,12 +130,18 @@ function DialogChoice<Value extends string>({
   }, [onChoose, value]);
   let label: string | undefined;
   let description: string | undefined;
+  let layout = "flex-col gap-1 px-2 pt-3 pb-2.5 text-center";
+  let hintSize = "text-xs";
   if (contents !== undefined) {
     label = name;
     description = `${id}-hint ${id}-contents`;
+    layout = "flex-row gap-2.5 p-3 text-start";
+    hintSize = "text-dense";
   }
   return (
-    <label className={`dialog-choice ${className}`}>
+    <label
+      className={`relative flex min-h-(--target-size) cursor-pointer items-center rounded-control border border-line/45 bg-field hover:border-primary has-checked:inset-ring has-checked:inset-ring-line has-checked:border-line has-checked:bg-secondary-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus has-[:focus-visible]:outline-offset-(--focus-offset) ${layout} ${className}`}
+    >
       <input
         aria-label={label}
         aria-describedby={description}
@@ -81,15 +150,27 @@ function DialogChoice<Value extends string>({
         value={value}
         checked={checked}
         onChange={choose}
+        className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
       />
-      <Icon className="dialog-choice-icon" name={icon} />
-      <span className="dialog-choice-text">
-        <span className="dialog-choice-name">{name}</span>
-        <span className="dialog-choice-hint" id={`${id}-hint`}>
+      <Icon className="text-line" line="glyph" name={icon} size="choice" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-heading font-semibold leading-tight">
+          {checked === true && (
+            <StepMark className="me-1.5 inline-block align-middle" />
+          )}
+          {name}
+        </span>
+        <span
+          className={`text-muted leading-snug ${hintSize}`}
+          id={`${id}-hint`}
+        >
           {hint}
         </span>
         {contents !== undefined && (
-          <span className="dialog-choice-contents" id={`${id}-contents`}>
+          <span
+            className="mt-0.5 font-bold text-dense text-foreground"
+            id={`${id}-contents`}
+          >
             {contents}
           </span>
         )}
@@ -108,9 +189,9 @@ function DialogStepFoot({
   readonly onBack?: (() => void) | undefined;
 }): JSX.Element {
   return (
-    <div className="dialog-step-foot">
+    <div className="sticky bottom-0 z-10 mt-1 flex flex-wrap items-center justify-end gap-2 border-line/30 border-t bg-surface pt-3">
       {onBack !== undefined && (
-        <Button variant="quiet" className="dialog-step-back" onClick={onBack}>
+        <Button variant="quiet" className="me-auto" onClick={onBack}>
           <Icon name="chevron-left" />
           {backLabel}
         </Button>
@@ -120,4 +201,10 @@ function DialogStepFoot({
   );
 }
 
-export { DialogChoice, DialogStepFoot, DialogStepMarks };
+export {
+  DialogChoice,
+  DialogChoices,
+  DialogStepFoot,
+  DialogStepForm,
+  DialogSteps,
+};

@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { ComponentProps, JSX } from "react";
 
 // What the arc's dashes are measured against, whatever its radius, so CSS
 // may set the radius.
@@ -10,22 +10,34 @@ const ARC_LENGTH = 100;
 // radius and stroke width over the ones given here; paint, such as a
 // pattern's url, paints the arc where CSS can't.
 function ProgressArc({
+  arcClassName = "",
+  trackClassName = "",
   centre,
   fraction,
   paint,
   radius,
+  strokeLinecap,
   strokeWidth,
+  trackFill = "none",
+  trackStroke,
 }: {
+  readonly arcClassName?: string;
+  readonly trackClassName?: string;
   readonly centre: number;
   readonly fraction: number;
   readonly paint?: string;
   readonly radius: number;
+  readonly strokeLinecap?: ComponentProps<"circle">["strokeLinecap"];
   readonly strokeWidth?: number;
+  readonly trackFill?: string;
+  readonly trackStroke?: string;
 }): JSX.Element {
   return (
     <>
       <circle
-        className="progress-track"
+        className={`progress-track ${trackClassName}`}
+        fill={trackFill}
+        stroke={trackStroke}
         cx={centre}
         cy={centre}
         r={radius}
@@ -33,8 +45,10 @@ function ProgressArc({
         pathLength={ARC_LENGTH}
       />
       <circle
-        className="progress-arc"
+        className={`progress-arc ${arcClassName}`}
+        fill="none"
         stroke={paint}
+        strokeLinecap={strokeLinecap}
         cx={centre}
         cy={centre}
         r={radius}
