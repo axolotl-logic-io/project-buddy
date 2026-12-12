@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { readSessionToken, SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { systemNow } from "@/clock.ts";
 import { readSessionSecret } from "@/env.ts";
+import { HTTP_STATUS } from "@/http-status.ts";
 import { releaseMaintenance } from "@/release-maintenance.ts";
 import { PAGE_ADDRESS_HEADER, SIGN_IN_PATH } from "@/routes.ts";
 import { TIMER_PATH } from "@/timer/schedule.ts";
@@ -38,12 +39,14 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (maintenance !== undefined) {
     return maintenance;
   }
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   if (pathname.startsWith("/api/")) {
     return NextResponse.next();
   }
   const headers = new Headers(request.headers);
-  headers.set(PAGE_ADDRESS_HEADER, `${pathname}${search}`);
+  const address = request.nextUrl.clone();
+  address.searchParams.delete("_rsc");
+  headers.set(PAGE_ADDRESS_HEADER, `${pathname}${address.search}`);
   if (isPublicPath(pathname)) {
     return NextResponse.next({ request: { headers } });
   }
@@ -58,6 +61,13 @@ export async function proxy(request: NextRequest): Promise<Response> {
     return NextResponse.next({ request: { headers } });
   }
 
+  // A private page segment has no counterpart on the sign-in page.
+  if (request.method === "GET" && headers.has("next-router-segment-prefetch")) {
+    return new Response(null, {
+      status: HTTP_STATUS.noContent,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url));
 }
 

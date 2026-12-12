@@ -8,14 +8,7 @@
 
 @import "../themes/themes.css" layer(base);
 
-/* The Markdown theme adapter: Tailwind skips node_modules, so name the files
-   whose classes Streamdown and its code highlighter render. npm hoists them
-   to the repo root's node_modules. */
-@source "../../../../node_modules/streamdown/dist/*.js";
-@source "../../../../node_modules/@streamdown/code/dist/*.js";
-
-/* Tests render nothing on the site, so the classes they name (such as
-   test/component-integration/themes/streamdown-names.test.ts's samples) stay out of its CSS. */
+/* Keep classes used only by tests out of the site's CSS. */
 @source not "../**/*.test.{ts,tsx}";
 
 @custom-variant in-page-frame (&:where([data-page-frame] *));
@@ -155,7 +148,6 @@
     --timer-page-padding: 0px;
     --timer-page-room: 0px;
     --timer-page-gap: 0px;
-    --performance-keyboard-inset: 0px;
     --row-focus-offset: calc(-2 * var(--line-width));
     --side-panel-width: var(--site-panel-width);
     --side-panel-surface: var(--navigation-surface);
@@ -292,7 +284,6 @@
   --container-works: 34rem;
   --container-zotero-filter: 18rem;
   --container-fight-progress: 22rem;
-  --container-home-places: 21rem;
   --container-folio: 30rem;
   --grid-template-columns-add-box-cadence: auto minmax(0, 1fr) auto auto;
   --inset-shadow-add-box:
@@ -381,33 +372,13 @@
   --spacing-log-cell: 0.4375rem;
   --text-activity-log: 0.9375rem;
   --content-log-date: "· ";
-  --color-rite-chosen: color-mix(
-    in oklab,
-    var(--header-gold) 12%,
-    var(--field)
-  );
-  --color-rite-placeholder: color-mix(
-    in oklab,
-    var(--header-gold) 16%,
-    var(--field)
-  );
-  --color-rite-placeholder-line: color-mix(
-    in oklab,
-    var(--header-gold) 45%,
-    var(--line)
-  );
-  --text-rite-token: 0.78em;
-  --text-rite-preview: 0.86rem;
   --background-image-radio-dot: radial-gradient(
     circle,
     var(--primary) 0 45%,
     var(--field) 50%
   );
   --color-ledger-tab: color-mix(in oklab, var(--line) 14%, var(--surface));
-  --text-ledger-tab: 0.9375rem;
   --inset-shadow-ledger-tab: 0 3px 0 var(--header-gold);
-  --shadow-ledger-sheet: 0 0.625rem 1.375rem -0.875rem
-    color-mix(in oklab, var(--shadow) 55%, transparent);
   --spacing-dialog-viewport-height: calc(100dvh - 2rem);
   --spacing-dialog-sheet-height: calc(100dvh - var(--keyboard-inset));
   --spacing-dialog-sheet-bottom: max(1rem, env(safe-area-inset-bottom));
@@ -428,7 +399,6 @@
     var(--keyboard-inset)
   );
   --spacing-swatch-ornament: 0.25rem;
-  --leading-markdown: 1.7;
   --spacing-bibliography: 2em;
   --text-indent-bibliography: -2em;
   --spacing-zotero-notes: 2.25rem;
@@ -437,7 +407,6 @@
   --spacing-three-targets: calc(3 * var(--target-size));
   --spacing-two-targets: calc(2 * var(--target-size));
   --spacing-half-viewport: 50vh;
-  --spacing-trail-rename: calc((1lh - var(--target-size)) / 2);
   --spacing-note-key: 1.1rem;
   --content-note-separator: "·";
   --spacing-half-target: calc(var(--target-size) / 2);
@@ -816,8 +785,4 @@
 
 @utility basis-max-content {
   flex-basis: max-content;
-}
-
-@utility underline-offset-markdown {
-  text-underline-offset: 0.2em;
 }

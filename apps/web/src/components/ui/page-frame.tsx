@@ -8,7 +8,7 @@ const FRAME_WIDTH = {
 };
 
 const PAGE_INSETS =
-  "pt-6 pb-8 sm:pt-8 sm:pb-10 [.page-header+main_&]:pt-4 sm:[.page-header+main_&]:pt-6 has-[:is(.ledger,.performance-thread)]:pb-0";
+  "pt-6 pb-8 sm:pt-8 sm:pb-10 [.page-header+main_&]:pt-4 sm:[.page-header+main_&]:pt-6 has-[.ledger]:pb-0";
 
 // Route layouts reserve geometry before their segment's data arrives. They
 // also surround empty and error content; no user data belongs in a frame.

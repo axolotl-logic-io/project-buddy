@@ -6,11 +6,8 @@
    shadows (--shadow-*, --inset-shadow-*, --drop-shadow-*, --text-shadow-*)
    and font families (--font-*) are cleared, so bg-red-500, shadow-md,
    drop-shadow-md and font-serif don't compile, and the contract's utilities
-   below take their place. The one exception is Streamdown's names: a few
-   colour, corner and shadow classes that src/themes/streamdown.css
-   declares and maps to the contract for the Markdown only. They compile
-   anywhere, so streamdown-names.test.ts checks that nothing else writes
-   them. Text sizes, font weights and the scales the contract doesn't cover
+   below take their place.
+   Text sizes, font weights and the scales the contract doesn't cover
    stay. transparent, current and rounded-full don't depend on a scale, so
    they still work. */
 @theme {
@@ -46,7 +43,6 @@
   --inset-shadow-action-pressed: var(--action-pressed-shadow);
 
   --color-field: var(--field);
-  --color-code-surface: var(--code-surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -60,11 +56,6 @@
   --color-experience: var(--experience-ink);
   --color-health: var(--health-ink);
   --color-heal: var(--heal-ink);
-  --color-code-comment: var(--code-comment);
-  --color-code-keyword: var(--code-keyword);
-  --color-code-string: var(--code-string);
-  --color-code-function: var(--code-function);
-  --color-code-constant: var(--code-constant);
 
   --font-body: var(--body-font);
   --font-heading: var(--heading-font);
@@ -298,10 +289,6 @@
     --orn-rule-end-accent-r: var(--orn-blank);
     --orn-rule-end-height: 0px;
     --orn-rule-end-ratio: 3;
-
-    /* The marker of a list item in a rite's reply and the site panel. */
-    --orn-bullet: var(--orn-blank);
-    --orn-bullet-size: 0px;
 
     /* ---- New: progress ring -------------------------------------------- */
     /* The experience ring on Home and Profile. The track and arc are

@@ -10,14 +10,11 @@ import {
   buryZoteroReference,
   moveZoteroReference,
   readZoteroList,
+  readZoteroReferences,
   type ZoteroList,
+  type ZoteroReferenceSummary,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
-import {
-  addInvitee,
-  addMember,
-  addRemovedMember,
-} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   zoteroNoteWrites,
@@ -31,6 +28,7 @@ import {
   zoteroQuest,
 } from "../../support/zotero/zotero-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { sharedZoteroQuest } from "./zotero-access-test-kit.ts";
 
 // Austen, Brontë, Carroll and Dickens, in that Works Cited order.
 const FOUR_BOOKS = [
@@ -47,7 +45,9 @@ function authorOf(entry: ZoteroList["references"][number]["entry"]): string {
 
 // Each reference's author, in the list's order, the open ones and the
 // buried ones apart.
-function sections(zotero: ZoteroList): {
+function sections(zotero: {
+  readonly references: readonly ZoteroReferenceSummary[];
+}): {
   readonly open: string[];
   readonly buried: string[];
 } {
@@ -88,34 +88,30 @@ describe("use_case_bury_zotero_reference", () => {
   test("the owner and members share what is buried; no one else can bury", async () => {
     expect.hasAssertions();
 
-    const [owner, member, invitee, removed, stranger] = await Promise.all([
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-    ]);
-    const quest = await zoteroQuest(owner, { items: FOUR_BOOKS });
-    await addMember(owner, quest.questId, member);
-    await addInvitee(owner, quest.questId, invitee);
-    await addRemovedMember(owner, quest.questId, removed);
+    const { quest, member, outsiders } = await sharedZoteroQuest({
+      items: FOUR_BOOKS,
+    });
+    const { owner } = quest;
     const imported = await zoteroListOf(owner, quest);
     const bronte = idOf(imported, "Brontë");
     const carroll = idOf(imported, "Carroll");
+    function overview(): ReturnType<typeof readZoteroReferences> {
+      return readZoteroReferences(member.id, quest.questId, quest.listId);
+    }
 
     // The owner's burial, which the member sees.
     await expect(
-      writeExpiresRead(
-        () => zoteroListOf(member, quest),
-        async () => {
-          await expect(bury(owner, quest, bronte, true)).resolves.toBe("saved");
-        },
-      ),
+      writeExpiresRead(overview, async () => {
+        await expect(bury(owner, quest, bronte, true)).resolves.toBe("saved");
+      }),
     ).resolves.toBe(true);
     expect(sections(await zoteroListOf(member, quest))).toStrictEqual({
       open: ["Austen", "Carroll", "Dickens"],
       buried: ["Brontë"],
     });
+    expect(sections({ references: await overview() })).toStrictEqual(
+      sections(await zoteroListOf(member, quest)),
+    );
     await expect(bury(member, quest, bronte, true)).resolves.toBe("unchanged");
 
     // A member's unburial, which the owner sees.
@@ -134,17 +130,24 @@ describe("use_case_bury_zotero_reference", () => {
       buried: [],
     });
 
-    const outsiders = [invitee, removed, stranger];
-
     await expect(
       Promise.all(
         outsiders.map(async (outsider) => ({
           list: await readZoteroList(outsider.id, quest.questId, quest.listId),
+          references: await readZoteroReferences(
+            outsider.id,
+            quest.questId,
+            quest.listId,
+          ),
           bury: await bury(outsider, quest, carroll, true),
         })),
       ),
     ).resolves.toStrictEqual(
-      outsiders.map(() => ({ list: undefined, bury: "missing" })),
+      outsiders.map(() => ({
+        list: undefined,
+        references: [],
+        bury: "missing",
+      })),
     );
     expect(sections(await zoteroListOf(owner, quest)).buried).toStrictEqual([]);
   });

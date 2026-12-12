@@ -3,7 +3,6 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
 import type {
-  setFeaturesAction,
   setTimeZoneAction,
   signOutAction,
   signOutEverywhereAction,
@@ -11,7 +10,6 @@ import type {
 import SettingsPage from "@/app/(workspace)/(standard)/settings/page.tsx";
 import { playSound } from "@/sounds/sound-effects.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
-import { FEATURES_COPY } from "@/ui/copy/features.ts";
 import { SOUNDS_COPY } from "@/ui/copy/sounds.ts";
 import { THEME_COPY } from "@/ui/copy/theme.ts";
 import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
@@ -36,7 +34,6 @@ import {
 import { applyTheme } from "../../../../themes/theme-test-kit.ts";
 
 const actions = vi.hoisted(() => ({
-  setFeaturesAction: vi.fn<typeof setFeaturesAction>(),
   setTimeZoneAction: vi.fn<typeof setTimeZoneAction>(),
   signOutAction: vi.fn<typeof signOutAction>(),
   signOutEverywhereAction: vi.fn<typeof signOutEverywhereAction>(),
@@ -166,31 +163,6 @@ describe("Settings", () => {
     const [, form] = actions.setTimeZoneAction.mock.calls[0] ?? [];
 
     expect(form?.get("timeZone")).toBe("Europe/Lisbon");
-  });
-
-  test("use_case_turn_on_rites", async () => {
-    signInAs({ ...SIGNED_IN_USER, ritesEnabled: false });
-    actions.setFeaturesAction.mockResolvedValue({
-      kind: "saved",
-      ritesEnabled: true,
-    });
-    await render(StandardLayout({ children: await SettingsPage() }));
-    const rites = page.getByRole(...named("checkbox", FEATURES_COPY.rites));
-
-    await expect
-      .element(page.getByRole(...named("heading", FEATURES_COPY.heading)))
-      .toBeVisible();
-    await expect.element(rites).not.toBeChecked();
-
-    await rites.click();
-    await page.getByRole(...named("button", FEATURES_COPY.save)).click();
-
-    await expect.element(page.getByText(FEATURES_COPY.saved)).toBeVisible();
-    await expect.element(rites).toBeChecked();
-
-    const [, form] = actions.setFeaturesAction.mock.calls[0] ?? [];
-
-    expect(form?.get("rites")).toBe("on");
   });
 
   test("a refused time zone says to choose one from the list", {

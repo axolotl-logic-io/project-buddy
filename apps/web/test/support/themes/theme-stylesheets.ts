@@ -23,8 +23,6 @@ const PATH_SUFFIX = ".css";
 const THEMES_URL = "file:///themes/";
 
 const COMMENT = /\/\*[\s\S]*?\*\//gu;
-const RULE_START = /(?<prelude>[^{};]*)\{/gu;
-const BRACE = /[{}]/gu;
 const DECLARATION = /--(?<name>[\w-]+):\s*(?<value>[^;]+);/gu;
 const READ = /var\(--(?<name>[\w-]+)/gu;
 const IMPORT =
@@ -32,10 +30,7 @@ const IMPORT =
 // A colour utility's theme variable, such as `--color-surface: var(--surface)`.
 const COLOR_UTILITY = /^color-[\w-]+$/u;
 const TOKEN_READ = /^var\(--(?<token>[\w-]+)\)$/u;
-const DEPTH_CHANGE: Readonly<Record<string, number>> = { "{": 1, "}": -1 };
 
-// The at-rule that declares Streamdown's names in streamdown.css.
-const REFERENCE_THEME = "@theme reference";
 // The stylesheet the site imports, which loads every other one.
 const ENTRY = "themes";
 // The contract: the tokens every theme sets, and the utilities that read them.
@@ -59,32 +54,6 @@ const THEME_STYLESHEET_NAMES: readonly string[] = Object.keys(STYLESHEETS).map(
 function themeStylesheet(name: string): string {
   const { [`${PATH_PREFIX}${name}${PATH_SUFFIX}`]: css = "" } = STYLESHEETS;
   return css.replace(COMMENT, "");
-}
-
-// The text inside the braces that open at `start`, up to the brace that
-// closes them.
-function bodyFrom(css: string, start: number): string {
-  let depth = 1;
-  for (const brace of css.slice(start).matchAll(BRACE)) {
-    const { [brace[0]]: change = 0 } = DEPTH_CHANGE;
-    depth += change;
-    if (depth === 0) {
-      return css.slice(start, start + brace.index);
-    }
-  }
-  return css.slice(start);
-}
-
-// The body of the first rule (or at-rule) in `css` whose selector list
-// includes `selector`, as written; "" if there is none.
-function ruleBody(css: string, selector: string): string {
-  for (const match of css.matchAll(RULE_START)) {
-    const { groups: { prelude = "" } = {} } = match;
-    if (prelude.split(",").some((part) => part.trim() === selector)) {
-      return bodyFrom(css, match.index + match[0].length);
-    }
-  }
-  return "";
 }
 
 // Every custom property `css` sets, by name without "--", to its value (the
@@ -194,7 +163,7 @@ function colorUtilities(): ReadonlyMap<string, string> {
 }
 
 // The colour tokens: the tokens the contract's colour utilities read, such
-// as "surface" or "code-keyword".
+// as "surface" or "foreground".
 function colorTokens(): readonly string[] {
   return [
     ...new Set(
@@ -217,22 +186,11 @@ function themeReads(themeId: string): ReadonlySet<string> {
   );
 }
 
-// The theme variables streamdown.css's reference theme declares for Streamdown's
-// classes, by name without "--", such as "color-border" or "radius-md".
-function streamdownThemeNames(): readonly string[] {
-  return [
-    ...customProperties(
-      ruleBody(themeStylesheet("streamdown"), REFERENCE_THEME),
-    ).keys(),
-  ];
-}
-
 export {
   colorTokens,
   colorUtilities,
   loadedStylesheets,
   namedFor,
-  streamdownThemeNames,
   THEME_STYLESHEET_NAMES,
   themeImports,
   themeReads,

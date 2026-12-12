@@ -86,29 +86,14 @@ function MoveForm({
     setQuestId(value);
     setListId("");
   }, []);
-  const onList = useCallback((value: string): void => {
-    setListId(value);
-  }, []);
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const chosenQuest = quests.find(({ id }) => id === form.get("quest"));
-      const chosenList = chosenQuest?.lists.find(
-        ({ id }) => id === form.get("list"),
-      );
-      if (
-        !busy &&
-        chosenQuest?.active === true &&
-        chosenList !== undefined &&
-        chosenList.id !== source.list.id
-      ) {
-        reportAsyncEventFailure(
-          onMove({ quest: chosenQuest, list: chosenList }),
-        );
+      if (!busy && destination !== undefined) {
+        reportAsyncEventFailure(onMove(destination));
       }
     },
-    [busy, quests, source.list.id, onMove],
+    [busy, destination, onMove],
   );
   const copy = LISTS_COPY.move(source.list.type);
   return (
@@ -158,7 +143,7 @@ function MoveForm({
           label={LISTS_COPY.fields.list}
           name="list"
           value={selected?.id ?? ""}
-          onValueChange={onList}
+          onValueChange={setListId}
           disabled={busy || destination === undefined}
           options={listOptions}
         />
@@ -170,7 +155,11 @@ function MoveForm({
               {LISTS_COPY.cancel}
             </Button>
           </Dialog.Close>
-          <Button type="submit" disabled={busy || destination === undefined}>
+          <Button
+            type="submit"
+            aria-busy={busy}
+            disabled={busy || destination === undefined}
+          >
             <Icon name="move-item" />
             {copy.title}
           </Button>

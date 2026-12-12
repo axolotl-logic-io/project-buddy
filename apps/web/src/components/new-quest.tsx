@@ -7,22 +7,19 @@ import {
   type SubmitEvent,
   startTransition,
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
   useTransition,
 } from "react";
 import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
-import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
   DialogChoice,
   DialogChoices,
   DialogStepFoot,
   DialogStepForm,
-  DialogSteps,
+  StepDialog,
 } from "@/components/ui/dialog-steps.tsx";
 import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
@@ -189,24 +186,7 @@ function NewQuest(): JSX.Element {
   const [detailsShown, setDetailsShown] = useState<boolean>(false);
   const [entered, setEntered] = useState<Entered>(NOTHING_ENTERED);
   const [problem, setProblem] = useState<string | undefined>();
-  const stepRef = useRef<HTMLDivElement>(null);
-  const movedRef = useRef<boolean>(false);
   const submissionRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (movedRef.current) {
-      movedRef.current = false;
-      focusDialogStepStart(stepRef.current);
-    }
-  });
-  const focusOnOpen = useCallback(
-    (event: Event): void => {
-      if (!detailsShown) {
-        event.preventDefault();
-        focusDialogStepStart(stepRef.current);
-      }
-    },
-    [detailsShown],
-  );
   const changeOpen = useCallback(
     (next: boolean): void => {
       if (next && starting) {
@@ -222,11 +202,9 @@ function NewQuest(): JSX.Element {
     [starting],
   );
   const toDetails = useCallback((): void => {
-    movedRef.current = true;
     setDetailsShown(true);
   }, []);
   const back = useCallback((draft: Entered): void => {
-    movedRef.current = true;
     setEntered(draft);
     setDetailsShown(false);
   }, []);
@@ -297,13 +275,16 @@ function NewQuest(): JSX.Element {
     );
   }
   return (
-    <FormDialog
+    <StepDialog
       key={refusals}
       title={title}
       closeLabel={NEW_QUEST_COPY.close}
       open={open}
       onOpenChange={changeOpen}
-      onOpenAutoFocus={focusOnOpen}
+      focusFirstStep={true}
+      current={current}
+      label={NEW_QUEST_COPY.steps}
+      steps={STEPS}
       trigger={
         <Button
           aria-busy={starting}
@@ -315,15 +296,8 @@ function NewQuest(): JSX.Element {
         </Button>
       }
     >
-      <DialogSteps
-        ref={stepRef}
-        current={current}
-        label={NEW_QUEST_COPY.steps}
-        steps={STEPS}
-      >
-        {step}
-      </DialogSteps>
-    </FormDialog>
+      {step}
+    </StepDialog>
   );
 }
 

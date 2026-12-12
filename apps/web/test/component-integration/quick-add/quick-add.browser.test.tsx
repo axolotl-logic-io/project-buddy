@@ -90,9 +90,7 @@ function quickAddHeader({
 }: Partial<QuickAddInputs>): JSX.Element {
   const add = <QuickAdd loadAction={loadAction} saveAction={saveAction} />;
   return (
-    <PageHeader
-      panel={<SitePanel links={<AccountLinks quickAdd={add} rites={true} />} />}
-    />
+    <PageHeader panel={<SitePanel links={<AccountLinks quickAdd={add} />} />} />
   );
 }
 
@@ -251,6 +249,57 @@ describe("Quick Add", () => {
           day: "2027-01-15",
         },
       ]);
+    });
+
+    test("a refused date keeps its chosen day for retry, and the next date starts on today", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      vi.mocked(usePathname).mockReturnValue(`/quests/${FOX_QUEST.id}`);
+      const save =
+        vi.fn<(request: QuickAddRequest) => Promise<QuickAddResult>>();
+      save.mockResolvedValueOnce({ kind: "problem", text: "Try again." });
+      save.mockResolvedValueOnce({ kind: "saved" });
+      await openQuickAdd({ saveAction: save });
+      const dialog = quickAdd.dialog();
+      const text = quickAdd.text();
+      const saveDate = dialog.getByRole(
+        ...named("button", DATES_COPY.dialog.add),
+      );
+      const chosenDay = "2026-11-29";
+      const day = dialog.getByRole(
+        ...named("button", dayWords(chosenDay, TODAY).name),
+      );
+      await chooseOption(quickAdd.list(), "Deadlines");
+      await text.fill("Grant deadline");
+      await quickAdd.submitButton().click();
+      await day.click();
+      await saveDate.click();
+
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent("Try again.");
+      await expect.element(text).toHaveValue("Grant deadline");
+
+      await quickAdd.submitButton().click();
+
+      await expect.element(day).toHaveFocus();
+
+      await saveDate.click();
+
+      await expect.element(text).toHaveValue("");
+      expect(save.mock.calls.map(([request]) => request.day)).toStrictEqual([
+        chosenDay,
+        chosenDay,
+      ]);
+
+      await text.fill("Conference date");
+      await quickAdd.submitButton().click();
+
+      await expect
+        .element(
+          dialog.getByRole(...named("button", dayWords(TODAY, TODAY).name)),
+        )
+        .toHaveFocus();
     });
 
     test("into a task list, a task can be added checked off, a choice the next task keeps", async () => {

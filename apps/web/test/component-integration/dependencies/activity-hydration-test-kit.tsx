@@ -15,7 +15,7 @@ function Header({
     hold.attempted();
     use(hold.ready);
   }
-  return createElement("header", null, "Morning pages");
+  return createElement("header", null, "Gardening");
 }
 
 // The App Router hides the old slot in an Activity after navigating.
@@ -36,7 +36,7 @@ function HeaderAndMain({
         children: createElement(Header, { hold }),
       }),
     }),
-    createElement("main", null, "Grimoire"),
+    createElement("main", null, "Quests"),
   );
 }
 

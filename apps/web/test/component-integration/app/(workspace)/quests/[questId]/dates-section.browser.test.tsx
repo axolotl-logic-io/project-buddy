@@ -16,7 +16,6 @@ import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
-import { listPerformances } from "@/performances/performance-store.ts";
 import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest } from "@/quests/store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
@@ -110,7 +109,6 @@ describe("dates section", () => {
     signInAs(SIGNED_IN_USER);
     mockQuestOverview();
     vi.mocked(listQuestPeople).mockResolvedValue(undefined);
-    vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES, DEADLINES]);
     vi.mocked(readListPins).mockResolvedValue([
       { id: TASKS.id, row: null },

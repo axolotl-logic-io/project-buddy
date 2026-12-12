@@ -23,7 +23,6 @@ interface FinderQuest {
   // The first letter of its name, on its seal.
   readonly seal: string;
   readonly openTasks: number;
-  readonly runningRite: string | undefined;
   // When something last happened in it, in words, and how many of its
   // tasks were done this week, when any were.
   readonly activity: string;
@@ -61,7 +60,6 @@ function finderQuest(entry: QuestEntry, now: Date): FinderQuest {
     quest,
     seal: quest.name.charAt(0),
     openTasks: entry.openTasks,
-    runningRite: entry.runningRite,
     activity,
     resting,
   };

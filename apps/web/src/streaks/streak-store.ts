@@ -108,16 +108,6 @@ async function readTaskHistory(
   });
 }
 
-// The quest's check-off history now, by the database's clock, for the
-// quest's page.
-async function readTaskHistoryNow(
-  user: UserId,
-  questId: QuestId,
-): Promise<TaskHistory | undefined> {
-  "use cache";
-  return await readTaskHistory(user, questId, await databaseNow());
-}
-
 // The quest's recurring tasks, in list order, across its task lists, each
 // done or not at the instant now. It is read inside a cached read, which it
 // keeps until the quest's next midnight.
@@ -332,5 +322,4 @@ export {
   readRecurringTasks,
   readStreakQuests,
   readTaskHistory,
-  readTaskHistoryNow,
 };

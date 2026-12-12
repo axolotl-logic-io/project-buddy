@@ -18,7 +18,7 @@ import { CHECKED_OFF_NOW, QUEST_TODAY } from "@/lists/quest-today.ts";
 import { keepQuestsReadToday } from "@/quests/quest-reads.ts";
 import { SHARING_COLUMNS, sharingOf } from "@/quests/quest-sharing.ts";
 import { readTaskHistory } from "@/streaks/streak-store.ts";
-import { type Cadence, streakChains } from "@/streaks/streaks.ts";
+import { type Cadence, streakLengths } from "@/streaks/streaks.ts";
 
 // The most tasks one search finds.
 const MAX_FOUND_TASKS = 200;
@@ -80,12 +80,12 @@ async function withStreaks(
     if (!recurring || number === null || history === undefined) {
       return { ...task, repeats: undefined };
     }
-    const chain = streakChains(history, [
+    const lengths = streakLengths(history, [
       { ...task, number, createdAt, cadence },
     ]);
     return {
       ...task,
-      repeats: { cadence, streak: chain.get(number)?.streak ?? 0 },
+      repeats: { cadence, streak: lengths.get(number) ?? 0 },
     };
   });
 }

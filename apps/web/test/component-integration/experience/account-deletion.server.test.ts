@@ -3,19 +3,15 @@ import { describe, expect, test } from "vitest";
 import { getDb, inTransaction } from "@/db/client.ts";
 import { users } from "@/db/tables/users.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { newPerformanceId, type UserId } from "@/ids.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
+import type { UserId } from "@/ids.ts";
 import { readLists } from "@/lists/list-store.ts";
-import {
-  PERFORMANCE_MESSAGE,
-  sendMessage,
-  startPerformance,
-} from "@/performances/performance-store.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
+import {
+  testData,
+  writeAndReadList,
+} from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { spyOnErrorLog } from "../errors/error-log-spy.ts";
 
 const LOCK_DEADLINE_MS = 10_000;
 
@@ -63,35 +59,6 @@ function deleteWhileWriting<Result>(
 }
 
 describe("account deletion", () => {
-  test("deleting an account succeeds while a performance message earns experience", async () => {
-    const owner = await testUser();
-    const quest = await testData(owner).quest();
-    const [list] = await readLists(owner.id, quest.id);
-    requireTestCondition(list !== undefined, "Missing list");
-    const performance = await startPerformance(owner.id, quest.id, {
-      id: newPerformanceId(),
-      listId: list.id,
-      riteId: "capture",
-    });
-    requireTestCondition(performance !== undefined, "Missing performance");
-    const message = PERFORMANCE_MESSAGE.parse({
-      id: crypto.randomUUID(),
-      performanceId: performance.id,
-      text: "Mix the glaze",
-    });
-
-    await expect(
-      deleteWhileWriting(owner.id, () =>
-        sendMessage(owner.id, quest.id, message),
-      ),
-    ).resolves.toStrictEqual([
-      { status: "fulfilled", value: undefined },
-      { status: "fulfilled", value: undefined },
-    ]);
-    await expect(readLists(owner.id, quest.id)).resolves.toStrictEqual([]);
-    expect((await readExperience(owner.id)).experience).toBe(0);
-  });
-
   test.each([
     { role: "owner", undoRole: "member", expected: { result: "missing" } },
     {
@@ -111,7 +78,7 @@ describe("account deletion", () => {
       await addMember(owner, quest.id, member);
       const [list] = await readLists(owner.id, quest.id);
       requireTestCondition(list !== undefined, "Missing list");
-      const added = await writeListContents(owner.id, quest.id, list.id, {
+      const added = await writeAndReadList(owner.id, quest.id, list.id, {
         kind: "add",
         text: "Mix the glaze",
       });
@@ -119,12 +86,12 @@ describe("account deletion", () => {
       requireTestCondition(task !== undefined, "Missing task");
       const questActors = { owner, member };
       const { [role]: earner, [undoRole]: undoer } = questActors;
-      await writeListContents(earner.id, quest.id, list.id, {
+      await writeAndReadList(earner.id, quest.id, list.id, {
         kind: "check",
         id: task.id,
         checkedOff: true,
       });
-      const unchecked = await writeListContents(undoer.id, quest.id, list.id, {
+      const unchecked = await writeAndReadList(undoer.id, quest.id, list.id, {
         kind: "check",
         id: task.id,
         checkedOff: false,
@@ -133,7 +100,7 @@ describe("account deletion", () => {
       requireTestCondition(version !== undefined, "Missing version to undo");
 
       const [deletion, undo] = await deleteWhileWriting(earner.id, () =>
-        writeListContents(undoer.id, quest.id, list.id, {
+        writeAndReadList(undoer.id, quest.id, list.id, {
           kind: "undo",
           version,
         }),
@@ -145,47 +112,4 @@ describe("account deletion", () => {
       expect((await readExperience(undoer.id)).counts["checking-off"]).toBe(0);
     },
   );
-
-  test("a database fault still rolls back the experience earned by a message", async () => {
-    const owner = await testUser();
-    const member = await testUser();
-    const quest = await testData(owner).quest();
-    await addMember(owner, quest.id, member);
-    const [list] = await readLists(owner.id, quest.id);
-    requireTestCondition(list !== undefined, "Missing list");
-    const performance = await startPerformance(owner.id, quest.id, {
-      id: newPerformanceId(),
-      listId: list.id,
-      riteId: "capture",
-    });
-    requireTestCondition(performance !== undefined, "Missing performance");
-    const message = PERFORMANCE_MESSAGE.parse({
-      id: crypto.randomUUID(),
-      performanceId: performance.id,
-      text: "Mix the glaze",
-    });
-
-    await expect(
-      sendMessage(owner.id, quest.id, message),
-    ).resolves.toMatchObject({
-      added: 1,
-    });
-
-    // The message id belongs to the owner's message. It is not a retry of
-    // the member's own message, and the insert fails the primary key check.
-    const errorLog = spyOnErrorLog();
-    try {
-      await expect(
-        sendMessage(member.id, quest.id, message),
-      ).rejects.toMatchObject({
-        errorCase: "database-query-failed",
-        cause: { cause: { code: "23505" } },
-      });
-      expect(errorLog).toHaveBeenCalledTimes(1);
-      expect((await readExperience(member.id)).experience).toBe(0);
-      expect((await readExperience(owner.id)).experience).toBe(1);
-    } finally {
-      errorLog.mockRestore();
-    }
-  });
 });

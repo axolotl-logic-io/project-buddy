@@ -68,11 +68,8 @@ interface Change {
 // What a sync has sent so far: kept outside the Zotero calls so that a
 // failure partway still records it.
 interface Sent {
-  // Each item whose checkmark Zotero now has as asked, with its tags then.
-  readonly confirmed: Map<
-    string,
-    { checked: boolean; tags: readonly ZoteroTag[] }
-  >;
+  // Each item whose checkmark Zotero now has as asked.
+  readonly confirmed: Map<string, boolean>;
   readonly skipped: Set<string>;
   // Each note Zotero now has as it waited, by its row's id.
   readonly notesSent: Map<string, SentNote>;
@@ -151,15 +148,12 @@ async function sendChange(
   }
   const has = item.tags.some(({ tag }) => tag === sending.tag);
   if (has === change.checked) {
-    sending.confirmed.set(change.itemKey, {
-      checked: change.checked,
-      tags: item.tags,
-    });
+    sending.confirmed.set(change.itemKey, change.checked);
     return;
   }
   const tags = withCheckmark(item.tags, sending.tag, change.checked);
   if ((await writeTags(sending.key, item, tags)) === "saved") {
-    sending.confirmed.set(change.itemKey, { checked: change.checked, tags });
+    sending.confirmed.set(change.itemKey, change.checked);
     return;
   }
   if (attempt >= SEND_ATTEMPTS) {
@@ -258,28 +252,24 @@ async function readNotesIfAllowed(
 
 function syncedReferences(
   items: readonly ZoteroItem[],
-  sent: Sent,
+  checkmarkTag: string | undefined,
+  confirmed: ReadonlyMap<string, boolean> = new Map(),
 ): SyncedReference[] {
   return inWorksCitedOrder(items).map((item) => {
-    const tags = sent.confirmed.get(item.key)?.tags ?? item.tags;
+    let checked: boolean | null = null;
+    if (checkmarkTag !== undefined) {
+      checked =
+        confirmed.get(item.key) ??
+        item.tags.some(({ tag }) => tag === checkmarkTag);
+    }
     return {
       key: item.key,
       entry: item.entry,
       defaultCitationText: item.defaultCitationText,
       href: item.href,
-      tags: tags.map(({ tag }) => tag),
+      checked,
     };
   });
-}
-
-function confirmedOf(sent: Sent): Map<string, boolean> {
-  return new Map(
-    [...sent.confirmed].map(([itemKey, { checked }]) => [itemKey, checked]),
-  );
-}
-
-function emptySent(): Sent {
-  return { confirmed: new Map(), skipped: new Set(), notesSent: new Map() };
 }
 
 function waitingNotes(
@@ -294,21 +284,28 @@ function waitingNotes(
   });
 }
 
-// Reads the collection and its notes, then sends the pending changes and
-// waiting notes, recording each one Zotero confirmed or the sync skipped in
-// sent as it goes.
-async function runSync(
-  start: SyncStart,
-  key: ZoteroConnectionKey,
-  sent: Sent,
+async function readCollection(
+  key: ZoteroKey,
+  collectionKey: string,
 ): Promise<{
   readonly collectionName: string;
   readonly items: readonly ZoteroItem[];
   readonly notes: readonly ZoteroNote[] | undefined;
 }> {
-  const collectionName = await readCollectionName(key, start.collectionKey);
-  const items = await readCollectionItems(key, start.collectionKey);
-  const notes = await readNotesIfAllowed(key, start.collectionKey);
+  return {
+    collectionName: await readCollectionName(key, collectionKey),
+    items: await readCollectionItems(key, collectionKey),
+    notes: await readNotesIfAllowed(key, collectionKey),
+  };
+}
+
+// Records each confirmed or skipped change before the next write can fail.
+async function sendChanges(
+  start: SyncStart,
+  key: ZoteroConnectionKey,
+  items: readonly ZoteroItem[],
+  sent: Sent,
+): Promise<void> {
   const tag = start.checkmarkTag;
   let changes: Change[] = [];
   if (tag !== undefined) {
@@ -321,7 +318,7 @@ async function runSync(
   }
   const waiting = waitingNotes(start);
   if (changes.length === 0 && waiting.length === 0) {
-    return { collectionName, items, notes };
+    return;
   }
   if (!key.writeAccess) {
     throw new SyncStop("no-write-access");
@@ -333,18 +330,17 @@ async function runSync(
     tag: tag ?? "",
   };
   const byKey = new Map(items.map((item) => [item.key, item]));
-  // Leave a record of each confirmed write if a later one fails.
-  const writes = [
-    ...changes.map(
-      (change) => (): Promise<void> =>
+  const marked = changes.reduce(
+    (ready, change) =>
+      ready.then(() =>
         sendChange(sending, change, byKey.get(change.itemKey), 1),
-    ),
-    ...waiting.map(
-      (note) => (): Promise<void> => sendNote(sending, byKey, note, 1),
-    ),
-  ];
-  await writes.reduce((ready, write) => ready.then(write), Promise.resolve());
-  return { collectionName, items, notes };
+      ),
+    Promise.resolve(),
+  );
+  await waiting.reduce(
+    (ready, note) => ready.then(() => sendNote(sending, byKey, note, 1)),
+    marked,
+  );
 }
 
 // Syncs the owner's Zotero Collection list with its collection: reads its
@@ -361,20 +357,26 @@ async function syncZoteroList(
   if (start === "missing" || start === "already-syncing") {
     return start;
   }
-  const sent = emptySent();
+  const sent: Sent = {
+    confirmed: new Map(),
+    skipped: new Set(),
+    notesSent: new Map(),
+  };
   let key: ZoteroConnectionKey | undefined;
   try {
     key = await connectionFor(owner, start.zoteroUserId);
-    const { collectionName, items, notes } = await runSync(start, key, sent);
+    const { collectionName, items, notes } = await readCollection(
+      key,
+      start.collectionKey,
+    );
+    await sendChanges(start, key, items, sent);
     await finishZoteroSync(owner, start, {
       kind: "synced",
       syncedAt: now(),
       collectionName,
-      items: syncedReferences(items, sent),
+      items: syncedReferences(items, start.checkmarkTag, sent.confirmed),
       notes,
-      confirmed: confirmedOf(sent),
-      skipped: sent.skipped,
-      notesSent: sent.notesSent,
+      ...sent,
     });
     return "synced";
   } catch (error) {
@@ -386,9 +388,7 @@ async function syncZoteroList(
         kind: "failed",
         clock: now,
         problem,
-        confirmed: confirmedOf(sent),
-        skipped: sent.skipped,
-        notesSent: sent.notesSent,
+        ...sent,
       });
     }
     return problem;
@@ -414,9 +414,10 @@ async function importZoteroCollection(
     if (source.checkmarkTag !== undefined && !key.writeAccess) {
       return "no-write-access";
     }
-    const collectionName = await readCollectionName(key, source.collectionKey);
-    const items = await readCollectionItems(key, source.collectionKey);
-    const notes = await readNotesIfAllowed(key, source.collectionKey);
+    const { collectionName, items, notes } = await readCollection(
+      key,
+      source.collectionKey,
+    );
     const listId = await insertZoteroList(
       owner,
       questId,
@@ -427,7 +428,7 @@ async function importZoteroCollection(
         checkmarkTag: source.checkmarkTag,
       },
       {
-        items: syncedReferences(items, emptySent()),
+        items: syncedReferences(items, source.checkmarkTag),
         notes: notes ?? [],
         syncedAt: now(),
       },

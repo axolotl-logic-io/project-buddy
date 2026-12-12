@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { dayWords } from "@/components/date-words.ts";
-import { ListPage } from "@/components/list-page.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -81,14 +81,13 @@ function deadlines(
   list: List = DEADLINES,
 ): JSX.Element {
   return (
-    <ListPage
+    <EditableScroll
+      view="page"
       questId={QUEST_ID}
       list={list}
       contents={contents}
       moveQuests={[]}
-      history={undefined}
       tallies={undefined}
-      rites={undefined}
       today={TODAY}
     />
   );

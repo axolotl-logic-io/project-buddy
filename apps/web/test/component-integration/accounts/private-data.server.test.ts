@@ -17,8 +17,6 @@ import {
   listChangeOpenTo,
   listItemOpenTo,
   listOpenTo,
-  performanceMessageOpenTo,
-  performanceOpenTo,
   questInvitationOpenTo,
   questInvitationTo,
   questMemberOpenTo,
@@ -34,36 +32,21 @@ import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import { performanceMessages, performances } from "@/db/tables/performances.ts";
 import { questInvitations, questMembers } from "@/db/tables/quest-members.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { UserId } from "@/ids.ts";
-import { newPerformanceId } from "@/ids.ts";
 import { readComingUp, readQuestToday } from "@/lists/date-store.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import {
-  readListContents,
   readListItemsNow,
   writeListContents,
 } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
+import { readLists, readQuestList } from "@/lists/list-store.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
-import {
-  sendMessageAction,
-  startPerformanceAction,
-  stopPerformanceAction,
-} from "@/performances/performance-actions.ts";
-import {
-  listPerformances,
-  PERFORMANCE_MESSAGE,
-  readPerformanceMessages,
-  sendMessage,
-  startPerformance,
-} from "@/performances/performance-store.ts";
 import { removeFromQuest } from "@/quests/membership-store.ts";
 import { getQuest, listQuests, type Quest } from "@/quests/store.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
@@ -76,11 +59,9 @@ import {
 import { readQuestTallies } from "@/tallies/tally-store.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
-import { matching } from "../../support/matchers.mts";
 import {
   addInvitee,
   addMember,
@@ -89,7 +70,7 @@ import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
-import { expectQuestNotFound } from "../quests/missing-quest-test-kit.tsx";
+import { questShowsNotFound } from "../quests/missing-quest-test-kit.tsx";
 import { formOf } from "../test-database/form-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 import { twoUsers } from "../test-database/two-users-test-kit.ts";
@@ -143,8 +124,8 @@ describe("use_case_private_data", () => {
     const hers = await herData.quest("Her den");
     await signIn(other);
 
-    await expectQuestNotFound(questIdFixture());
-    await expectQuestNotFound(hers.id);
+    expect(await questShowsNotFound(questIdFixture())).toBe(true);
+    expect(await questShowsNotFound(hers.id)).toBe(true);
 
     await signIn(her);
 
@@ -182,8 +163,8 @@ const OUTSIDERS = ["pending invitee", "removed member", "stranger"] as const;
 
 // The owner's quest shared with a member, with a pending invitee and a
 // removed member, and a stranger beside it: two tasks in its Tasks list,
-// the change version of the second, an active performance on Ideas with a
-// message the removed member made before their removal, and the member's
+// the change version of the second, an imprint the removed member added to
+// Ideas before their removal, and the member's
 // check-off of the first task.
 async function sharedQuest(): Promise<{
   readonly users: Readonly<Record<Role, User>>;
@@ -194,9 +175,6 @@ async function sharedQuest(): Promise<{
   readonly first: Awaited<ReturnType<typeof readListItemsNow>>[number];
   readonly second: Awaited<ReturnType<typeof readListItemsNow>>[number];
   readonly version: number;
-  readonly performanceId: Awaited<
-    ReturnType<typeof listPerformances>
-  >[number]["id"];
 }> {
   const [owner, member, pending, removed, stranger] = await Promise.all(
     ROLES.map(() => testUser()),
@@ -228,33 +206,24 @@ async function sharedQuest(): Promise<{
     kind: "add",
     text: "Wedge clay",
   });
-  const { list } = await writeListContents(owner.id, quest.id, tasks.id, {
+  const written = await writeListContents(owner.id, quest.id, tasks.id, {
     kind: "add",
     text: "Throw bowls",
   });
-  const [first, second] = list?.listItems ?? [];
-  if (list === undefined || first === undefined || second === undefined) {
+  const [first, second] = await readListItemsNow(owner.id, quest.id, tasks.id);
+  if (
+    written.result !== "saved" ||
+    first === undefined ||
+    second === undefined
+  ) {
     throw new Error("The tasks were not saved");
   }
-  const performance = await startPerformance(owner.id, quest.id, {
-    id: newPerformanceId(),
-    listId: ideas.id,
-    riteId: "capture",
+  const kept = await writeListContents(removed.id, quest.id, ideas.id, {
+    kind: "add",
+    text: "Bisque first",
   });
-  if (performance === undefined) {
-    throw new Error("The performance did not start");
-  }
-  const kept = await sendMessage(
-    removed.id,
-    quest.id,
-    PERFORMANCE_MESSAGE.parse({
-      id: crypto.randomUUID(),
-      performanceId: performance.id,
-      text: "Bisque first",
-    }),
-  );
-  if (kept === undefined) {
-    throw new Error("The member's message was not saved");
+  if (kept.result !== "saved") {
+    throw new Error("The member's imprint was not saved");
   }
   if (
     !(await removeFromQuest(owner.id, {
@@ -295,8 +264,7 @@ async function sharedQuest(): Promise<{
     ideas,
     first,
     second,
-    version: list.version,
-    performanceId: performance.id,
+    version: written.version,
   };
 }
 
@@ -313,7 +281,7 @@ function predicateProbes(
   shared: Shared,
 ): Readonly<Record<string, (user: UserId) => Promise<boolean>>> {
   const db = getDb();
-  const { quest, otherQuest, tasks, first, performanceId, users } = shared;
+  const { quest, otherQuest, tasks, first, users } = shared;
   function questRow(id: Quest["id"], where: SQL | undefined): Promise<boolean> {
     return finds(
       db
@@ -351,27 +319,6 @@ function predicateProbes(
           .select({ id: listChanges.id })
           .from(listChanges)
           .where(and(eq(listChanges.listId, tasks.id), listChangeOpenTo(user))),
-      ),
-    performanceOpenTo: (user: UserId): Promise<boolean> =>
-      finds(
-        db
-          .select({ id: performances.id })
-          .from(performances)
-          .where(
-            and(eq(performances.questId, quest.id), performanceOpenTo(user)),
-          ),
-      ),
-    performanceMessageOpenTo: (user: UserId): Promise<boolean> =>
-      finds(
-        db
-          .select({ id: performanceMessages.id })
-          .from(performanceMessages)
-          .where(
-            and(
-              eq(performanceMessages.performanceId, performanceId),
-              performanceMessageOpenTo(user),
-            ),
-          ),
       ),
     questMemberOpenTo: (user: UserId): Promise<boolean> =>
       finds(
@@ -452,8 +399,6 @@ const EXPECTED_REACH: Readonly<Record<string, readonly Role[]>> = {
   listOpenTo: OPEN_TO_OWNER_AND_MEMBER,
   listItemOpenTo: OPEN_TO_OWNER_AND_MEMBER,
   listChangeOpenTo: OPEN_TO_OWNER_AND_MEMBER,
-  performanceOpenTo: OPEN_TO_OWNER_AND_MEMBER,
-  performanceMessageOpenTo: OPEN_TO_OWNER_AND_MEMBER,
   questMemberOpenTo: OPEN_TO_OWNER_AND_MEMBER,
   questInvitationOpenTo: OPEN_TO_OWNER_AND_MEMBER,
   questInvitationTo: ["pending invitee"],
@@ -464,15 +409,13 @@ const EXPECTED_REACH: Readonly<Record<string, readonly Role[]>> = {
 
 // Everything of the shared quest, as its owner reads it.
 function ownerView(shared: Shared): Promise<unknown> {
-  const { users, quest, tasks, ideas, performanceId } = shared;
+  const { users, quest, tasks, ideas } = shared;
   const owner = users.owner.id;
   return Promise.all([
     getQuest(owner, quest.id),
     readLists(owner, quest.id),
     readListItemsNow(owner, quest.id, tasks.id),
     readListItemsNow(owner, quest.id, ideas.id),
-    listPerformances(owner, quest.id),
-    readPerformanceMessages(owner, performanceId),
     readExperience(owner),
   ]);
 }
@@ -515,16 +458,15 @@ describe("use_case_quest_member_access", () => {
 
     expect(reach).toStrictEqual(EXPECTED_REACH);
     await expect(
-      readPerformanceMessages(shared.users.owner.id, shared.performanceId),
-    ).resolves.toMatchObject([{ text: "Bisque first", added: 1 }]);
+      readListItemsNow(shared.users.owner.id, shared.quest.id, shared.ideas.id),
+    ).resolves.toMatchObject([{ text: "Bisque first" }]);
   });
 
   test.each(OUTSIDERS)(
     "a %s reads nothing of the quest and changes nothing in it",
     async (role) => {
       const shared = await sharedQuest();
-      const { quest, tasks, ideas, first, second, version, performanceId } =
-        shared;
+      const { quest, tasks, ideas, first, second, version } = shared;
       const outsider = shared.users[role];
       const before = await ownerView(shared);
       await signIn(outsider);
@@ -535,9 +477,7 @@ describe("use_case_quest_member_access", () => {
           getQuest(outsider.id, quest.id),
           readLists(outsider.id, quest.id),
           readListItemsNow(outsider.id, quest.id, tasks.id),
-          readListContents(outsider.id, quest.id, tasks.id),
-          listPerformances(outsider.id, quest.id),
-          readPerformanceMessages(outsider.id, performanceId),
+          readQuestList(outsider.id, quest.id, tasks.id),
           listQuickAddQuests(),
           readStreakQuests(outsider.id),
           readQuestTallies(outsider.id, quest.id),
@@ -550,8 +490,6 @@ describe("use_case_quest_member_access", () => {
         [],
         [],
         undefined,
-        [],
-        [],
         [],
         [],
         undefined,
@@ -590,26 +528,6 @@ describe("use_case_quest_member_access", () => {
           total: "1",
         }),
       ).resolves.toStrictEqual(tallyMissing);
-
-      await expect(
-        startPerformanceAction({
-          id: newPerformanceId(),
-          questId: quest.id,
-          listId: tasks.id,
-          riteId: "capture",
-        }),
-      ).resolves.toBe(PERFORMANCE_COPY.unavailable);
-      await expect(
-        stopPerformanceAction({ questId: quest.id, performanceId }),
-      ).resolves.toBe(PERFORMANCE_COPY.unavailable);
-      await expect(
-        sendMessageAction({
-          questId: quest.id,
-          performanceId,
-          id: crypto.randomUUID(),
-          text: "Glaze it blue",
-        }),
-      ).resolves.toBe(PERFORMANCE_COPY.required);
 
       const changes: readonly ListItemChange[] = [
         { kind: "add", text: "Sweep the studio" },
@@ -664,7 +582,7 @@ describe("use_case_quest_member_access", () => {
   );
 
   test.each(["owner", "member"] as const)(
-    "the %s performs, sends messages and changes the quest's lists",
+    "the %s changes the quest's lists",
     async (role) => {
       const shared = await sharedQuest();
       const { quest, tasks, ideas, first, second } = shared;
@@ -674,42 +592,6 @@ describe("use_case_quest_member_access", () => {
       expect((await listQuests(user.id)).map(({ id }) => id)).toContain(
         quest.id,
       );
-      await expect(
-        startPerformanceAction({
-          id: newPerformanceId(),
-          questId: quest.id,
-          listId: ideas.id,
-          riteId: "capture",
-        }),
-      ).resolves.toBeUndefined();
-
-      const [active, stopped] = await listPerformances(user.id, quest.id);
-      requireTestCondition(
-        active !== undefined,
-        "The performance was not listed",
-      );
-
-      expect([active, stopped]).toMatchObject([
-        { listId: ideas.id, endedAt: null },
-        { id: shared.performanceId, endedAt: matching.any(Date) },
-      ]);
-      await expect(
-        sendMessageAction({
-          questId: quest.id,
-          performanceId: active.id,
-          id: crypto.randomUUID(),
-          text: "Glaze it blue",
-        }),
-      ).resolves.toBeUndefined();
-      await expect(
-        readPerformanceMessages(user.id, active.id),
-      ).resolves.toMatchObject([{ text: "Glaze it blue", added: 1 }]);
-      await expect(
-        stopPerformanceAction({
-          questId: quest.id,
-          performanceId: active.id,
-        }),
-      ).resolves.toBeUndefined();
 
       function change(
         body: ListItemChange,

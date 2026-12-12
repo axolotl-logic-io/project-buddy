@@ -81,11 +81,6 @@
     <path data-ink="accent" d="M3.1 32L5.5 30.1L7.9 32L5.5 33.9Z" fill="#000"/>
   </symbol>
 
-  <!-- A list item's marker: the chapter lozenge. -->
-  <symbol id="orn-bullet" viewBox="0 0 8 8">
-    <path d="M4 0.4L6.6 4L4 7.6L1.4 4Z" fill="#000"/>
-  </symbol>
-
   <!-- A rule's left end: a finial and chapter lozenge. The build mirrors it. -->
   <symbol id="orn-rule-end" viewBox="0 0 24 8">
     <path d="M1 4H3M11 4H24" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1"/>

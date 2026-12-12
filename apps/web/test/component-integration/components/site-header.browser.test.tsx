@@ -23,7 +23,6 @@ import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
@@ -84,7 +83,6 @@ const MAX_SINGLE_ROW_HEIGHT_PX = 56;
 const PLACES = [
   HOME_COPY.headerLink,
   QUESTS_COPY.headerLink,
-  GRIMOIRE_COPY.heading,
   TIMER_COPY.panelLink,
   FIGHTS_COPY.badlands,
 ] as const;
@@ -129,8 +127,8 @@ function stayOnThisPage(event: MouseEvent): void {
   event.preventDefault();
 }
 
-// The panel of a signed-in user, who turned on Rites unless rites says.
-function signedInPanel(rites = true): JSX.Element {
+// The panel of a signed-in user.
+function signedInPanel(): JSX.Element {
   return (
     <SitePanel
       links={
@@ -141,7 +139,6 @@ function signedInPanel(rites = true): JSX.Element {
               saveAction={saveQuickAdd}
             />
           }
-          rites={rites}
         />
       }
     />
@@ -170,7 +167,7 @@ function signedInFrame(): JSX.Element {
 }
 
 const LONG_NAME_REPEATS = 20;
-const LONG_NAME = "Long quest and performance name ".repeat(LONG_NAME_REPEATS);
+const LONG_NAME = "Long quest name ".repeat(LONG_NAME_REPEATS);
 // Enough lines to scroll the page on any screen.
 const SCROLL_LINES = Array.from({ length: 200 }, (_, line) => `Line ${line}`);
 const QUESTS: Breadcrumb = { label: QUESTS_COPY.heading, href: "/quests" };
@@ -307,7 +304,7 @@ describe("site header", () => {
   );
 
   describe("the site panel", () => {
-    test("groups Home, Quests and Grimoire apart from Profile, Activity Log and Settings, above the appearance choices and Credits", {
+    test("groups Home, Quests and Timer apart from Profile, Activity Log and Settings, above the appearance choices and Credits", {
       tags: ["discoverability"],
     }, async () => {
       await renderSignedIn();
@@ -418,12 +415,12 @@ describe("site header", () => {
       },
       async (viewport) => {
         await setViewport(viewport);
-        usePathname.mockReturnValue("/grimoire");
+        usePathname.mockReturnValue("/badlands");
         const screen = await render(signedInFrame());
         await openPanel();
 
         useSearchParams.mockReturnValue(
-          new ReadonlyURLSearchParams("filter=forgotten"),
+          new ReadonlyURLSearchParams("quest=example"),
         );
         await screen.rerender(signedInFrame());
 
@@ -439,7 +436,7 @@ describe("site header", () => {
           .element(panelButton())
           .toHaveAttribute("aria-expanded", "false");
 
-        usePathname.mockReturnValue("/grimoire");
+        usePathname.mockReturnValue("/badlands");
         await screen.rerender(signedInFrame());
 
         await expect
@@ -461,7 +458,7 @@ describe("site header", () => {
       tags: ["navigation-context"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);
-      usePathname.mockReturnValue("/grimoire");
+      usePathname.mockReturnValue("/badlands");
       function framed(label: string): JSX.Element {
         return (
           <PageHeader
@@ -470,7 +467,7 @@ describe("site header", () => {
           />
         );
       }
-      const screen = await render(framed(GRIMOIRE_COPY.heading));
+      const screen = await render(framed(FIGHTS_COPY.badlands));
       await openPanel();
       // Where the breadcrumbs start, past the docked panel or not.
       function trailStart(): string {
@@ -508,7 +505,7 @@ describe("site header", () => {
       },
       async (viewport) => {
         await setViewport(viewport);
-        usePathname.mockReturnValue("/grimoire");
+        usePathname.mockReturnValue("/badlands");
         await renderSignedIn();
         await openPanel();
         globalThis.addEventListener("click", stayOnThisPage);
@@ -591,17 +588,6 @@ describe("site header", () => {
       ).toBeGreaterThan(closedBox.left);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         LAPTOP_VIEWPORT.width,
-      );
-    });
-
-    test("leaves out the Grimoire for a user who hasn't turned on Rites", {
-      tags: ["discoverability"],
-    }, async () => {
-      await render(<PageHeader panel={signedInPanel(false)} />);
-      await openPanel();
-
-      expect(linkNames(SITE_PANEL_COPY.placesLabel)).toStrictEqual(
-        PLACES.filter((place) => place !== GRIMOIRE_COPY.heading),
       );
     });
 

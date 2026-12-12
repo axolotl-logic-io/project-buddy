@@ -35,6 +35,7 @@ import {
   type OutlineNode,
   outlineBranch,
   outlineChildren,
+  outlineSummary,
   PARAGRAPH_TEXT,
   prosePreview,
   wordCount,
@@ -84,17 +85,56 @@ type StoredNode = OutlineNode &
   Pick<Row, "position" | "removal" | "version" | "savedBy" | "updatedAt">;
 type StoredParagraph = Extract<StoredNode, { kind: "paragraph" }>;
 
-function toNode(row: Row): StoredNode {
+function outlineNode(
+  row: Pick<Row, "id" | "parentId" | "kind" | "name" | "content">,
+): OutlineNode {
   return {
     ...CONTENT.parse(row),
     id: NODE_ID.parse(row.id),
     parentId: NODE_ID.nullable().parse(row.parentId),
+  };
+}
+
+function toNode(row: Row): StoredNode {
+  return {
+    ...outlineNode(row),
     position: row.position,
     removal: row.removal,
     version: row.version,
     savedBy: row.savedBy,
     updatedAt: row.updatedAt,
   };
+}
+
+async function readEssaySummary(
+  user: UserId,
+  questId: QuestId,
+  essayId: ListId,
+): Promise<ReturnType<typeof outlineSummary>> {
+  "use cache";
+  keepQuestRead(user, questId);
+  return await withAppErrors("readEssaySummary", async () => {
+    const rows = await getDb()
+      .select({
+        id: outlineNodes.id,
+        parentId: outlineNodes.parentId,
+        kind: outlineNodes.kind,
+        name: outlineNodes.name,
+        content: outlineNodes.content,
+      })
+      .from(outlineNodes)
+      .innerJoin(lists, eq(lists.id, outlineNodes.essayId))
+      .where(
+        and(
+          essayScope(user, { questId, essayId }),
+          isNull(outlineNodes.removal),
+        ),
+      )
+      .orderBy(outlineNodes.position);
+    return outlineSummary(
+      outlineBranch(outlineChildren(rows.map(outlineNode)), null),
+    );
+  });
 }
 
 async function readEssayOutline(
@@ -1124,6 +1164,7 @@ export {
   changeOutline,
   readEssayExport,
   readEssayOutline,
+  readEssaySummary,
   readParagraphEditor,
   removeEssay,
   saveParagraph,

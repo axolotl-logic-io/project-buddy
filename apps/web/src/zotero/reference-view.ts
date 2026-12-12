@@ -75,12 +75,14 @@ function referencesInView(
 }
 
 // The list and its Buried section, each in saved order.
-function splitReferences(references: readonly ZoteroReference[]): {
-  readonly open: readonly ZoteroReference[];
-  readonly buried: readonly ZoteroReference[];
+function splitReferences<Reference extends { readonly buried: boolean }>(
+  references: readonly Reference[],
+): {
+  readonly open: readonly Reference[];
+  readonly buried: readonly Reference[];
 } {
-  const open: ZoteroReference[] = [];
-  const buried: ZoteroReference[] = [];
+  const open: Reference[] = [];
+  const buried: Reference[] = [];
   for (const reference of references) {
     if (reference.buried) {
       buried.push(reference);

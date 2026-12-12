@@ -34,7 +34,7 @@ ORNAMENT_SLOTS = ["divider", "heading", "band", "emblem", "swatch", "vignette",
 # Every theme draws these. The others are optional: a theme that leaves one
 # out gets a blank image, and the slot's size token keeps it at 0.
 REQUIRED_SYMBOLS = ["orn-corner", "orn-divider", "orn-heading", "orn-band",
-                    "orn-emblem", "orn-swatch", "orn-bullet"]
+                    "orn-emblem", "orn-swatch"]
 OPTIONAL_SYMBOLS = ["orn-vignette", "orn-notice", "orn-rule-end"]
 
 
@@ -154,10 +154,6 @@ def ornament_tokens(svg_path: Path) -> dict[str, str]:
                 svg_uri(vb, accent, transform) if accent else "var(--orn-blank)")
         tokens["--orn-rule-end-ratio"] = ratio(vb)
 
-    bullet = symbols.get("orn-bullet")
-    if bullet is not None:
-        main, accent = split(bullet)
-        tokens["--orn-bullet"] = svg_uri(bullet.get("viewBox", "0 0 8 8"), main + accent)
     return tokens
 
 

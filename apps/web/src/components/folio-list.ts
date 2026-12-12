@@ -11,7 +11,7 @@ import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { splitReferences } from "@/zotero/reference-view.ts";
-import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
+import type { ZoteroReferenceSummary } from "@/zotero/zotero-list-store.ts";
 
 // One of the quest's lists, with what it holds and where it opens.
 interface FolioList {
@@ -20,7 +20,7 @@ interface FolioList {
   readonly contents: readonly ListItem[];
   readonly href: Route;
   // The list's references, when it is a Zotero Collection list.
-  readonly zotero?: ZoteroList | undefined;
+  readonly zotero?: readonly ZoteroReferenceSummary[] | undefined;
   readonly essay?: ReturnType<typeof outlineSummary> | undefined;
 }
 
@@ -38,9 +38,7 @@ function folioSize(
     return ESSAY_COPY.words(essay.words);
   }
   if (zotero !== undefined) {
-    return ZOTERO_COPY.list.count(
-      splitReferences(zotero.references).open.length,
-    );
+    return ZOTERO_COPY.list.count(splitReferences(zotero).open.length);
   }
   const shown = shownItems(list, contents, today);
   return QUEST_OVERVIEW_COPY.listSize(list.type, {

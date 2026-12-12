@@ -8,7 +8,6 @@ import { Vitals } from "@/components/health/vitals.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
 import { TextLink } from "@/components/ui/typography.tsx";
-import { readExperience } from "@/experience/experience-store.ts";
 import { LOG_FILTER, type LogFilter, logPage } from "@/health/activity-log.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
@@ -57,10 +56,7 @@ async function ActivityLogPage({
   ]);
   const filter = LOG_FILTER.safeParse(single(show)).data ?? "everything";
   const from = DATE.safeParse(single(before)).data;
-  const [experience, activity] = await Promise.all([
-    readExperience(user.id),
-    readActivityNow(user.id),
-  ]);
+  const activity = await readActivityNow(user.id);
   const page = logPage(activity, filter, from);
   return (
     <WorkspaceContent spacing="gap-6">
@@ -69,7 +65,7 @@ async function ActivityLogPage({
         aria-label={HEALTH_COPY.heading}
         className="@container flex flex-col gap-3 border-line/40 border-b pb-6"
       >
-        <Vitals experience={experience} health={activity.health} />
+        <Vitals experience={activity.experience} health={activity.health} />
         <p className="text-muted text-sm">{ACTIVITY_LOG_COPY.rules}</p>
       </section>
       <nav

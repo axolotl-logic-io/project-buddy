@@ -21,7 +21,7 @@ View every screen in each of the site's three appearances (Ivory Vellum, Soot & 
 - Empty, with no saved work.
 - Typical, with realistic amounts of content.
 - Crowded, with long names, long messages, many items and wrapped text.
-- Loading, waiting on a rite reply or saved image, and failed.
+- Loading, waiting on a saved image, and failed.
 - Notices: `Notice`, `FormStatus` and `Alert`.
 
 ## What to evaluate
@@ -29,7 +29,7 @@ View every screen in each of the site's three appearances (Ivory Vellum, Soot & 
 ### Areas the usability review leaves out
 
 - **Visual identity:** Whether the parchment theme reads as one intentional design language. Whether it fits the product's tone, and whether any screen looks borrowed from another product or left at framework defaults.
-- **Typography:** Typeface choice and pairing, the heading roles and type scale, weight, line height, line length and letter spacing. Check rendered Markdown in rite replies, numbers and long words.
+- **Typography:** Typeface choice and pairing, the heading roles and type scale, weight, line height, line length and letter spacing. Check numbers and long words.
 - **Color:** Palette harmony, how accent color earns attention, and how state colors read. Judge each dark appearance as its own design, not an inversion of Ivory Vellum. Automated tests check WCAG AA contrast, so judge whether contrast feels comfortable and deliberate rather than merely passing.
 - **Imagery and iconography:** Icon style, stroke weight, size and alignment with text.
 - **Surfaces and depth:** Borders, radii, shadows and page decorations. Check whether elevation is used consistently and whether decorations support content or compete with it.
@@ -59,7 +59,6 @@ Aim recommendations at the token contract where possible. Say whether a fix belo
 
 ## Test data
 
-Rites reply from their fixed templates and make no requests to AI model companies.
 
 Use isolated review accounts and disposable data in a local environment with an isolated local database. Production, Preview and Development share one database; do not use those deployments for test writes. Create the content needed to show empty, typical and crowded states, and clean it up afterward. Do not alter unrelated user data or send sign-in emails to uninvolved people. Use the file outbox for review email. Follow `docs/Site-Operations.md` for production boundaries. If an account, service or device is unavailable, report the affected screens as coverage gaps.
 

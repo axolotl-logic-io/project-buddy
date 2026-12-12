@@ -43,7 +43,7 @@ function focusOnSlash(
   fieldRef.current?.focus();
 }
 
-// A finder's search, as on Quests and the Grimoire: "/" reaches it from
+// The Quests finder's search: "/" reaches it from
 // anywhere but a field, Escape empties it, and Clear does once it holds a
 // search.
 function FinderSearch({

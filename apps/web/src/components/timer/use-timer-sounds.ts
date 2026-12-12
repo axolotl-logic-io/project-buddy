@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
 import { playSound } from "@/sounds/sound-effects.ts";
 import {
-  phaseStartMs,
+  type TimerPhase,
   type TimerSchedule,
   timerPath,
-  timerPhaseAt,
 } from "@/timer/schedule.ts";
 
 // How late the timer may notice a period's start and still play its sound.
@@ -18,11 +17,17 @@ const LATE_LIMIT_MS = 60_000;
 function useTimerSounds(
   schedule: TimerSchedule,
   nowMs: number | undefined,
+  phase: TimerPhase | undefined,
 ): void {
   const shownRef = useRef<{ schedule: string; nowMs: number } | undefined>(
     undefined,
   );
   const { workMinutes, breakMinutes, startMs } = schedule;
+  const kind = phase?.kind;
+  let periodStart: number | undefined;
+  if (phase !== undefined && phase.kind !== "not-started") {
+    periodStart = phase.startMs;
+  }
   useEffect(() => {
     if (nowMs === undefined) {
       return;
@@ -34,22 +39,20 @@ function useTimerSounds(
       before = shownRef.current.nowMs;
     }
     shownRef.current = { schedule: shown, nowMs };
-    const start = phaseStartMs(periods, nowMs);
     if (
       before === undefined ||
-      start === undefined ||
-      start <= before ||
-      nowMs - start > LATE_LIMIT_MS
+      periodStart === undefined ||
+      periodStart <= before ||
+      nowMs - periodStart > LATE_LIMIT_MS
     ) {
       return;
     }
-    const phase = timerPhaseAt(periods, nowMs);
-    if (phase.kind === "break") {
+    if (kind === "break") {
       playSound("break-begins");
     } else {
       playSound("work-begins");
     }
-  }, [workMinutes, breakMinutes, startMs, nowMs]);
+  }, [workMinutes, breakMinutes, startMs, nowMs, kind, periodStart]);
 }
 
 export { useTimerSounds };

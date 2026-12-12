@@ -1,11 +1,8 @@
 // "use_case_session_expired" in use-cases/access.md: the signed-out access
 // gate for a session that lapsed, which only the built site's proxy shows.
-// "use_case_open_missing_page" in use-cases/performances.md: a missing
-// rite must render its notice.
 
 import { expect } from "@playwright/test";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { PROBLEMS_COPY } from "@/ui/copy/problems.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -16,27 +13,6 @@ import { expectSignedInFor30Days, signInByLink } from "./sign-in-pages.ts";
 
 const MS_PER_DAY = 86_400_000;
 const DAYS_SINCE_LAST_SIGN_IN = 31;
-
-test.describe("use_case_open_missing_page", () => {
-  test("a missing rite shows the page notice and a link back to Quests", {
-    tag: ["@feedback-recovery", "@webkit"],
-  }, async ({ account, page }) => {
-    await addSession(page, account);
-
-    const path = `/grimoire/${crypto.randomUUID()}`;
-    const response = await open(page, path);
-    expect(response?.status()).toBe(HTTP_STATUS.ok);
-    await expect(page).toHaveURL(path);
-    const main = page.getByRole("main");
-    await expect(
-      main.getByRole(...named("heading", PROBLEMS_COPY.notFoundHeading)),
-    ).toBeVisible();
-    await expect(main.getByText(PROBLEMS_COPY.pageNotFound)).toBeVisible();
-    const quests = main.getByRole(...named("link", PROBLEMS_COPY.questsLink));
-    await expect(quests).toBeVisible();
-    await expect(quests).toHaveAttribute("href", "/quests");
-  });
-});
 
 test.describe("recovery from an expired session", () => {
   test("use_case_session_expired", { tag: "@feedback-recovery" }, async ({
@@ -49,6 +25,19 @@ test.describe("recovery from an expired session", () => {
       Date.now() - DAYS_SINCE_LAST_SIGN_IN * MS_PER_DAY,
     );
     await addSession(page, account, signedInAt);
+
+    await test.step("an expired session stops background page prefetches", async () => {
+      const response = await page.request.get("/quests", {
+        headers: {
+          rsc: "1",
+          "next-router-prefetch": "1",
+          "next-router-segment-prefetch": "/_tree",
+        },
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(HTTP_STATUS.noContent);
+      expect(await response.text()).toBe("");
+    });
 
     await test.step("every page shows the sign-in page", async () => {
       const quests = page

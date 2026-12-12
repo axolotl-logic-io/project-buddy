@@ -6,10 +6,8 @@ import {
   headerBreadcrumbs,
   publicBreadcrumbs,
 } from "@/components/header-breadcrumbs.ts";
-import { NewRite } from "@/components/new-rite.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 import { TimerTrailTools } from "@/components/timer/timer-trail-tools.tsx";
-import { TrailRename } from "@/components/trail-rename.tsx";
 
 // A signed-out visitor gets the trail of a page anyone may open,
 // such as a timer link's, and no other. A quest names the quest a
@@ -32,28 +30,17 @@ async function HeaderLinksAt({
     resolved = await publicBreadcrumbs(path);
   }
   const breadcrumbs: readonly Breadcrumb[] = resolved.map(
-    ({ rename, timer, ...item }, place) => {
-      if (rename !== undefined) {
-        return {
-          ...item,
-          action: <TrailRename subject={rename} />,
-        };
-      }
+    ({ timer, ...item }) => {
       if (timer !== undefined) {
         return {
           ...item,
           action: <TimerTrailTools schedule={timer} signedIn={signedIn} />,
         };
       }
-      const current = place === resolved.length - 1;
-      if (current && signedIn && path[0] === "grimoire" && path.length === 1) {
-        return { ...item, action: <NewRite /> };
-      }
       return item;
     },
   );
-  const compactTitle =
-    path.length === 2 && (path[0] === "quests" || path[0] === "grimoire");
+  const compactTitle = path.length === 2 && path[0] === "quests";
   return SignedInHeader({ breadcrumbs, compactTitle });
 }
 

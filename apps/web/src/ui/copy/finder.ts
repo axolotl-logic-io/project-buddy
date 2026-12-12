@@ -1,4 +1,4 @@
-// A finder's search, shared by Quests and the Grimoire.
+// The Quests finder's search.
 const FINDER_COPY = {
   searchKey: "/",
   clear: "Clear the search",

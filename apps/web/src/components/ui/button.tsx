@@ -111,4 +111,23 @@ function AddRowButton({
   );
 }
 
-export { AddRowButton, Button };
+function SettingsButton({
+  label,
+  ...props
+}: Omit<ButtonProps, "asChild" | "variant" | "children"> & {
+  readonly label: string;
+}): JSX.Element {
+  return (
+    <Button
+      {...props}
+      variant="quiet"
+      className="shrink-0 px-0 aria-expanded:bg-field aria-expanded:text-primary"
+      aria-label={label}
+      title={label}
+    >
+      <Icon name="settings" />
+    </Button>
+  );
+}
+
+export { AddRowButton, Button, SettingsButton };

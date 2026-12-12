@@ -3,19 +3,11 @@
 import { type JSX, useCallback } from "react";
 import { systemNowMs } from "@/clock.ts";
 import { selectQuestPanelTab } from "@/components/quest-panel-tab.ts";
-import {
-  parseFollowedTimers,
-  useFollowedTimers,
-} from "@/components/timer/followed-timers.ts";
+import { useFollowedTimers } from "@/components/timer/followed-timers.ts";
 import { useTimerNow } from "@/components/timer/use-timer-now.ts";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { QuestId, UserId } from "@/ids.ts";
-import {
-  formatRemaining,
-  type TimerSchedule,
-  timerPhaseAt,
-} from "@/timer/schedule.ts";
-import { activeTimer } from "@/timer/sprints.ts";
+import { formatRemaining, type TimerSchedule } from "@/timer/schedule.ts";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
@@ -26,15 +18,11 @@ function RunningTimeLeft({
   readonly schedule: TimerSchedule;
   readonly clock: () => number;
 }): JSX.Element | null {
-  const now = useTimerNow(schedule, clock);
+  const phase = useTimerNow(schedule, clock)?.phase;
   const showTimer = useCallback((): void => {
     selectQuestPanelTab("timer");
   }, []);
-  if (now === undefined) {
-    return null;
-  }
-  const phase = timerPhaseAt(schedule, now);
-  if (phase.kind === "not-started") {
+  if (phase === undefined || phase.kind === "not-started") {
     return null;
   }
   const left = formatRemaining(phase.remainingMs);
@@ -64,8 +52,7 @@ function QuestPanelTimeLeft({
   readonly questId: QuestId;
   readonly clock?: () => number;
 }): JSX.Element | null {
-  const following = useFollowedTimers(account, questId);
-  const schedule = activeTimer(parseFollowedTimers(following));
+  const { schedule } = useFollowedTimers(account, questId);
   if (schedule === undefined) {
     return null;
   }

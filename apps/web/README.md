@@ -85,8 +85,8 @@ filters.
 
 ```sh
 mise run //apps/web:lighthouse:performance --page quests --profile phone
-mise run //apps/web:lighthouse:performance --action start-performance --profile phone --samples 3
-mise run //apps/web:lighthouse:performance --action start-performance --profile phone --samples 3 --compare BASELINE_DIR
+mise run //apps/web:lighthouse:performance --action increment-tally --profile phone --samples 3
+mise run //apps/web:lighthouse:performance --action increment-tally --profile phone --samples 3 --compare BASELINE_DIR
 mise run //apps/web:lighthouse:performance --help
 ```
 

@@ -14,13 +14,12 @@ import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 const TAB_ICONS = {
   essay: "list-essay",
   quest: "flag",
-  fight: "swords",
   timer: "hourglass",
 } as const;
 
 // The quest panel's sections as folders, one open at a time, under folder
-// tabs that share the panel's width: Quest, Fight and Timer, with Essay
-// first beside an essay. Each keeps its state while another is open. The
+// tabs that share the panel's width: Quest and Timer, with Essay first
+// beside an essay. Each keeps its state while another is open. The
 // panel opens on show when given, then on the last tab chosen in this
 // browser.
 function QuestPanelTabs({
@@ -30,7 +29,6 @@ function QuestPanelTabs({
   readonly pages: {
     readonly essay?: ReactNode;
     readonly quest: ReactNode;
-    readonly fight: ReactNode;
     readonly timer: ReactNode;
   };
   readonly show?: QuestPanelTab | undefined;
@@ -38,7 +36,7 @@ function QuestPanelTabs({
   const remembered = useQuestPanelTab(pages.essay !== undefined);
   const [shown, setShown] = useState(show);
   const selected = shown ?? remembered;
-  const tabs: QuestPanelTab[] = ["quest", "fight", "timer"];
+  const tabs: QuestPanelTab[] = ["quest", "timer"];
   if (pages.essay !== undefined) {
     tabs.unshift("essay");
   }

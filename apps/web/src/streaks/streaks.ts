@@ -196,44 +196,17 @@ function checkOffDates(
   return history.checkOffs.find((each) => each.number === number)?.dates ?? [];
 }
 
-const MAX_STREAK_LINKS = 30;
-
 // How many periods Home's tables of streaks show, and so how far back they
 // can change a task's mark.
 const STREAK_TABLE_PERIODS = 7;
 
-// The recent periods of a streak, with a separate link for the current one.
-interface StreakChain {
-  readonly cadence: Cadence;
-  // How many consecutive periods, up to the current one, the task was
-  // done: the current period counts once the task is done; until then the
-  // streak runs to the one before.
-  readonly streak: number;
-  readonly doneNow: boolean;
-  readonly links: number;
-  readonly earned: number;
-}
-
-function chainOf(
-  cadence: Cadence,
-  streak: number,
-  doneNow: boolean,
-): StreakChain {
-  let before = streak;
-  if (doneNow) {
-    before -= 1;
-  }
-  const earned = Math.min(before, MAX_STREAK_LINKS - 1);
-  return { cadence, streak, doneNow, links: earned + 1, earned };
-}
-
-// Each recurring task's streak chain, by its number. A period before the
+// Each recurring task's streak length, by its number. A period before the
 // current one without a check-off ends a streak.
-function streakChains(
+function streakLengths(
   history: TaskHistory,
   tasks: readonly TrackedTask[],
-): ReadonlyMap<number, StreakChain> {
-  const found = new Map<number, StreakChain>();
+): ReadonlyMap<number, number> {
+  const found = new Map<number, number>();
   for (const task of tasks) {
     const done = donePeriods(history, task);
     let count = 0;
@@ -245,7 +218,7 @@ function streakChains(
       count += 1;
       period = addPeriods(period, task.cadence, -1);
     }
-    found.set(task.number, chainOf(task.cadence, count, task.done));
+    found.set(task.number, count);
   }
   return found;
 }
@@ -360,7 +333,6 @@ export type {
   DayMark,
   LocalDate,
   MarkChange,
-  StreakChain,
   TaskHistory,
   TrackedTask,
 };
@@ -371,13 +343,12 @@ export {
   datesUpTo,
   HISTORY_DAYS,
   localDate,
-  MAX_STREAK_LINKS,
   markRows,
   periodOf,
   STREAK_TABLE_PERIODS,
   sharedDates,
   sharedPeriods,
   startOfDate,
-  streakChains,
+  streakLengths,
   withMark,
 };

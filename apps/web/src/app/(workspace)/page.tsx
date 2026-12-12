@@ -14,7 +14,6 @@ import {
   PageWorkspace,
   WorkspaceContent,
 } from "@/components/ui/page-workspace.tsx";
-import { readExperience } from "@/experience/experience-store.ts";
 import { fightView } from "@/fights/fight-view.ts";
 import { readActivityNow } from "@/health/health-store.ts";
 import { readComingUp, readDateLists } from "@/lists/date-store.ts";
@@ -26,28 +25,26 @@ import { HOME_COPY } from "@/ui/copy/home.ts";
 export const metadata: Metadata = { title: HOME_COPY.title };
 
 // Home, where a signed-in user lands: a ribbon of links to Quests, the
-// Grimoire if they turned on Rites, the Timer and the Badlands, then their health, experience
-// and Fight card, followed by recurring tasks and dates across their Active quests, each
+// Timer and the Badlands, then their health, experience and Fight card,
+// followed by recurring tasks and dates across their Active quests, each
 // with a row that adds to a chosen list. The vitals, Fight card, each cadence
 // and Coming Up are cards. The links lead straight into the vitals, an
 // ornamented rule closes the cards, and quiet rules separate the cadences.
 export default async function HomePage(): Promise<JSX.Element> {
   const user = await requireUser();
-  const [experience, activity, quests, taskLists, dates, dateLists] =
-    await Promise.all([
-      readExperience(user.id),
-      readActivityNow(user.id),
-      readStreakQuests(user.id),
-      readStreakTaskLists(user.id),
-      readComingUp(user.id),
-      readDateLists(user.id),
-    ]);
+  const [activity, quests, taskLists, dates, dateLists] = await Promise.all([
+    readActivityNow(user.id),
+    readStreakQuests(user.id),
+    readStreakTaskLists(user.id),
+    readComingUp(user.id),
+    readDateLists(user.id),
+  ]);
   return (
     <PageFrame>
       <PageWorkspace>
         <WorkspaceContent spacing="gap-6" className="home-folio">
           <div className="flex flex-col">
-            <HomePlaces rites={user.ritesEnabled} />
+            <HomePlaces />
             <FolioDivider />
           </div>
           <section
@@ -55,7 +52,10 @@ export default async function HomePage(): Promise<JSX.Element> {
             className="@container flex flex-col gap-3"
           >
             <Card as="div" className="flex flex-col gap-3">
-              <Vitals experience={experience} health={activity.health} />
+              <Vitals
+                experience={activity.experience}
+                health={activity.health}
+              />
             </Card>
             <FightCard onHome={true} view={fightView(activity)} />
           </section>

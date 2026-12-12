@@ -7,9 +7,10 @@ import {
   useState,
   useTransition,
 } from "react";
-import { NewListFoot } from "@/components/new-list-foot.tsx";
+import { CheckableFields } from "@/components/scroll-settings.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog.tsx";
+import { DialogStepFoot } from "@/components/ui/dialog-steps.tsx";
 import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
@@ -27,7 +28,6 @@ import type {
   ZoteroSetup,
 } from "@/zotero/zotero-connection.ts";
 import { ReconnectForm } from "./zotero-list-page.tsx";
-import { CheckableFields } from "./zotero-list-settings.tsx";
 
 const COPY: typeof ZOTERO_COPY.setup = ZOTERO_COPY.setup;
 const STEPS: typeof ZOTERO_COPY.setup.steps = ZOTERO_COPY.setup.steps;
@@ -253,7 +253,7 @@ function CreateForm({
         </ol>
         {shared === true && <Notice>{COPY.shared}</Notice>}
         <FormStatus icon="alert">{updateProblem ?? state.error}</FormStatus>
-        <NewListFoot>
+        <DialogStepFoot>
           <Button
             type="submit"
             disabled={pending || blocked}
@@ -261,7 +261,7 @@ function CreateForm({
           >
             {createLabel}
           </Button>
-        </NewListFoot>
+        </DialogStepFoot>
       </form>
       {blocked === true && (
         <ReconnectForm
@@ -325,7 +325,7 @@ function WaitingSteps({
         </SetupStep>
         <SetupStep number={3} state="later" title={<CheckmarksTitle />} />
       </ol>
-      <NewListFoot />
+      <DialogStepFoot />
     </>
   );
 }

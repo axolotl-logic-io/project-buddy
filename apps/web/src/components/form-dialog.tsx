@@ -20,13 +20,14 @@ function revealFocusedControl(event: FocusEvent<HTMLDivElement>): void {
   }
 }
 
-// An open combobox inside the dialog handles Escape before the dialog closes.
-function keepDialogForCombobox(event: KeyboardEvent): void {
+// An expanded combobox or an open note field handles Escape itself.
+function keepDialogForField(event: KeyboardEvent): void {
   const { target } = event;
   if (
     target instanceof HTMLElement &&
-    target.getAttribute("role") === "combobox" &&
-    target.getAttribute("aria-expanded") === "true"
+    (target.hasAttribute("data-note-field") ||
+      (target.getAttribute("role") === "combobox" &&
+        target.getAttribute("aria-expanded") === "true"))
   ) {
     event.preventDefault();
   }
@@ -88,7 +89,7 @@ export function FormDialog({
           className={className}
           sheet={sheet}
           onFocusCapture={revealFocusedControl}
-          onEscapeKeyDown={keepDialogForCombobox}
+          onEscapeKeyDown={keepDialogForField}
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >

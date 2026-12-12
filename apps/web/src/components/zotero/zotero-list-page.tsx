@@ -12,12 +12,12 @@ import {
 } from "react";
 import { LocalTime } from "@/components/local-time.tsx";
 import { ScrollEmpty, ScrollHeader } from "@/components/scroll-heading.tsx";
+import { ScrollSettings } from "@/components/scroll-settings.tsx";
 import { BackLink } from "@/components/ui/back-link.tsx";
-import { Button } from "@/components/ui/button.tsx";
+import { Button, SettingsButton } from "@/components/ui/button.tsx";
 import { TextInput } from "@/components/ui/field-control.tsx";
 import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
-import { Icon } from "@/components/ui/icon.tsx";
 import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 import { useFormAction } from "@/components/use-form-action.ts";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
@@ -36,7 +36,6 @@ import {
 } from "@/zotero/zotero-actions.ts";
 import type { ZoteroList } from "@/zotero/zotero-list-store.ts";
 import { ZoteroFilterMenu } from "./zotero-filters.tsx";
-import { ZoteroListSettings } from "./zotero-list-settings.tsx";
 import { ZoteroReferences } from "./zotero-references.tsx";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
@@ -286,17 +285,12 @@ function ZoteroListPage({
         }
         actions={
           owner === true && (
-            <Button
-              variant="quiet"
-              className="shrink-0 px-0 aria-expanded:bg-field aria-expanded:text-primary"
-              aria-label={LISTS_COPY.settings}
-              title={LISTS_COPY.settings}
+            <SettingsButton
+              label={LISTS_COPY.settings}
               aria-expanded={settingsOpen}
               aria-controls={settingsId}
               onClick={toggleSettings}
-            >
-              <Icon name="settings" />
-            </Button>
+            />
           )
         }
       >
@@ -306,7 +300,7 @@ function ZoteroListPage({
             className="mt-4 rounded-box border border-line/70 bg-field/45 p-4"
             hidden={!settingsOpen}
           >
-            <ZoteroListSettings questId={questId} zotero={zotero} />
+            <ScrollSettings questId={questId} zotero={zotero} />
           </div>
         )}
       </ScrollHeader>

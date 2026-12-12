@@ -16,32 +16,23 @@ const ONE_OFF = "one-off";
 
 function RepeatAction({
   cadence,
-  onRepeat,
-  radio = false,
+  onChange,
 }: {
   readonly cadence: Cadence;
-  readonly onRepeat: (cadence: Cadence) => void;
-  readonly radio?: boolean;
+  readonly onChange: (cadence: Cadence) => void;
 }): JSX.Element {
   const repeat = useCallback((): void => {
-    onRepeat(cadence);
-  }, [cadence, onRepeat]);
-  let value: Cadence | undefined;
-  if (radio === true) {
-    value = cadence;
-  }
+    onChange(cadence);
+  }, [cadence, onChange]);
   return (
-    <MenuAction icon="repeat" onSelect={repeat} value={value}>
+    <MenuAction icon="repeat" onSelect={repeat} value={cadence}>
       {CADENCE_COPY.repeat(cadence)}
     </MenuAction>
   );
 }
 
-// Chooses how new tasks are added. A choice returns focus to the entry
+// Chooses whether and how often a task repeats. A choice returns focus to the entry
 // field, while dismissing the menu uses the standard menu focus behavior.
-// In a dialog, portal renders the menu outside the dialog's panel, which
-// would clip it, and startAligned lines the menu up with the button's
-// start on every screen, as the button starts the dialog's row.
 function CadenceMenu({
   cadence,
   onChange,
@@ -97,8 +88,8 @@ function CadenceMenu({
       onCloseAutoFocus={focusAfterClose}
       menu="picker"
       align={align}
-      selection={cadence ?? ONE_OFF}
       portal={portal}
+      selection={cadence ?? ONE_OFF}
       trigger={
         <Button
           variant="secondary"
@@ -118,15 +109,10 @@ function CadenceMenu({
       </MenuAction>
       <MenuSeparator />
       {CADENCES.map((option) => (
-        <RepeatAction
-          cadence={option}
-          onRepeat={choose}
-          radio={true}
-          key={option}
-        />
+        <RepeatAction cadence={option} onChange={choose} key={option} />
       ))}
     </ActionsMenu>
   );
 }
 
-export { CadenceMenu, RepeatAction };
+export { CadenceMenu };

@@ -11,7 +11,7 @@ import { NameForm } from "./name-form.tsx";
 
 export const metadata: Metadata = { title: PROFILE_COPY.title };
 
-// The user's name, which rite replies and members see, on a card with their
+// The user's name, which members see, on a card with their
 // circle and experience, followed by their events and Bestiary.
 export default async function ProfilePage(): Promise<JSX.Element> {
   const user = await requireUser();

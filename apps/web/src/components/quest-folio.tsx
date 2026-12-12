@@ -11,11 +11,11 @@ import {
   useState,
 } from "react";
 import { AllListsTable } from "@/components/all-lists-table.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { EssayListSection } from "@/components/essay/essay-list-section.tsx";
 import type { FolioList, PinChanger } from "@/components/folio-list.ts";
 import { NewListDialog } from "@/components/new-list-dialog.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
-import { QuestListSection } from "@/components/quest-list-section.tsx";
 import {
   ScrollCount,
   ScrollCountSeparator,
@@ -30,8 +30,8 @@ import { Icon } from "@/components/ui/icon.tsx";
 import {
   ReorderableItem,
   ReorderableList,
-} from "@/components/ui/reorderable-list.tsx";
-import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
+} from "@/components/ui/placement.tsx";
+import { PinnedZoteroReferences } from "@/components/zotero/zotero-references.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
@@ -46,8 +46,7 @@ import {
   pinRows,
   withPinChange,
 } from "@/lists/list-pin-layout.ts";
-import type { Rite } from "@/rites/rite.ts";
-import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -62,9 +61,7 @@ function PinnedLists({
   questId,
   pinned,
   moveQuests,
-  history,
   tallies,
-  rites,
   today,
   hasLists,
   onPin,
@@ -73,9 +70,7 @@ function PinnedLists({
   readonly questId: QuestId;
   readonly pinned: readonly (readonly FolioList[])[];
   readonly moveQuests: readonly MoveQuest[];
-  readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly rites: readonly Rite[] | undefined;
   readonly today: LocalDate | undefined;
   // Whether the quest has any list to pin, which the hint needs.
   readonly hasLists: boolean;
@@ -128,23 +123,23 @@ function PinnedLists({
                 );
               } else if (zotero === undefined) {
                 card = (
-                  <QuestListSection
+                  <EditableScroll
+                    view="pinned"
                     questId={questId}
                     list={list}
                     contents={contents}
                     moveQuests={moveQuests}
                     href={href}
-                    history={history}
                     tallies={tallies}
-                    rites={rites}
                     today={today}
                     onPin={onPin}
                   />
                 );
               } else {
                 card = (
-                  <ZoteroListSection
-                    zotero={zotero}
+                  <PinnedZoteroReferences
+                    list={list}
+                    references={zotero}
                     href={href}
                     onPin={onPin}
                   />
@@ -176,20 +171,16 @@ function QuestFolio({
   questId,
   lists,
   pins: savedPins,
-  history,
   moveQuests = NO_MOVE_QUESTS,
   tallies,
-  rites,
   newListZotero,
   today,
 }: {
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
   readonly pins: readonly ListPin[];
-  readonly history: TaskHistory | undefined;
   readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
-  readonly rites: readonly Rite[] | undefined;
   // Zotero setup in New list, for the quest's owner alone.
   readonly newListZotero: NewListZotero | undefined;
   // The quest's today, which its dates are shown against.
@@ -289,9 +280,7 @@ function QuestFolio({
         questId={questId}
         pinned={pinnedRows}
         moveQuests={moveQuests}
-        history={history}
         tallies={tallies}
-        rites={rites}
         today={today}
         hasLists={lists.length > 0}
         onPin={pin}

@@ -109,7 +109,6 @@ interface ActivityFacts {
   readonly now: Date;
   readonly since: Date;
   readonly timeZone: string;
-  readonly counts: EventCounts;
   readonly events: readonly RecordedEvent[];
   readonly receivedHealing?: readonly ReceivedHealing[];
   readonly tasks: readonly WatchedTask[];
@@ -1137,6 +1136,7 @@ function addEvents(pending: PendingEntry[], player: Player): void {
 function replayActivity(
   user: UserId,
   facts: ReadonlyMap<UserId, ActivityFacts>,
+  counts: EventCounts,
 ): ActivityReplay {
   const pending: PendingEntry[] = [];
   const battles = new Map<FightId, Battle>();
@@ -1176,7 +1176,11 @@ function replayActivity(
   if (player === undefined) {
     throw new Error("Missing activity facts for the reader");
   }
-  return { activity: activityOf(player, battles, results), defeats, results };
+  return {
+    activity: activityOf(player, battles, results, counts),
+    defeats,
+    results,
+  };
 }
 
 // The day of the log an entry belongs to. Damage lands at the midnight that
@@ -1331,6 +1335,7 @@ function activityOf(
   player: Player,
   battles: ReadonlyMap<FightId, Battle>,
   results: ReadonlyMap<FightId, ReplayedResult>,
+  counts: EventCounts,
 ): Activity {
   const { facts, entries } = player;
   const { now, timeZone } = facts;
@@ -1427,34 +1432,33 @@ function activityOf(
     return [];
   });
   const experienceNow = experienceOf(
-    { ...facts.counts, slaying: slayings.length },
+    { ...counts, slaying: slayings.length },
     slayings.reduce((sum, entry) => sum + entry.experience, 0),
   );
   const today = localDate(now, timeZone);
-  const byDay = new Map<LocalDate, ActivityEntry[]>([[today, []]]);
-  const healthAfter = new Map<LocalDate, number>();
+  const todayLog: { entries: ActivityEntry[]; health: number } = {
+    entries: [],
+    health: MAX_HEALTH,
+  };
+  const byDay = new Map([[today, todayLog]]);
   let health = MAX_HEALTH;
   for (const entry of entries) {
     health = clampHealth(health + entry.health);
     const day = dayOf(entry, timeZone);
-    byDay.set(day, [...(byDay.get(day) ?? []), entry]);
-    healthAfter.set(day, health);
+    const log = byDay.get(day) ?? { entries: [], health };
+    log.entries.push(entry);
+    log.health = health;
+    byDay.set(day, log);
   }
-  const dates = [...byDay.keys()].toSorted().toReversed();
   // Walking back from now: each day ends where the next began.
   const days: ActivityDay[] = [];
   let { experience } = experienceNow;
   let healthEnd = health;
-  for (const date of dates) {
-    const dayEntries = byDay.get(date) ?? [];
-    const gained = dayEntries.reduce((sum, each) => sum + each.experience, 0);
+  const logs = [...byDay].sort(([a], [b]) => b.localeCompare(a));
+  for (const [index, [date, { entries: dayEntries }]] of logs.entries()) {
     const end = { health: healthEnd, experience };
-    const before = dates.find((each) => each < date);
-    let healthStart = MAX_HEALTH;
-    if (before !== undefined) {
-      healthStart = healthAfter.get(before) ?? MAX_HEALTH;
-    }
-    experience -= gained;
+    const healthStart = logs[index + 1]?.[1].health ?? MAX_HEALTH;
+    experience -= dayEntries.reduce((sum, each) => sum + each.experience, 0);
     days.push({
       date,
       entries: dayEntries,

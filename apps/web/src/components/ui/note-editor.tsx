@@ -40,7 +40,7 @@ function NoteEditor({
     readonly cancel: string;
     readonly failed: string;
   };
-  readonly maxLength?: number;
+  readonly maxLength?: number | undefined;
   readonly initial: string;
   readonly label: string;
   readonly onDone: () => void;

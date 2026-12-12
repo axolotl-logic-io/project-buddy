@@ -49,14 +49,6 @@ const TEXT_SURFACES = [
   "sidebar-surface",
   "secondary-surface",
 ];
-const CODE_COLORS = [
-  "code-comment",
-  "code-keyword",
-  "code-string",
-  "code-function",
-  "code-constant",
-];
-
 function pairs(
   front: string,
   backs: readonly string[],
@@ -66,7 +58,7 @@ function pairs(
 }
 
 const PAIRS: readonly Pair[] = [
-  ...pairs("foreground", [...TEXT_SURFACES, "code-surface"], TEXT_CONTRAST),
+  ...pairs("foreground", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("muted", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("danger", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("experience-ink", TEXT_SURFACES, TEXT_CONTRAST),
@@ -82,9 +74,6 @@ const PAIRS: readonly Pair[] = [
   ...pairs("on-accent", ["accent"], TEXT_CONTRAST),
   // The highlighted item of a menu stands out from the menu.
   ...pairs("accent", ["surface"], BOUNDARY_CONTRAST),
-  ...CODE_COLORS.flatMap((code) =>
-    pairs(code, ["code-surface"], TEXT_CONTRAST),
-  ),
   ...pairs("line", TEXT_SURFACES, BOUNDARY_CONTRAST),
   ...pairs("focus", TEXT_SURFACES, BOUNDARY_CONTRAST),
   ...pairs("label-ink", ["background", "field", "surface"], TEXT_CONTRAST),

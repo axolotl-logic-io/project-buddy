@@ -1,9 +1,5 @@
 import BadlandsPage from "@/app/(workspace)/(standard)/badlands/page.tsx";
 import StandardLayout from "@/app/(workspace)/(standard)/layout.tsx";
-import { ListItemNotes } from "@/components/list-item-notes.tsx";
-import { ListItemPage } from "@/components/list-item-page.tsx";
-import { LIST_ITEM_NOTE_ID } from "@/lists/list-item-note.ts";
-import { LIST_ITEM_NOTES_COPY } from "@/ui/copy/list-item-notes.ts";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "./(workspace)/page-fixtures.ts";
@@ -22,8 +18,6 @@ import { readSignInLinkUser } from "@/accounts/sign-in-links.ts";
 import ActivityLogPage from "@/app/(workspace)/(standard)/activity-log/page.tsx";
 import ProfilePage from "@/app/(workspace)/(standard)/profile/page.tsx";
 import SettingsPage from "@/app/(workspace)/(standard)/settings/page.tsx";
-import RitePage from "@/app/(workspace)/grimoire/[riteId]/page.tsx";
-import GrimoirePage from "@/app/(workspace)/grimoire/page.tsx";
 import HomePage from "@/app/(workspace)/page.tsx";
 import QuestListLayout from "@/app/(workspace)/quests/(list)/layout.tsx";
 import QuestsPage from "@/app/(workspace)/quests/(list)/page.tsx";
@@ -54,12 +48,9 @@ import {
 } from "@/quests/membership-store.ts";
 import { readQuestEntries } from "@/quests/quest-index-store.ts";
 import { getQuest, listQuests } from "@/quests/store.ts";
-import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
-import { listRites, readRite } from "@/rites/rite-store.ts";
 import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
 import { readStreakQuests } from "@/streaks/streak-store.ts";
 
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_SIDEBAR_COPY } from "@/ui/copy/quest-sidebar.ts";
 import { NEW_QUEST_COPY, QUEST_COPY } from "@/ui/copy/quests.ts";
 
@@ -71,7 +62,7 @@ import {
   signOut,
 } from "../auth/current-user-test-kit.ts";
 import { MABEL_ACTIVITY } from "../health/health-store-test-kit.ts";
-import { mockQuestOverview, TASKS } from "../quests/quest-overview-fixtures.ts";
+import { mockQuestOverview } from "../quests/quest-overview-fixtures.ts";
 import { STREAK_QUEST } from "../streaks/streak-quest-fixtures.ts";
 import { inWorkspace } from "./workspace-test-kit.tsx";
 
@@ -143,19 +134,6 @@ function linkPage(
   };
 }
 
-// The user's own rite, with a long name and a placeholder in each message.
-const OWN_RITE: Rite = {
-  id: "0b6c3d8e-1f2a-4b5c-8d9e-0f1a2b3c4d5e",
-  name: "Morningpagesbeforeanythingelseatallintheday",
-  source: "own",
-  firstMessage: "Write three pages for {list} before anything else.",
-  replies: ["Keep going, {user}.", "Added “{text}” to {list}."],
-  order: "random",
-  loop: true,
-  finalReply: "",
-  updatedAt: new Date("2026-11-20T12:00:00Z"),
-};
-
 // A workspace page, signed in, once the stores answer as setUp makes them.
 function workspacePage(
   setUp: () => void,
@@ -174,7 +152,7 @@ function noData(): void {
 }
 
 // The Quests page, with Life, pinned, renamed to a long name, and one
-// shared quest under a long name, with a rite running in it.
+// shared quest under a long name.
 const questsPage = workspacePage(
   () => {
     vi.mocked(readQuestEntries).mockResolvedValue([
@@ -188,7 +166,6 @@ const questsPage = workspacePage(
         lastActive: FOX_QUEST.createdAt,
         openTasks: 3,
         doneThisWeek: 0,
-        runningRite: undefined,
       },
       {
         quest: {
@@ -199,7 +176,6 @@ const questsPage = workspacePage(
         lastActive: FOX_QUEST.createdAt,
         openTasks: 12,
         doneThisWeek: 4,
-        runningRite: "Focused work",
       },
     ]);
   },
@@ -326,62 +302,6 @@ const PHONE_PAGES: readonly PhonePage[] = [
       ),
     ),
   },
-  {
-    name: "the Grimoire",
-    path: ["grimoire"],
-    render: workspacePage(
-      () => {
-        vi.mocked(listRites).mockImplementation((_user, forgotten) => {
-          if (forgotten === true) {
-            return Promise.resolve([]);
-          }
-          return Promise.resolve([...BUILT_IN_RITES, OWN_RITE]);
-        });
-      },
-      () => GrimoirePage({ params: NO_PARAMS, searchParams: NO_PARAMS }),
-    ),
-  },
-  {
-    name: "a built-in rite",
-    path: ["grimoire", "capture"],
-    render: workspacePage(
-      () => {
-        vi.mocked(readRite).mockResolvedValue(BUILT_IN_RITES[0]);
-      },
-      () =>
-        RitePage({
-          params: Promise.resolve({ riteId: "capture" }),
-          searchParams: NO_PARAMS,
-        }),
-    ),
-  },
-  {
-    name: "the user's own rite",
-    path: ["grimoire", OWN_RITE.id],
-    render: workspacePage(
-      () => {
-        vi.mocked(readRite).mockResolvedValue(OWN_RITE);
-      },
-      () =>
-        RitePage({
-          params: Promise.resolve({ riteId: OWN_RITE.id }),
-          searchParams: NO_PARAMS,
-        }),
-    ),
-  },
-  {
-    name: "a new rite",
-    path: ["grimoire", "new"],
-    render: workspacePage(
-      () => undefined,
-      () =>
-        RitePage({
-          params: Promise.resolve({ riteId: "new" }),
-          searchParams: NO_PARAMS,
-        }),
-    ),
-  },
-
   { name: "the Credits page", render: signedOut(CreditsPage) },
   { name: "the sign-in page", render: signedOut(LoginPage) },
   { name: "the sign-up page", render: signedOut(SignUpPage) },
@@ -409,68 +329,6 @@ const PHONE_PAGES: readonly PhonePage[] = [
         .getByRole(...named("dialog", NEW_QUEST_COPY.title))
         .getByRole(...named("button", NEW_QUEST_COPY.next))
         .click();
-    },
-  },
-  {
-    name: "a list item page and its note editor",
-    path: QUEST_PATH,
-    render: workspacePage(
-      () => {
-        vi.mocked(getQuest).mockResolvedValue({
-          ...FOX_QUEST,
-          name: LONG_QUEST_NAME,
-        });
-      },
-      () => {
-        const date = new Date("2026-11-01T09:00:00Z");
-        const item = {
-          id: LIST_ITEM_ID.parse(crypto.randomUUID()),
-          text: LONG_QUEST_NAME,
-          taskNumber: 1,
-          checkedOff: false,
-          recurring: false,
-          cadence: "daily" as const,
-          day: null,
-          createdAt: date,
-        };
-        return (
-          <QuestLayout params={QUEST_PARAMS}>
-            <ListItemPage
-              questId={FOX_QUEST.id}
-              list={TASKS}
-              item={item}
-              moveQuests={[]}
-              today={undefined}
-              tallies={undefined}
-              history={undefined}
-            >
-              <ListItemNotes
-                questId={FOX_QUEST.id}
-                itemId={item.id}
-                heading={LIST_ITEM_NOTES_COPY.heading(TASKS.type)}
-                notes={[
-                  {
-                    id: LIST_ITEM_NOTE_ID.parse(crypto.randomUUID()),
-                    text: LONG_QUEST_NAME,
-                    author: LONG_QUEST_NAME,
-                    createdAt: date,
-                    editedAt: null,
-                    revision: 0,
-                  },
-                ]}
-              />
-            </ListItemPage>
-          </QuestLayout>
-        );
-      },
-    ),
-    open: async (): Promise<void> => {
-      await page
-        .getByRole(...named("button", LIST_ITEM_NOTES_COPY.add))
-        .click();
-      await page
-        .getByRole(...named("textbox", LIST_ITEM_NOTES_COPY.field))
-        .fill(LONG_QUEST_NAME);
     },
   },
   { name: "a quest", path: QUEST_PATH, render: questPage },
@@ -548,30 +406,6 @@ const PHONE_PAGES: readonly PhonePage[] = [
     },
   },
   {
-    name: "a quest with Fight a monster in its panel",
-    path: QUEST_PATH,
-    render: questPageFor("overview", { taskCount: 1 }),
-    open: async (): Promise<void> => {
-      await questPanel.open();
-      await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.fight).click();
-    },
-  },
-  {
-    name: "a quest's rite dialog",
-    path: QUEST_PATH,
-    render: questPage,
-    open: async (): Promise<void> => {
-      await page
-        .getByRole(
-          ...named("button", QUEST_OVERVIEW_COPY.performRiteOn(TASKS.name)),
-        )
-        .click();
-      await page
-        .getByRole(...named("dialog", QUEST_OVERVIEW_COPY.performRite))
-        .findElement();
-    },
-  },
-  {
     name: "a quest's Members",
     path: QUEST_PATH,
     render: questPageFor("members"),
@@ -581,7 +415,7 @@ const PHONE_PAGES: readonly PhonePage[] = [
     path: QUEST_PATH,
     render: questPage,
     open: async (): Promise<void> => {
-      await page.getByRole(...named("button", QUEST_COPY.rename)).click();
+      await page.getByRole(...named("button", QUEST_COPY.settings)).click();
       await page
         .getByRole(...named("textbox", QUEST_COPY.titleLabel))
         .findElement();

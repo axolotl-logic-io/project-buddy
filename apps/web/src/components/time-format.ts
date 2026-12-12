@@ -30,11 +30,6 @@ const UTC_CLOCK = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 });
 
-// Stands for the time in a copy text, such as
-// GRIMOIRE_COPY.forgottenOn(TIME_SLOT), to mark where CopyWithTime puts the time.
-// A private-use character, which no copy text holds.
-const TIME_SLOT = "\u{E001}";
-
 // The instant in UTC for server rendering or in the browser’s own zone.
 function formatTime(
   dateTime: Date,
@@ -55,4 +50,4 @@ function formatTime(
 }
 
 export type { TimeDetail };
-export { formatTime, TIME_SLOT };
+export { formatTime };

@@ -5,6 +5,7 @@ import { DateDialog } from "@/components/date-dialog.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DateDialogPurpose, DateDraft } from "@/components/dated.ts";
 import type { ListChanges } from "@/components/list-changes.ts";
+import { sameText } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveList } from "@/lists/list-move-choices.ts";
@@ -66,7 +67,7 @@ function useDateDialogs({
   readonly contents: readonly ListItem[];
   // The quest's today, or undefined when no date is shown.
   readonly today: LocalDate | undefined;
-  readonly changes: Pick<ListChanges, "runOn" | "problem">;
+  readonly changes: Pick<ListChanges, "runOn">;
   // Called with each draft once it is saved, and the status that says so.
   readonly onSaved?: (draft: DateDraft, status: string) => void;
 }): DateDialogs {
@@ -75,7 +76,7 @@ function useDateDialogs({
   const [fresh, setFresh] = useState<DateDraft | undefined>();
   const openerRef = useRef<HTMLElement | null>(null);
   const fallbackRef = useRef<HTMLElement | null>(null);
-  const { runOn, problem } = changes;
+  const { runOn } = changes;
   const show = useCallback(
     (
       operation: DateOperation,
@@ -184,7 +185,7 @@ function useDateDialogs({
       const same = contents.find(
         (item) =>
           item.day === day &&
-          item.text.toLocaleLowerCase() === text.toLocaleLowerCase() &&
+          sameText(item, text) &&
           item.id !== opened.editing,
       );
       if (same === undefined) {
@@ -195,24 +196,29 @@ function useDateDialogs({
     [contents, opened],
   );
   const save = useCallback(
-    async (draft: DateDraft): Promise<boolean> => {
+    async (
+      draft: DateDraft,
+      formProblem: (problem: string) => void,
+    ): Promise<void> => {
       if (opened === undefined) {
-        return false;
+        return;
       }
       const status = opened.status(
         draft.text,
         dayWords(draft.day, opened.statusDay ?? opened.today).inStatus,
       );
-      const saved = await runOn(opened.list, opened.change(draft), { status });
+      const saved = await runOn(opened.list, opened.change(draft), {
+        status,
+        formProblem,
+      });
       if (!saved) {
-        return false;
+        return;
       }
       setOpen(false);
       if (opened.move !== true) {
         setFresh(draft);
       }
       onSaved?.(draft, status);
-      return true;
     },
     [onSaved, opened, runOn],
   );
@@ -237,7 +243,6 @@ function useDateDialogs({
         fixedText={opened.move === true}
         today={opened.today}
         check={check}
-        problem={problem}
         onSave={save}
         onClosed={closed}
       />

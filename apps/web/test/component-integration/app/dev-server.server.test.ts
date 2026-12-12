@@ -40,7 +40,6 @@ describe("dev server instant validation", () => {
     const data = testData(account);
     const quest = await data.quest("Open the den");
     await data.task(quest, "Feed the fox");
-    const rite = await data.rite("Walk the woods");
     const pages = [
       { path: "/", content: HEALTH_COPY.heading },
       { path: `/quests/${quest.id}`, content: quest.name },
@@ -51,7 +50,6 @@ describe("dev server instant validation", () => {
         path: pathWithQuery("/badlands", { quest: quest.id }),
         content: quest.name,
       },
-      { path: `/grimoire/${rite.id}`, content: rite.firstMessage },
       { path: "/activity-log", content: ACTIVITY_LOG_COPY.intro },
       {
         path: pathWithQuery("/activity-log", {
@@ -59,11 +57,6 @@ describe("dev server instant validation", () => {
           before: "2000-01-01",
         }),
         content: ACTIVITY_LOG_COPY.latest,
-      },
-      { path: "/grimoire", content: rite.name },
-      {
-        path: pathWithQuery("/grimoire", { filter: "own", q: "woods" }),
-        content: rite.name,
       },
     ];
     const session = await sessionCookie(

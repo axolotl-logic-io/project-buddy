@@ -102,7 +102,7 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 - Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, UI integration tests for rendering and interaction, system tests for outcomes that depend on the built site and its router, acceptance tests for issue scenarios, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.
-- Use the real rites in tests and inject only the storage or reply fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
+- Inject only the storage fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
 - Add new pages to `PHONE_PAGES` in `test/component-integration/app/phone-pages-test-kit.tsx`.
 - Find UI elements by role, label or text and assert what the user sees or can do. Scope Playwright alert locators to the page notice or its text so they skip Next.js's route announcer.
 

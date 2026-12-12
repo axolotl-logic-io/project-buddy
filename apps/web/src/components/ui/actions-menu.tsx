@@ -11,8 +11,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 // A row's actions: a ⋯ button, named label, that opens a menu of them,
 // under heading when given. triggerRef reaches the button, and
 // onCloseAutoFocus may keep focus from returning to it as the menu closes,
-// such as when an action opens a dialog. portal renders the menu at the
-// end of the page, so a dialog that scrolls its content doesn't clip it.
+// such as when an action opens a dialog.
 function ActionsMenu({
   label,
   heading,
@@ -63,7 +62,13 @@ function ActionsMenu({
     </DropdownMenu.Content>
   );
   if (portal === true) {
-    popup = <DropdownMenu.Portal>{popup}</DropdownMenu.Portal>;
+    // The portal escapes the scrolling dialog. Name its landmark so the
+    // detached choices retain the context of the button that opened them.
+    popup = (
+      <DropdownMenu.Portal>
+        <section aria-label={label}>{popup}</section>
+      </DropdownMenu.Portal>
+    );
   }
   return (
     <DropdownMenu.Root modal={false}>

@@ -12,15 +12,11 @@ import {
 import { readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest, type Quest } from "@/quests/store.ts";
-import type { Rite } from "@/rites/rite.ts";
-import { saveRite } from "@/rites/rite-store.ts";
 
 interface TestData {
   readonly quest: (name?: string, createdAt?: Date) => Promise<Quest>;
   // A one-off task at the end of the quest's Tasks list.
   readonly task: (quest: Quest, text: string) => Promise<ListItem>;
-  // An own rite, active, with one reply.
-  readonly rite: (name: string) => Promise<Rite>;
 }
 
 async function testQuest(
@@ -37,6 +33,24 @@ async function testQuest(
     .set({ createdAt })
     .where(and(eq(quests.id, quest.id), questOwnedBy(owner)));
   return { ...quest, createdAt };
+}
+
+async function writeAndReadList(
+  ...[user, questId, listId, change]: Parameters<typeof writeListContents>
+): Promise<
+  Awaited<ReturnType<typeof writeListContents>> & {
+    readonly list?: {
+      readonly version: number;
+      readonly listItems: readonly ListItem[];
+    };
+  }
+> {
+  const written = await writeListContents(user, questId, listId, change);
+  if (written.result !== "saved") {
+    return written;
+  }
+  const listItems = await readListItemsNow(user, questId, listId);
+  return { ...written, list: { version: written.version, listItems } };
 }
 
 async function testTask(
@@ -56,30 +70,14 @@ async function testTask(
   return task;
 }
 
-async function testRite(owner: UserId, name: string): Promise<Rite> {
-  const rite = await saveRite(owner, {
-    name,
-    firstMessage: "What is on your mind?",
-    replies: ["Noted."],
-    order: "random",
-    loop: true,
-    finalReply: "",
-  });
-  if (rite === undefined) {
-    throw new Error("The rite was not saved");
-  }
-  return rite;
-}
-
 function testData(user: User): TestData {
   return {
     quest: (name?: string, createdAt?: Date): Promise<Quest> =>
       testQuest(user.id, name ?? "Test quest", createdAt),
     task: (quest: Quest, text: string): Promise<ListItem> =>
       testTask(user.id, quest, text),
-    rite: (name: string): Promise<Rite> => testRite(user.id, name),
   };
 }
 
 export type { TestData };
-export { testData };
+export { testData, writeAndReadList };

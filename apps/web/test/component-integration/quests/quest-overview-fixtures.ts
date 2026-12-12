@@ -1,21 +1,14 @@
 // A quest's overview as the quest page reads it: a task list, Tasks, with
 // four open one-off tasks, one checked off and STREAK_QUEST's two recurring
 // tasks, and a list of quick notes, Phrases, with one note. Both lists are
-// pinned, Tasks first. The user has
-// the built-in rites and one of their own. mockQuestOverview has the mocked
-// stores answer with them.
+// pinned, Tasks first. mockQuestOverview supplies those scrolls and items.
 import { vi } from "vitest";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { type ListItem, readListItemsNow } from "@/lists/list-item-store.ts";
 import { readListPins } from "@/lists/list-pin-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
-import { BUILT_IN_RITES, type Rite } from "@/rites/rite.ts";
-import { listRites } from "@/rites/rite-store.ts";
-import {
-  readRecurringTasks,
-  readTaskHistoryNow,
-} from "@/streaks/streak-store.ts";
+import { readRecurringTasks } from "@/streaks/streak-store.ts";
 import {
   STREAK_LIST_ID,
   STREAK_QUEST,
@@ -108,19 +101,6 @@ const PHRASE = item(
   "¿Me pones un café con leche?",
 );
 
-const OWN_RITE: Rite = {
-  id: "0b8e2f4a-6c1d-4e3f-9a5b-7c8d9e0f1a2b",
-  source: "own",
-  name: "Weekly review",
-  firstMessage: "What did {list} teach you this week?",
-  replies: ["What else?"],
-  order: "random",
-  loop: true,
-  finalReply: "",
-};
-
-const RITES: readonly Rite[] = [...BUILT_IN_RITES, OWN_RITE];
-
 function mockQuestOverview(): void {
   vi.mocked(readLists).mockResolvedValue([TASKS, PHRASES]);
   vi.mocked(readListPins).mockResolvedValue([
@@ -137,8 +117,6 @@ function mockQuestOverview(): void {
     return Promise.resolve([]);
   });
   vi.mocked(readRecurringTasks).mockResolvedValue([...STREAK_QUEST.tasks]);
-  vi.mocked(readTaskHistoryNow).mockResolvedValue(STREAK_QUEST.history);
-  vi.mocked(listRites).mockResolvedValue([...RITES]);
 }
 
 export {

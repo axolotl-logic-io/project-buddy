@@ -10,10 +10,10 @@ import { checkUseCaseEvidence } from "../../../../scripts/test-env/use-case-evid
 import { scratchDirectory } from "../../../support/scratch-directory.mts";
 import { subprocesses } from "../../../support/subprocess-test-kit.mts";
 
-// In this process, use_case_reply_order's test is quarantined. The
+// In this process, use_case_change_tasks's test is quarantined. The
 // verifier's process reads the real quarantine.
 vi.mock(import("../../../../scripts/test-env/quarantine-scan.ts"), () => ({
-  quarantinedUseCases: (): Set<string> => new Set(["use_case_reply_order"]),
+  quarantinedUseCases: (): Set<string> => new Set(["use_case_change_tasks"]),
 }));
 
 let root: string;
@@ -100,7 +100,7 @@ describe("use case evidence", () => {
       mode: "run",
       evidence: [
         {
-          titles: ["use_case_reply_order"],
+          titles: ["use_case_change_tasks"],
           at: "test/example",
           passed: "true",
         },
@@ -135,13 +135,13 @@ describe("use case evidence", () => {
 
   test("rejects evidence with no passing result for a lane's primary use case", async () => {
     writeFileSync(
-      artifact("repository"),
+      artifact("server"),
       JSON.stringify({
-        lane: "repository",
+        lane: "server",
         mode: "run",
         evidence: [
           {
-            titles: ["use_case_reply_order"],
+            titles: ["use_case_change_tasks"],
             at: "test/example",
             passed: false,
           },
@@ -152,7 +152,7 @@ describe("use case evidence", () => {
 
     expect(status).toBe(1);
     expect(stderr).toContain(
-      "use_case_reply_order: no passing test in test:repository",
+      "use_case_change_tasks: no passing test in test:server",
     );
   });
 
@@ -200,9 +200,12 @@ describe("use case evidence", () => {
     return true;
   }
 
-  describe("with use_case_reply_order's test quarantined", () => {
+  describe("with use_case_change_tasks's test quarantined", () => {
     const failing = [
-      { titles: ["use_case_reply_order"], at: "test/example", passed: false },
+      ...PRIMARY_USE_CASE_LANES.server
+        .filter((slug) => slug !== "use_case_change_tasks")
+        .map((slug) => ({ titles: [slug], at: "test/example", passed: true })),
+      { titles: ["use_case_change_tasks"], at: "test/example", passed: false },
     ];
 
     const logs: { stdout: string[]; stderr: string[] } = {
@@ -225,9 +228,9 @@ describe("use case evidence", () => {
     test("a run that skips the quarantined tests doesn't need it to pass", () => {
       vi.stubEnv("PB_QUARANTINE", "skip");
 
-      expect(checkUseCaseEvidence("repository", failing)).toBe(false);
+      expect(checkUseCaseEvidence("server", failing)).toBe(false);
       expect(logs.stdout).toContain(
-        "use_case_reply_order: no passing test in test:repository, since its quarantined tests were skipped (PB_QUARANTINE=skip).\n",
+        "use_case_change_tasks: no passing test in test:server, since its quarantined tests were skipped (PB_QUARANTINE=skip).\n",
       );
     });
 
@@ -235,10 +238,10 @@ describe("use case evidence", () => {
       vi.stubEnv("PB_QUARANTINE", "skip");
 
       expect(
-        checkUseCaseEvidence("repository", [
+        checkUseCaseEvidence("server", [
           ...failing,
           {
-            titles: ["use_case_reply_order"],
+            titles: ["use_case_change_tasks"],
             at: "test/other",
             passed: false,
             skippedAsQuarantined: false,
@@ -250,9 +253,9 @@ describe("use case evidence", () => {
     test("a run of every test, as on a release pull request, still needs it to pass", () => {
       vi.stubEnv("PB_QUARANTINE", "run");
 
-      expect(checkUseCaseEvidence("repository", failing)).toBe(true);
+      expect(checkUseCaseEvidence("server", failing)).toBe(true);
       expect(logs.stderr).toContain(
-        "Use-case check failed\nuse_case_reply_order: no passing test in test:repository\n",
+        "Use-case check failed\nuse_case_change_tasks: no passing test in test:server\n",
       );
     });
 

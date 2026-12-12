@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import {
+  activeTimer,
   changeFollowedTimer,
   FOLLOWED_TIMERS,
   type FollowedTimer,
@@ -50,8 +51,20 @@ function parse(storedTimers: string): readonly FollowedTimer[] {
   return EMPTY;
 }
 
-function useFollowedTimers(account: UserId, questId?: QuestId): string {
-  return useSyncExternalStore(subscribe, () => stored(account, questId), empty);
+function useFollowedTimers(
+  account: UserId,
+  questId?: QuestId,
+): {
+  readonly schedule: TimerSchedule | undefined;
+  readonly history: readonly FollowedTimer[];
+} {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => stored(account, questId),
+    empty,
+  );
+  const history = useMemo(() => parse(snapshot), [snapshot]);
+  return { schedule: activeTimer(history), history };
 }
 
 function timerKey(account: UserId, questId?: QuestId): string {
@@ -86,4 +99,4 @@ function followTimer(
   notify();
 }
 
-export { followTimer, parse as parseFollowedTimers, useFollowedTimers };
+export { followTimer, useFollowedTimers };

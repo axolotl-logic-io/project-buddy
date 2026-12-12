@@ -18,7 +18,6 @@ import {
   inTransaction,
   type Transaction,
 } from "@/db/client.ts";
-import { expireReads } from "@/db/read-cache.ts";
 import { questInvitations } from "@/db/tables/quest-members.ts";
 import { signUpLinks } from "@/db/tables/sign-up-links.ts";
 import { signInLinks, users } from "@/db/tables/users.ts";
@@ -36,20 +35,15 @@ interface User {
   readonly role: "user" | "admin";
   // Only sessions signed at this epoch are signed in.
   readonly sessionEpoch: number;
-  // What rite replies call them (src/accounts/user-name.ts),
-  // or undefined if they have given no name.
+  // The name shown in Members, if the user has given one.
   readonly name: string | undefined;
   readonly accountState: AccountState;
   // Their IANA time zone, where their quests' days start
   // (src/accounts/time-zone.ts).
   readonly timeZone: string;
-  // Whether they turned on Rites in Settings: the Grimoire, and performing
-  // rites on their quests' lists. Off until they turn it on.
-  readonly ritesEnabled: boolean;
 }
 
-// What a user gives to complete sign-up: the name for rite replies to call
-// them by and their time zone.
+// The name and time zone given at sign-up.
 interface SignUpDetails {
   readonly name: string;
   readonly timeZone: string;
@@ -89,7 +83,6 @@ function toUser(row: UserRow | undefined): User | undefined {
     name: row.name ?? undefined,
     accountState: accountState(row.accountState),
     timeZone: row.timeZone,
-    ritesEnabled: row.ritesEnabled,
   };
 }
 
@@ -218,28 +211,6 @@ async function saveTimeZone(owner: UserId, timeZone: string): Promise<boolean> {
   return true;
 }
 
-// Turns Rites on or off for the owner. An owner who no longer exists saves
-// nothing. Their pages read it afresh, so the Grimoire and performances show
-// or go at once.
-async function saveRitesEnabled(
-  owner: UserId,
-  ritesEnabled: boolean,
-): Promise<void> {
-  await withAppErrors("saveRitesEnabled", () =>
-    getDb().update(users).set({ ritesEnabled }).where(eq(users.id, owner)),
-  );
-  expireReads({ accounts: [owner] });
-}
-
-// The owner's name, or undefined if they have none or no longer exist. One
-// read by primary key.
-async function readUserName(owner: UserId): Promise<string | undefined> {
-  const [row] = await withAppErrors("readUserName", () =>
-    getDb().select({ name: users.name }).from(users).where(eq(users.id, owner)),
-  );
-  return row?.name ?? undefined;
-}
-
 // The id of the address's account, in tx, creating an invited account for
 // an address that has none. An existing account, invited or signed up, is
 // used as it is.
@@ -335,8 +306,6 @@ export {
   lockAccountForWrite,
   normalizeEmail,
   readSessionUser,
-  readUserName,
-  saveRitesEnabled,
   saveTimeZone,
   saveUserName,
   signUpTimeZone,

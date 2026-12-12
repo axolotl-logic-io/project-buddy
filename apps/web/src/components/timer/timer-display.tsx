@@ -23,9 +23,8 @@ import {
   TIMER_PATH,
   type TimerPhase,
   type TimerSchedule,
-  timerPhaseAt,
 } from "@/timer/schedule.ts";
-import type { SprintWords } from "@/timer/sprints.ts";
+import type { FollowedTimer, SprintWords } from "@/timer/sprints.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 // The ring's centre in the face's view. Each appearance sets the ring's
@@ -166,7 +165,7 @@ function SprintList({
 
 interface SprintScope {
   readonly account: UserId;
-  readonly following: string;
+  readonly history: readonly FollowedTimer[];
   readonly questId?: QuestId | undefined;
 }
 
@@ -188,11 +187,13 @@ function TimerDisplay({
   // The current time in milliseconds since the epoch.
   readonly clock?: () => number;
 }): JSX.Element {
-  const now = useTimerNow(schedule, clock);
-  useTimerSounds(schedule, now);
+  const timer = useTimerNow(schedule, clock);
+  const now = timer?.now;
+  const phase = timer?.phase;
+  useTimerSounds(schedule, now, phase);
   const words = useSprintWords(
     sprintScope?.account,
-    sprintScope?.following ?? "",
+    sprintScope?.history,
     sprintScope?.questId,
   );
   const { workMinutes, breakMinutes } = schedule;
@@ -201,10 +202,6 @@ function TimerDisplay({
     rememberDurations({ workMinutes, breakMinutes });
   }, [workMinutes, breakMinutes]);
 
-  let phase: TimerPhase | undefined;
-  if (now !== undefined) {
-    phase = timerPhaseAt(schedule, now);
-  }
   if (phase?.kind === "not-started") {
     return <InvalidTimer />;
   }

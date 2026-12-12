@@ -1,12 +1,13 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { questOpenTo } from "@/accounts/owner-scope.ts";
+import { and, asc, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { listItemOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
 import type { Transaction } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
-import type { listItems } from "@/db/tables/lists.ts";
+import { listItems } from "@/db/tables/lists.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
 import { users } from "@/db/tables/users.ts";
 import type { QuestId, UserId } from "@/ids.ts";
+import { LIST_ITEM_ID, type ListItemId } from "./list-item.ts";
 
 type QuestRow = Pick<typeof quests.$inferSelect, "id" | "status">;
 
@@ -44,6 +45,82 @@ async function lockListQuests(
     );
   const allowed = new Set(open.map(({ id }) => id));
   return locked.filter(({ id }) => allowed.has(id));
+}
+
+type SplitPart = Omit<typeof listItems.$inferInsert, "position">;
+type Row = typeof listItems.$inferSelect;
+type ListPosition = Pick<Row, "listId" | "position">;
+
+function listScope(user: UserId, listId: string): ReturnType<typeof and> {
+  return and(eq(listItems.listId, listId), listItemOpenTo(user));
+}
+
+async function nextItem(
+  tx: Transaction,
+  user: UserId,
+  { listId, position }: ListPosition,
+): Promise<ListItemId | undefined> {
+  const [next] = await tx
+    .select({ id: listItems.id })
+    .from(listItems)
+    .where(and(listScope(user, listId), gt(listItems.position, position)))
+    .orderBy(asc(listItems.position), asc(listItems.id))
+    .limit(1);
+  return LIST_ITEM_ID.safeParse(next?.id).data;
+}
+
+// Inserts before the saved neighbour if it is still in the list, or at
+// the end. Callers hold the quest lock while they make room and write.
+async function insertionPosition(
+  tx: Transaction,
+  user: UserId,
+  listId: string,
+  neighbour?: ListItemId,
+): Promise<number> {
+  const scope = listScope(user, listId);
+  if (neighbour !== undefined) {
+    const [anchor] = await tx
+      .select({ position: listItems.position })
+      .from(listItems)
+      .where(and(scope, eq(listItems.id, neighbour)));
+    if (anchor !== undefined) {
+      await tx
+        .update(listItems)
+        .set({ position: sql`${listItems.position} + 1` })
+        .where(and(scope, gte(listItems.position, anchor.position)));
+      return anchor.position;
+    }
+  }
+  const [last] = await tx
+    .select({ position: listItems.position })
+    .from(listItems)
+    .where(scope)
+    .orderBy(desc(listItems.position))
+    .limit(1);
+  return (last?.position ?? -1) + 1;
+}
+
+// Both a new split and Redo insert consecutive parts after the first one.
+async function insertSplitParts(
+  tx: Transaction,
+  user: UserId,
+  { listId, position }: ListPosition,
+  parts: readonly SplitPart[],
+): Promise<Row[]> {
+  await tx
+    .update(listItems)
+    .set({ position: sql`${listItems.position} + ${parts.length}::integer` })
+    .where(and(listScope(user, listId), gt(listItems.position, position)));
+  const added = await tx
+    .insert(listItems)
+    .values(
+      parts.map((part, offset) => ({
+        ...part,
+        position: position + 1 + offset,
+      })),
+    )
+    .returning();
+  return added.sort((a, b) => a.position - b.position);
 }
 
 async function reserveTaskNumbers(
@@ -107,4 +184,11 @@ async function moveItemHistory(
     );
 }
 
-export { lockListQuests, moveItemHistory, reserveTaskNumbers };
+export {
+  insertionPosition,
+  insertSplitParts,
+  lockListQuests,
+  moveItemHistory,
+  nextItem,
+  reserveTaskNumbers,
+};

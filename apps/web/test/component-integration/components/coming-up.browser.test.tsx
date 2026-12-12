@@ -9,7 +9,7 @@
 // acceptance tests'.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ComingUp } from "@/components/coming-up.tsx";
 import { dayWords } from "@/components/date-words.ts";
@@ -258,6 +258,19 @@ describe("Coming up", () => {
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(field).toHaveValue("Defence rehearsal");
       await expect.element(field).toHaveFocus();
+
+      await userEvent.keyboard("{Enter}");
+
+      await expect.element(dialog).toBeVisible();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(field).toHaveValue("Defence rehearsal");
+      await expect.element(field).toHaveFocus();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(addDate).toHaveFocus();
       expect(changeListItemAction).not.toHaveBeenCalled();
     });
 

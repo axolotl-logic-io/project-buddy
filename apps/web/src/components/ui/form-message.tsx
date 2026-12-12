@@ -5,7 +5,7 @@ const NOTICE_SURFACE =
   "notice min-w-0 wrap-anywhere rounded-box px-4 text-sm empty:absolute empty:border-0 empty:p-0 [&_a]:inline-flex [&_a]:min-h-(--target-size) [&_a]:max-w-full [&_a]:items-center [&_a]:underline [&_a]:underline-offset-4";
 const ALERT_TEXT = "error-text font-medium text-danger text-sm";
 
-// What went wrong, such as with a form, one of its fields or a rite's reply.
+// What went wrong, such as with a form or one of its fields.
 // It is an alert, so a screen reader reads it as soon as it appears. A field
 // names it by id in aria-describedby (see field.tsx) and keeps it inline.
 // Page errors use the shared notice box, with an icon as well as error text.

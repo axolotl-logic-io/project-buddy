@@ -28,7 +28,6 @@ import {
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 
-import { loadCodeHighlighting } from "../components/code-highlighting-test-kit.ts";
 import {
   installThemeFonts,
   loadFonts,
@@ -244,10 +243,7 @@ async function measureOnPhone(
 }
 
 describe("phone pages", () => {
-  beforeAll(async () => {
-    installThemeFonts();
-    await loadCodeHighlighting("python");
-  });
+  beforeAll(installThemeFonts);
 
   beforeEach(() => {
     document.documentElement.classList.add("h-full");

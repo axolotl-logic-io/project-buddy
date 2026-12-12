@@ -4,10 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { JSX } from "react";
 import { systemNowMs } from "@/clock.ts";
-import {
-  parseFollowedTimers,
-  useFollowedTimers,
-} from "@/components/timer/followed-timers.ts";
+import { useFollowedTimers } from "@/components/timer/followed-timers.ts";
 import {
   currentSprintWords,
   useSprintWords,
@@ -18,34 +15,30 @@ import {
   formatRemaining,
   type TimerSchedule,
   timerPath,
-  timerPhaseAt,
 } from "@/timer/schedule.ts";
-import { activeTimer } from "@/timer/sprints.ts";
+import type { FollowedTimer } from "@/timer/sprints.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 function RunningHeaderTimer({
   account,
-  following,
+  history,
   schedule,
   clock,
 }: {
   readonly account: UserId;
-  readonly following: string;
+  readonly history: readonly FollowedTimer[];
   readonly schedule: TimerSchedule;
   readonly clock: () => number;
 }): JSX.Element | null {
   const path = usePathname();
-  const now = useTimerNow(schedule, clock);
-  const words = useSprintWords(account, following);
+  const timer = useTimerNow(schedule, clock);
+  const phase = timer?.phase;
+  const words = useSprintWords(account, history);
   const href = timerPath(schedule);
-  if (now === undefined) {
+  if (phase === undefined || phase.kind === "not-started") {
     return null;
   }
-  const phase = timerPhaseAt(schedule, now);
-  if (phase.kind === "not-started") {
-    return null;
-  }
-  const total = currentSprintWords(words, schedule, now);
+  const total = currentSprintWords(words, schedule, timer?.now);
   return (
     <div
       data-header-timer=""
@@ -86,15 +79,14 @@ function HeaderTimer({
   readonly account: UserId;
   readonly clock?: () => number;
 }): JSX.Element | null {
-  const following = useFollowedTimers(account);
-  const schedule = activeTimer(parseFollowedTimers(following));
+  const { schedule, history } = useFollowedTimers(account);
   if (schedule === undefined) {
     return null;
   }
   return (
     <RunningHeaderTimer
       account={account}
-      following={following}
+      history={history}
       schedule={schedule}
       clock={clock}
     />

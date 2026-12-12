@@ -9,12 +9,10 @@ import { citationMarker } from "@/essays/citation.ts";
 import { readParagraphEditor, saveParagraph } from "@/essays/essay-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { HTTP_STATUS } from "@/http-status.ts";
-import { newPerformanceId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
 import { listQuickAddQuests } from "@/lists/quick-add-actions.ts";
-import { startPerformance } from "@/performances/performance-store.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
 import {
@@ -42,11 +40,7 @@ import {
   importZoteroCollection,
   syncZoteroList,
 } from "@/zotero/zotero-sync.ts";
-import {
-  addInvitee,
-  addMember,
-  addRemovedMember,
-} from "../../support/quests/quest-members-test-kit.ts";
+import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
@@ -81,6 +75,7 @@ import {
   requestWithSession,
   signIn,
 } from "../test-database/session-test-kit.ts";
+import { sharedZoteroQuest } from "./zotero-access-test-kit.ts";
 
 const SITE = "http://localhost:3494";
 const READ = "read";
@@ -177,17 +172,11 @@ describe("Zotero Collection list access", () => {
   test("the quest's members share marks; only the owner configures and syncs", async () => {
     expect.hasAssertions();
 
-    const [owner, member, invitee, removed, stranger] = await Promise.all([
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-    ]);
-    const quest = await zoteroQuest(owner, { items: THREE_BOOKS, tag: READ });
-    await addMember(owner, quest.questId, member);
-    await addInvitee(owner, quest.questId, invitee);
-    await addRemovedMember(owner, quest.questId, removed);
+    const { quest, member, outsiders } = await sharedZoteroQuest({
+      items: THREE_BOOKS,
+      tag: READ,
+    });
+    const { owner } = quest;
     const where = { questId: quest.questId, listId: quest.listId };
     const emma = referenceBy(await zoteroListOf(owner, quest), "Austen");
 
@@ -208,8 +197,6 @@ describe("Zotero Collection list access", () => {
     expect(
       referenceBy(await zoteroListOf(member, quest), "Austen").pending,
     ).toBe(true);
-
-    const outsiders = [invitee, removed, stranger];
 
     await expect(
       Promise.all(
@@ -311,7 +298,7 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     const origin = fakeZoteroOrigin();
     const { zoteroUserId } = quest.account;
-    const [zola, austen, morrison] = quest.itemKeys;
+    const [, austen, morrison] = quest.itemKeys;
     const before = await zoteroListOf(owner, quest);
 
     expect(before.syncedAt).toStrictEqual(importedAt);
@@ -413,7 +400,6 @@ describe("use_case_sync_zotero_collection_list", () => {
       waiting: 0,
     });
     expect(after.syncedAt).toStrictEqual(syncedAt);
-    expect(zola).toBeDefined();
 
     // A custom name stays through later renames.
     await expect(
@@ -453,6 +439,16 @@ describe("use_case_sync_zotero_collection_list", () => {
     });
     const [austen, zola] = quest.itemKeys;
     const zotero = await zoteroListOf(owner, quest);
+
+    expect(zotero).toMatchObject({
+      checkmarkTag: READ,
+      checkmarksShown: true,
+      markable: true,
+    });
+    expect(zotero.references.map(({ checked }) => checked)).toStrictEqual([
+      false,
+      true,
+    ]);
 
     await expect(
       mark(owner, quest, referenceBy(zotero, "Austen").id, true),
@@ -1180,7 +1176,7 @@ describe("Zotero Collection lists", () => {
 
     expect(lists.at(-1)?.id).toBe(quest.listId);
 
-    // The list takes no list items, Quick Add or performances.
+    // The list takes no new Imprints and stays out of Quick Add.
     expect(
       (
         await writeListContents(owner.id, quest.questId, quest.listId, {
@@ -1195,14 +1191,11 @@ describe("Zotero Collection lists", () => {
       ({ id }) => id === quest.questId,
     );
 
-    expect(target?.lists.map(({ id }) => id)).not.toContain(quest.listId);
-    await expect(
-      startPerformance(owner.id, quest.questId, {
-        id: newPerformanceId(),
-        listId: quest.listId,
-        riteId: "capture",
-      }),
-    ).resolves.toBeUndefined();
+    requireTestCondition(
+      target !== undefined,
+      "Quest is missing from Quick Add",
+    );
+    expect(target.lists.map(({ id }) => id)).not.toContain(quest.listId);
 
     // An empty collection makes an empty list; a subcollection its own list.
     const origin = fakeZoteroOrigin();
@@ -1268,27 +1261,5 @@ describe("Zotero Collection lists", () => {
     await expect(readLists(owner.id, quest.questId)).resolves.toHaveLength(
       lists.length + 2,
     );
-  });
-
-  test("a checkable list reads Zotero's checkmarks when imported", async () => {
-    const owner = await testUser();
-    const quest = await zoteroQuest(owner, {
-      items: [
-        { bib: bookBib("Austen, Jane", "Emma"), tags: [{ tag: READ }] },
-        { bib: bookBib("Zola, Émile", "Germinal"), tags: [{ tag: "novel" }] },
-      ],
-      tag: READ,
-    });
-    const zotero = await zoteroListOf(owner, quest);
-
-    expect(zotero).toMatchObject({
-      checkmarkTag: READ,
-      checkmarksShown: true,
-      markable: true,
-    });
-    expect(zotero.references.map(({ checked }) => checked)).toStrictEqual([
-      true,
-      false,
-    ]);
   });
 });

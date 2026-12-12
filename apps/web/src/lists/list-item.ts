@@ -28,7 +28,13 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
     id: LIST_ITEM_ID,
     cadence: z.enum(CADENCES).nullable(),
   }),
-  z.object({ kind: z.literal("edit"), id: LIST_ITEM_ID, text: z.string() }),
+  // A text edit can also set a task's cadence. Omit it to keep the cadence.
+  z.object({
+    kind: z.literal("edit"),
+    id: LIST_ITEM_ID,
+    text: z.string(),
+    cadence: z.enum(CADENCES).nullable().optional(),
+  }),
   // A date's text and day changed together, as Change date saves them.
   z.object({
     kind: z.literal("date"),

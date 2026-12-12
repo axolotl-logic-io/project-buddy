@@ -16,7 +16,6 @@ import {
   SNOOZE_IMP,
 } from "../support/fights-test-kit.ts";
 import { fightPortrait } from "../support/parts/fight-card/playwright.ts";
-import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -33,7 +32,6 @@ import {
   life,
   seedWounds,
 } from "./badlands-fight-test-kit.ts";
-import { QUEST, thesis } from "./quest-fight-test-kit.ts";
 
 const EXTRA_ADDITIONS = 44;
 const ADDITIONS_WHEN_DEFEATED = 48;
@@ -410,39 +408,3 @@ test.describe("use_case_flee", () => {
   });
 });
 
-test.describe("use_case_quest_fight", () => {
-  test.use({ viewport: PHONE });
-
-  test("starting a quest fight from the quest panel", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, otherAccount, page, testData }) => {
-    await prepare(account, testData);
-    const { quest } = await thesis(account, otherAccount, testData);
-    const questHref = `/quests/${quest.id}`;
-    await logIn(page, account, questHref);
-    await questPanel.open(page);
-    await questPanel.show(page, "fight");
-    await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
-    await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
-    await expect(
-      page
-        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
-        .getByRole(...named("link", QUEST)),
-    ).toHaveAttribute("href", questHref);
-    await click(choose(page, SKELETON.name));
-    await expect(page).toHaveURL(`${questHref}?panel=fight`);
-    await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
-    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
-    await questPanel.close(page);
-    await open(page, badlandsHref(quest.id));
-    await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
-    await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(SKELETON))),
-    ).toHaveCount(0);
-    await click(
-      page.getByRole(...named("link", FIGHTS_COPY.fightInQuest(QUEST))),
-    );
-    await expect(page).toHaveURL(`${questHref}?panel=fight`);
-    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
-  });
-});

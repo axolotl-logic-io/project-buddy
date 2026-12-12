@@ -15,7 +15,7 @@ export const QUESTS_COPY = {
 } as const;
 
 export const QUEST_COPY = {
-  rename: "Rename",
+  settings: "Quest settings",
   titleLabel: "Quest title",
   saveTitle: "Save title",
   cancelTitle: "Cancel title edit",
@@ -65,7 +65,6 @@ export const QUEST_FINDER_COPY = {
   openTasksHeading: "Open tasks",
   noOpenQuests: "No Active quests have open tasks.",
   noOpenTasks: "No open tasks.",
-  running: (rite: string): string => `${rite} running`,
   justNow: "just now",
   resting: "Resting",
   // The mark on the user's own Life, which comes first whatever the sort.

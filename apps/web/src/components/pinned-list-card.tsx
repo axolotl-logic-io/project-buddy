@@ -7,7 +7,7 @@ import type { PinChanger } from "@/components/folio-list.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { ReorderHandle } from "@/components/ui/reorderable-list.tsx";
+import { ReorderHandle } from "@/components/ui/placement.tsx";
 import type { List } from "@/lists/list-store.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 

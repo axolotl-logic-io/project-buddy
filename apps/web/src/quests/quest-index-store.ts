@@ -1,14 +1,12 @@
 // What Quests shows of each quest open to the user: the quest, when
 // something last happened in it, how many tasks it has open, how many were
-// checked off this week and the rite running in it, if any.
-import { and, desc, eq, isNull, not, sql } from "drizzle-orm";
+// checked off this week.
+import { and, desc, eq, not, sql } from "drizzle-orm";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
   listItemOpenTo,
   listOpenTo,
-  performanceMessageOpenTo,
-  performanceOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { getDb } from "@/db/client.ts";
@@ -16,7 +14,6 @@ import { databaseInstant, databaseNow } from "@/db/database-clock.ts";
 import { keepRead } from "@/db/read-cache.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import { performanceMessages, performances } from "@/db/tables/performances.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { UserId } from "@/ids.ts";
@@ -28,8 +25,8 @@ import { QUEST_COLUMNS, type Quest, toQuests } from "@/quests/store.ts";
 // One quest as Quests lists it.
 interface QuestEntry {
   readonly quest: Quest;
-  // The newest of: the quest's start, a task added, a message in one of
-  // its rites, and the user's own check-off or completion in it.
+  // The newest of the quest's start, an imprint added, or the user's own
+  // activity in the quest.
   readonly lastActive: Date;
   // Its tasks not checked off now, in its task lists.
   readonly openTasks: number;
@@ -37,8 +34,6 @@ interface QuestEntry {
   // task once a day, so a daily task counts each day it was done. A
   // check-off taken back is not counted.
   readonly doneThisWeek: number;
-  // The name of the rite running in it, if one is.
-  readonly runningRite: string | undefined;
 }
 
 // The outer quest of a correlated subquery, written in full so the
@@ -64,25 +59,11 @@ async function readQuestEntries(
   await keepQuestsReadToday(user);
   return await withAppErrors("readQuestEntries", async () => {
     const db = getDb();
-    const taskAdded = db
+    const imprintAdded = db
       .select({ time: sql`max(${listItems.createdAt})` })
       .from(listItems)
       .where(
         and(sql`${listItems.questId} = ${OUTER_QUEST}`, listItemOpenTo(user)),
-      );
-    const message = db
-      .select({ time: sql`max(${performanceMessages.createdAt})` })
-      .from(performanceMessages)
-      .innerJoin(
-        performances,
-        eq(performances.id, performanceMessages.performanceId),
-      )
-      .where(
-        and(
-          sql`${performances.questId} = ${OUTER_QUEST}`,
-          performanceOpenTo(user),
-          performanceMessageOpenTo(user),
-        ),
       );
     const event = db
       .select({ time: sql`max(${events.gainedAt})` })
@@ -114,18 +95,7 @@ async function readQuestEntries(
           sql`date_trunc('week', ${checkedOffOn}) = date_trunc('week', ${databaseInstant(now)} at time zone ${OUTER_QUEST_ZONE})`,
         ),
       );
-    const running = db
-      .select({ name: sql`${performances.riteSnapshot} ->> 'name'` })
-      .from(performances)
-      .where(
-        and(
-          sql`${performances.questId} = ${OUTER_QUEST}`,
-          performanceOpenTo(user),
-          isNull(performances.endedAt),
-        ),
-      )
-      .limit(1);
-    const lastActive = sql`greatest(${quests.createdAt}, (${taskAdded}), (${message}), (${event}))`;
+    const lastActive = sql`greatest(${quests.createdAt}, (${imprintAdded}), (${event}))`;
     const rows = await db
       .select({
         ...QUEST_COLUMNS,
@@ -133,7 +103,6 @@ async function readQuestEntries(
         lastActive: lastActive.mapWith(quests.createdAt),
         openTasks: sql`(${open})`.mapWith(Number),
         doneThisWeek: sql`(${doneThisWeek})`.mapWith(Number),
-        runningRite: sql<string | null>`(${running})`,
       })
       .from(quests)
       .where(questOpenTo(user))
@@ -150,7 +119,6 @@ async function readQuestEntries(
           lastActive: row.lastActive,
           openTasks: row.openTasks,
           doneThisWeek: row.doneThisWeek,
-          runningRite: row.runningRite ?? undefined,
         },
       ];
     });

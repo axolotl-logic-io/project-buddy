@@ -5,7 +5,6 @@ import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
 import { readLists } from "@/lists/list-store.ts";
-import { listPerformances } from "@/performances/performance-store.ts";
 import { QUEST_NAME_MAX_LENGTH } from "@/quests/quest-name.ts";
 import { listQuests, type Quest } from "@/quests/store.ts";
 import { NEW_QUEST_COPY, QUESTS_COPY } from "@/ui/copy/quests.ts";
@@ -60,7 +59,7 @@ describe("use_case_view_quests", () => {
 });
 
 describe("use_case_new_quest", () => {
-  test("opens its quest without an active performance", async () => {
+  test("opens its quest with the starting scrolls", async () => {
     const user = await testUser();
     await signIn(user);
 
@@ -71,9 +70,6 @@ describe("use_case_new_quest", () => {
       status: "active",
       life: false,
     });
-    await expect(listPerformances(user.id, started.id)).resolves.toStrictEqual(
-      [],
-    );
     expect(
       (await readLists(user.id, started.id)).map(({ name, type }) => ({
         name,

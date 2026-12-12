@@ -40,7 +40,6 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   onConfirm,
-  confirmFocusId,
   focusHandledOnConfirm,
   variant = "primary",
 }: {
@@ -50,7 +49,6 @@ export function ConfirmDialog({
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly onConfirm: () => void;
-  readonly confirmFocusId?: string;
   readonly focusHandledOnConfirm?: boolean;
   readonly variant?: "primary" | "danger";
 }): JSX.Element {
@@ -70,20 +68,12 @@ export function ConfirmDialog({
   }, [onConfirm]);
   const restoreFocus = useCallback(
     (event: Event): void => {
-      if (
-        confirmedRef.current &&
-        (confirmFocusId !== undefined || focusHandledOnConfirm === true)
-      ) {
+      if (confirmedRef.current && focusHandledOnConfirm === true) {
         event.preventDefault();
-        if (confirmFocusId !== undefined) {
-          document
-            .querySelector<HTMLElement>(`#${CSS.escape(confirmFocusId)}`)
-            ?.focus();
-        }
       }
       confirmedRef.current = false;
     },
-    [confirmFocusId, focusHandledOnConfirm],
+    [focusHandledOnConfirm],
   );
   return (
     <AlertDialog.Root open={open} onOpenChange={changeOpen}>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   listChangeOpenTo,
@@ -16,10 +16,13 @@ import { QUEST_ID, type QuestId, USER_ID, type UserId } from "@/ids.ts";
 import { CADENCES } from "@/streaks/streaks.ts";
 import type { ListId } from "./list.ts";
 import { LIST_ITEM_ID, type ListItemId } from "./list-item.ts";
-import { LIST_ITEM_NOTE_RECORD } from "./list-item-note.ts";
-import { itemHasNotes, notesForItemUndo } from "./list-item-note-store.ts";
 import { LIST_ITEM_RECORD, SAVED_INSTANT } from "./list-item-record.ts";
-import { moveItemHistory } from "./list-moves.ts";
+import {
+  insertionPosition,
+  insertSplitParts,
+  moveItemHistory,
+  nextItem,
+} from "./list-moves.ts";
 import { LIST_ITEM_COLUMNS } from "./quest-today.ts";
 
 const CHECK_OFF = z.object({
@@ -57,7 +60,21 @@ const LIST_INVERSE = z.object({
   // The list items a split added after the item it split.
   added: z.array(LIST_ITEM_RECORD).optional(),
   neighbour: LIST_ITEM_ID.optional(),
-  notes: z.array(LIST_ITEM_NOTE_RECORD).optional(),
+  // Older saved Undo records carry imprint notes. Keep accepting their shape
+  // so the item's Undo still works after the notes feature is removed.
+  notes: z
+    .array(
+      z.object({
+        id: z.guid().toLowerCase(),
+        revision: z.number().int().nonnegative(),
+        listItemId: LIST_ITEM_ID,
+        authorId: USER_ID.nullable(),
+        text: z.string(),
+        createdAt: SAVED_INSTANT,
+        editedAt: SAVED_INSTANT.nullable(),
+      }),
+    )
+    .optional(),
   checkOff: CHECK_OFF.optional(),
   checkOffAfter: CHECK_OFF.optional(),
 });
@@ -72,25 +89,28 @@ interface ExistingRows {
   readonly after: SavedRow;
 }
 
-// A record's check-off as it was saved, which the effective checkedOff
-// overrides on a recurring task checked off before today.
-function savedCheckOff(
-  row: SavedRow,
-): Pick<Row, "checkedOff" | "checkedOffOn"> {
-  return { checkedOff: row.checkedOff, checkedOffOn: row.checkedOffOn };
-}
 interface Scope {
   readonly tx: Transaction;
   readonly user: UserId;
-  readonly questId: QuestId;
   readonly checkOffAccount: UserId | undefined;
   readonly healingRecipients: readonly UserId[];
 }
 
+function checkOffToRestore(inverse?: Inverse): Inverse["checkOff"] {
+  if (
+    inverse?.after?.checkedOff !== true &&
+    inverse?.checkOff?.id !== inverse?.checkOffAfter?.id
+  ) {
+    return inverse?.checkOff;
+  }
+  return undefined;
+}
+
 async function undoCheckOff(
   { tx, checkOffAccount, healingRecipients }: Scope,
-  { after, checkOff, checkOffAfter }: Inverse,
+  inverse: Inverse,
 ): Promise<void> {
+  const { after, checkOff, checkOffAfter } = inverse;
   if (checkOffAfter?.id === checkOff?.id) {
     return;
   }
@@ -101,12 +121,9 @@ async function undoCheckOff(
         and(eq(events.id, checkOffAfter.id), eq(events.questId, after.questId)),
       );
   }
-  if (
-    after?.checkedOff !== true &&
-    checkOff !== undefined &&
-    checkOff.userId === checkOffAccount
-  ) {
-    const { recipients, ...saved } = checkOff;
+  const restore = checkOffToRestore(inverse);
+  if (restore !== undefined && restore.userId === checkOffAccount) {
+    const { recipients, ...saved } = restore;
     const [restored] = await tx
       .insert(events)
       .values({
@@ -125,38 +142,6 @@ async function undoCheckOff(
   }
 }
 
-async function restoredPosition(
-  { tx, user, questId }: Scope,
-  listId: ListId,
-  neighbour?: SavedRow["id"],
-): Promise<number> {
-  const scope = and(
-    eq(listItems.questId, questId),
-    eq(listItems.listId, listId),
-    listItemOpenTo(user),
-  );
-  if (neighbour !== undefined) {
-    const [anchor] = await tx
-      .select({ position: listItems.position })
-      .from(listItems)
-      .where(and(scope, eq(listItems.id, neighbour)));
-    if (anchor !== undefined) {
-      await tx
-        .update(listItems)
-        .set({ position: sql`${listItems.position} + 1` })
-        .where(and(scope, sql`${listItems.position} >= ${anchor.position}`));
-      return anchor.position;
-    }
-  }
-  const [last] = await tx
-    .select({ position: listItems.position })
-    .from(listItems)
-    .where(scope)
-    .orderBy(desc(listItems.position))
-    .limit(1);
-  return (last?.position ?? -1) + 1;
-}
-
 // Whether a row's task and date are as a record saved them.
 function sameTask(a: Row, b: SavedRow): boolean {
   return (
@@ -166,6 +151,41 @@ function sameTask(a: Row, b: SavedRow): boolean {
     a.cadence === b.cadence &&
     a.day === b.day
   );
+}
+
+// Whether an imprint still has the content and task state saved for reversal.
+function sameImprint(current: Row, saved: SavedRow): boolean {
+  return (
+    current.text === saved.text &&
+    current.listId === saved.listId &&
+    sameTask(current, saved)
+  );
+}
+
+function sameCadence(
+  a: Pick<SavedRow, "recurring" | "cadence" | "recurringSince">,
+  b: Pick<SavedRow, "recurring" | "cadence" | "recurringSince">,
+): boolean {
+  return (
+    a.recurring === b.recurring &&
+    a.cadence === b.cadence &&
+    a.recurringSince?.getTime() === b.recurringSince?.getTime()
+  );
+}
+
+// Only reverse edit fields that still have the values the edit saved.
+// The resulting snapshots also limit Redo to the fields Undo restored.
+function editBefore({ current, before, after }: ExistingRows): SavedRow {
+  const saved = { ...before };
+  if (current.text !== after.text) {
+    saved.text = after.text;
+  }
+  if (current.taskNumber !== after.taskNumber || !sameCadence(current, after)) {
+    saved.recurring = after.recurring;
+    saved.cadence = after.cadence;
+    saved.recurringSince = after.recurringSince;
+  }
+  return saved;
 }
 
 // Gives a split list item its text back and removes the parts the split
@@ -181,45 +201,12 @@ async function unsplit(
     .from(listItems)
     .where(parts);
   const unchanged = added.every((part) =>
-    present.some(
-      (row) =>
-        row.id === part.id &&
-        row.text === part.text &&
-        row.listId === part.listId &&
-        sameTask(row, part),
-    ),
+    present.some((row) => row.id === part.id && sameImprint(row, part)),
   );
-  if (!unchanged || (await itemHasNotes(tx, ids))) {
+  if (!unchanged) {
     return false;
   }
   await tx.delete(listItems).where(parts);
-  return true;
-}
-
-async function restoreSplit(
-  { tx, user }: Scope,
-  added: readonly SavedRow[],
-  { listId, position }: Row,
-): Promise<boolean> {
-  if (added.length === 0) {
-    return false;
-  }
-  await tx
-    .update(listItems)
-    .set({ position: sql`${listItems.position} + ${added.length}` })
-    .where(
-      and(
-        eq(listItems.listId, listId),
-        gt(listItems.position, position),
-        listItemOpenTo(user),
-      ),
-    );
-  await tx.insert(listItems).values(
-    added.map((part, offset) => ({
-      ...part,
-      position: position + 1 + offset,
-    })),
-  );
   return true;
 }
 
@@ -231,8 +218,25 @@ async function reverseExisting(
   const { tx, user } = scope;
   const { current, before, after } = rows;
   const target = and(eq(listItems.id, current.id), listItemOpenTo(user));
+  let update: Partial<typeof listItems.$inferInsert>;
   switch (inverse.kind) {
-    case "edit":
+    case "edit": {
+      const changesText = before.text !== after.text;
+      const changesCadence = !sameCadence(before, after);
+      update = {};
+      if (changesText) {
+        update.text = before.text;
+      }
+      if (changesCadence) {
+        update.recurring = before.recurring;
+        update.cadence = before.cadence;
+        update.recurringSince = before.recurringSince ?? null;
+      }
+      if (!(changesText || changesCadence)) {
+        return;
+      }
+      break;
+    }
     case "date":
     case "split": {
       if (
@@ -244,24 +248,20 @@ async function reverseExisting(
       }
       if (inverse.kind === "split") {
         const added = inverse.added ?? [];
-        let restored: boolean;
         if (inverse.redo === true) {
-          restored = await restoreSplit(scope, added, current);
-        } else {
-          restored = await unsplit(scope, added);
-        }
-        if (!restored) {
+          if (added.length === 0) {
+            return;
+          }
+          await insertSplitParts(tx, user, current, added);
+        } else if (!(await unsplit(scope, added))) {
           return;
         }
       }
-      const update: { text: string; day?: string | null } = {
-        text: before.text,
-      };
+      update = { text: before.text };
       if (inverse.kind === "date") {
         update.day = before.day;
       }
-      await tx.update(listItems).set(update).where(target);
-      return current.position;
+      break;
     }
     case "check":
       if (
@@ -271,9 +271,11 @@ async function reverseExisting(
       ) {
         return;
       }
-      await tx.update(listItems).set(savedCheckOff(before)).where(target);
-      await undoCheckOff(scope, inverse);
-      return current.position;
+      update = {
+        checkedOff: before.checkedOff,
+        checkedOffOn: before.checkedOffOn,
+      };
+      break;
     case "recurring":
       if (
         current.taskNumber !== after.taskNumber ||
@@ -282,15 +284,12 @@ async function reverseExisting(
       ) {
         return;
       }
-      await tx
-        .update(listItems)
-        .set({
-          recurring: before.recurring,
-          cadence: before.cadence,
-          recurringSince: before.recurringSince ?? null,
-        })
-        .where(target);
-      return current.position;
+      update = {
+        recurring: before.recurring,
+        cadence: before.cadence,
+        recurringSince: before.recurringSince ?? null,
+      };
+      break;
     case "move":
     case "place": {
       if (
@@ -301,8 +300,9 @@ async function reverseExisting(
       ) {
         return;
       }
-      const position = await restoredPosition(
-        { ...scope, questId: before.questId },
+      const position = await insertionPosition(
+        tx,
+        user,
         before.listId,
         inverse.neighbour,
       );
@@ -314,47 +314,33 @@ async function reverseExisting(
           before.taskNumber,
         );
       }
-      await tx
-        .update(listItems)
-        .set({
-          questId: before.questId,
-          listId: before.listId,
-          movedAt: before.movedAt ?? null,
-          position,
-          taskNumber: before.taskNumber,
-          ...savedCheckOff(before),
-          recurring: before.recurring,
-          recurringSince: before.recurringSince ?? null,
-          cadence: before.cadence,
-          day: before.day,
-        })
-        .where(target);
-      // A move to a list of another type changed the item's type.
-      await undoCheckOff(scope, inverse);
-      return position;
+      update = {
+        questId: before.questId,
+        listId: before.listId,
+        movedAt: before.movedAt ?? null,
+        position,
+        taskNumber: before.taskNumber,
+        checkedOff: before.checkedOff,
+        checkedOffOn: before.checkedOffOn,
+        recurring: before.recurring,
+        recurringSince: before.recurringSince ?? null,
+        cadence: before.cadence,
+        day: before.day,
+      };
+      break;
     }
     default:
       return;
   }
-}
-
-async function nextItem(
-  { tx, user }: Scope,
-  { listId, position }: Row,
-): Promise<ListItemId | undefined> {
-  const [next] = await tx
-    .select({ id: listItems.id })
-    .from(listItems)
-    .where(
-      and(
-        eq(listItems.listId, listId),
-        gt(listItems.position, position),
-        listItemOpenTo(user),
-      ),
-    )
-    .orderBy(asc(listItems.position), asc(listItems.id))
-    .limit(1);
-  return LIST_ITEM_ID.safeParse(next?.id).data;
+  await tx.update(listItems).set(update).where(target);
+  if (
+    inverse.kind === "check" ||
+    inverse.kind === "move" ||
+    inverse.kind === "place"
+  ) {
+    await undoCheckOff(scope, inverse);
+  }
+  return update.position ?? current.position;
 }
 
 function flipped(inverse: Inverse): Inverse {
@@ -378,26 +364,25 @@ async function reverse(
   inverse: Inverse,
   noteAuthors: ReadonlySet<UserId>,
 ): Promise<Inverse | undefined> {
-  const { tx, user, questId } = scope;
+  const { tx, user } = scope;
   const { before, after, notes = [] } = inverse;
-  const id = after?.id ?? before?.id;
-  if (id === undefined) {
+  const recorded = after ?? before;
+  if (recorded === undefined) {
     return;
   }
   const target = and(
-    eq(listItems.id, id),
-    eq(listItems.questId, after?.questId ?? before?.questId ?? questId),
+    eq(listItems.id, recorded.id),
+    eq(listItems.questId, recorded.questId),
     listItemOpenTo(user),
   );
-  let columns = { ...LIST_ITEM_COLUMNS };
+  let columns:
+    | typeof LIST_ITEM_COLUMNS
+    | ReturnType<typeof getTableColumns<typeof listItems>> = LIST_ITEM_COLUMNS;
   if (
     inverse.kind === "move" ||
     (inverse.redo === true && inverse.kind === "check")
   ) {
-    columns = {
-      ...columns,
-      checkedOff: sql<boolean>`${listItems.checkedOff}`.mapWith(Boolean),
-    };
+    columns = getTableColumns(listItems);
   }
   const [current] = await tx
     .select(columns)
@@ -405,8 +390,9 @@ async function reverse(
     .where(target)
     .for("update");
   if (after === undefined && before !== undefined && current === undefined) {
-    const position = await restoredPosition(
-      { ...scope, questId: before.questId },
+    const position = await insertionPosition(
+      tx,
+      user,
       before.listId,
       inverse.neighbour,
     );
@@ -446,43 +432,29 @@ async function reverse(
     const changesPosition = inverse.kind === "place" || inverse.kind === "move";
     let neighbour: ListItemId | undefined;
     if (changesPosition) {
-      neighbour = await nextItem(scope, current);
+      neighbour = await nextItem(tx, user, current);
+    }
+    let saved = before;
+    if (inverse.kind === "edit") {
+      saved = editBefore({ before, after, current });
     }
     const position = await reverseExisting(scope, inverse, {
-      before,
+      before: saved,
       after,
       current,
     });
     if (position === undefined) {
       return;
     }
-    let saved = before;
     if (changesPosition) {
       saved = { ...before, position };
     }
     return { ...flipped(inverse), after: saved, neighbour };
   }
-  if (
-    current.text !== after.text ||
-    !sameTask(current, after) ||
-    current.listId !== after.listId
-  ) {
+  if (!sameImprint(current, after)) {
     return;
   }
-  const currentNotes = await notesForItemUndo(tx, id);
-  if (
-    currentNotes.length !== notes.length ||
-    currentNotes.some(
-      (note) =>
-        !notes.some(
-          ({ id: noteId, revision }) =>
-            noteId === note.id && revision === note.revision,
-        ),
-    )
-  ) {
-    return;
-  }
-  const neighbour = await nextItem(scope, current);
+  const neighbour = await nextItem(tx, user, current);
   await tx.delete(listItems).where(target);
   return { ...flipped(inverse), neighbour };
 }
@@ -496,6 +468,7 @@ interface PreparedReversal {
   readonly id: string;
   readonly version: number;
   readonly kind: "undo" | "redo";
+  readonly inverse: Inverse | undefined;
   readonly quests: readonly QuestId[];
   readonly activeQuest: QuestId | undefined;
   readonly checkOffAccount: UserId | undefined;
@@ -541,16 +514,13 @@ async function prepareListReversal(
   const inverse = LIST_INVERSE.safeParse(row.inverse).data;
   let checkOffAccount: UserId | undefined;
   let recipients: readonly UserId[] = [];
+  const restore = checkOffToRestore(inverse);
   if (
-    inverse?.checkOff !== undefined &&
-    inverse.after?.checkedOff !== true &&
-    inverse.checkOff.id !== inverse.checkOffAfter?.id
+    restore !== undefined &&
+    (restore.userId === user || (await lockAccountForWrite(tx, restore.userId)))
   ) {
-    const actor = inverse.checkOff.userId;
-    if (actor === user || (await lockAccountForWrite(tx, actor))) {
-      checkOffAccount = actor;
-      recipients = inverse.checkOff.recipients ?? [];
-    }
+    checkOffAccount = restore.userId;
+    recipients = restore.recipients ?? [];
   }
   const authors =
     inverse?.notes?.flatMap(({ authorId }) => authorId ?? []) ?? [];
@@ -572,7 +542,11 @@ async function prepareListReversal(
   if (
     kind === "redo" &&
     (inverse?.kind === "move" ||
-      (inverse?.kind === "add" && inverse.before?.recurring === true))
+      (inverse?.kind === "add" && inverse.before?.recurring === true) ||
+      (inverse?.kind === "edit" &&
+        inverse.before !== undefined &&
+        inverse.after !== undefined &&
+        !sameCadence(inverse.before, inverse.after)))
   ) {
     activeQuest = inverse.before?.questId;
   }
@@ -580,16 +554,12 @@ async function prepareListReversal(
     id: row.id,
     version,
     kind,
+    inverse,
     checkOffAccount,
     healingRecipients: recipients.filter((id) => existingAccounts.has(id)),
     noteAuthors: existingAccounts,
     activeQuest,
-    quests: sides.flatMap((side) => {
-      if (side === undefined) {
-        return [];
-      }
-      return [side.questId];
-    }),
+    quests: sides.flatMap((side) => side?.questId ?? []),
   };
 }
 
@@ -608,13 +578,17 @@ async function saveListInverse(
   user: UserId,
   listId: ListId,
   inverse: Inverse,
-): Promise<void> {
+): Promise<number> {
   const ids = affectedLists(listId, inverse);
   const versions = await tx
     .update(lists)
     .set({ version: sql`${lists.version} + 1` })
     .where(and(inArray(lists.id, [...ids]), listOpenTo(user)))
     .returning({ listId: lists.id, version: lists.version });
+  const source = versions.find((row) => row.listId === listId);
+  if (source === undefined) {
+    throw new Error("The changed list has no version");
+  }
   let saved = inverse;
   if (ids.size > 1) {
     saved = { ...inverse, moveId: crypto.randomUUID() };
@@ -622,6 +596,7 @@ async function saveListInverse(
   await tx
     .insert(listChanges)
     .values(versions.map((version) => ({ ...version, inverse: saved })));
+  return source.version;
 }
 
 async function reverseListChange(
@@ -629,11 +604,11 @@ async function reverseListChange(
   user: UserId,
   { questId, listId }: ListTarget,
   prepared: PreparedReversal | undefined,
-): Promise<"saved" | "missing" | "unchanged"> {
+): Promise<number | "missing" | "unchanged"> {
   if (prepared === undefined) {
     return "missing";
   }
-  const { kind } = prepared;
+  const { kind, inverse } = prepared;
   // Another request can consume the inverse while we wait for the quest.
   const row = await readListChange(
     tx,
@@ -644,8 +619,11 @@ async function reverseListChange(
   if (row?.id !== prepared.id) {
     return "missing";
   }
-  const inverse = LIST_INVERSE.safeParse(row.inverse).data;
-  if (inverse === undefined || (inverse.redo === true) !== (kind === "redo")) {
+  if (
+    row.inverse === null ||
+    inverse === undefined ||
+    (inverse.redo === true) !== (kind === "redo")
+  ) {
     return "unchanged";
   }
   const ids = affectedLists(listId, inverse);
@@ -682,7 +660,6 @@ async function reverseListChange(
     {
       tx,
       user,
-      questId,
       checkOffAccount: prepared.checkOffAccount,
       healingRecipients: prepared.healingRecipients,
     },
@@ -694,8 +671,7 @@ async function reverseListChange(
   }
   // A cross-list move leaves the same inverse in both lists.
   await tx.update(listChanges).set({ inverse: null }).where(changeRows);
-  await saveListInverse(tx, user, listId, next);
-  return "saved";
+  return saveListInverse(tx, user, listId, next);
 }
 
 export type { Inverse, PreparedReversal };

@@ -1,5 +1,4 @@
-/* The semantic token contract, site theme and Markdown token adapter. */
+/* The semantic token contract and site theme. */
 @import "./contract.css" layer(contract);
 @import "./parchment.css" layer(themes);
 @import "./ornaments.generated.css" layer(ornaments);
-@import "./streamdown.css" layer(markdown);

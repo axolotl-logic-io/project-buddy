@@ -5,16 +5,14 @@ import { essayCitations } from "@/db/tables/essays.ts";
 import { citationMarker } from "@/essays/citation.ts";
 import { changeOutline, saveParagraph } from "@/essays/essay-store.ts";
 import { readEssayTools } from "@/essays/essay-word-store.ts";
-import type { ParagraphResult, ParagraphView } from "@/essays/paragraph.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { saveList } from "@/lists/list-store.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
-import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { savedParagraph, testEssay } from "./essay-test-kit.ts";
 
 const FIRST_SAVE = 240;
 const AFTER_CUT = 200;
@@ -27,14 +25,6 @@ const TOTAL_EVENTS = 4;
 
 function prose(count: number): string {
   return "river ".repeat(count).trim();
-}
-
-function paragraph(result: ParagraphResult): ParagraphView {
-  requireTestCondition(
-    result.kind === "saved" && result.current !== undefined,
-    `Paragraph save returned ${result.kind}`,
-  );
-  return result.current;
 }
 
 describe("essay words", () => {
@@ -50,15 +40,7 @@ describe("essay words", () => {
     await saveTimeZone(owner.id, zone);
     const quest = await testData(owner).quest("Delta history");
     await addMember(owner, quest.id, member);
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "Rivers Remembered",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
+    const address = await testEssay(owner.id, quest.id, "Rivers Remembered");
     const today = localDate(await testDatabaseTime(), zone);
     const midnight = startOfDate(today, zone);
     const yesterday = new Date(midnight.getTime() - 1);
@@ -69,7 +51,7 @@ describe("essay words", () => {
       { kind: "add", node: { kind: "topic", name: "A hundred words" } },
       yesterday,
     );
-    const first = paragraph(
+    const first = savedParagraph(
       await saveParagraph(
         owner.id,
         address,
@@ -87,7 +69,7 @@ describe("essay words", () => {
         worksCited: [{ text: "Rising Tide", italic: true }],
         defaultText: "Barry",
       });
-    const cut = paragraph(
+    const cut = savedParagraph(
       await saveParagraph(
         owner.id,
         address,
@@ -120,7 +102,7 @@ describe("essay words", () => {
       writeExpiresRead(
         () => readExperience(member.id),
         async () => {
-          const second = paragraph(
+          const second = savedParagraph(
             await saveParagraph(
               member.id,
               address,
@@ -131,7 +113,7 @@ describe("essay words", () => {
 
           expect((await readExperience(member.id)).counts.writing).toBe(1);
 
-          const shorter = paragraph(
+          const shorter = savedParagraph(
             await saveParagraph(
               member.id,
               address,
@@ -146,7 +128,7 @@ describe("essay words", () => {
 
           expect((await readTools())?.wordsToExperience).toBe(SPLIT_PART * 2);
 
-          paragraph(
+          savedParagraph(
             await saveParagraph(
               member.id,
               address,
@@ -192,7 +174,7 @@ describe("essay words", () => {
     // original paragraph's row, but its saved word count stays at 470.
     await expect(
       writeExpiresRead(readTools, async () => {
-        paragraph(
+        savedParagraph(
           await saveParagraph(
             owner.id,
             address,

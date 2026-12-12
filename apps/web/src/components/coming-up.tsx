@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { type JSX, useId } from "react";
-import { ComingDateAdd } from "@/components/coming-date-add.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
+import { ComingDateAdd } from "@/components/imprint-composer.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Heading } from "@/components/ui/typography.tsx";
 import type { ComingDate, DateLists } from "@/lists/date-store.ts";

@@ -193,7 +193,12 @@ describe("use_case_quest_lists", () => {
       destinationQuest: destination.id,
     });
 
-    expect(moved.result).toBe("saved");
+    requireTestCondition(moved.result === "saved", "The imprint was moved");
+    const sourceAfterMove = (await readLists(owner.id, origin.id)).find(
+      ({ id }) => id === tasks.id,
+    );
+
+    expect(sourceAfterMove?.version).toBe(moved.version);
 
     const afterMove = await testDatabaseTime();
     const oldFight = await readActivity(owner.id, afterMove);
@@ -323,7 +328,10 @@ describe("use_case_move_list", () => {
       },
     );
 
-    expect(undone.result).toBe("saved");
+    expect(undone).toMatchObject({
+      result: "saved",
+      version: destinationAfterMove.version + 1,
+    });
     await expect(
       readListItemsNow(owner.id, origin.id, tasks.id),
     ).resolves.toMatchObject([{ id: task.id, taskNumber: 1 }]);
@@ -331,10 +339,6 @@ describe("use_case_move_list", () => {
       readListItemsNow(owner.id, destination.id, incoming.id),
     ).resolves.toStrictEqual([]);
 
-    requireTestCondition(
-      undone.list !== undefined,
-      "The destination scroll was read",
-    );
     const sourceAfterUndo = (await readLists(owner.id, origin.id)).find(
       ({ id }) => id === tasks.id,
     );

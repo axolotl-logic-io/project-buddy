@@ -36,7 +36,7 @@ function fightHref(fight: FightInProgress): Route {
   if (fight.quest === undefined) {
     return "/";
   }
-  return `/quests/${fight.quest.id}?panel=fight`;
+  return "/";
 }
 
 function fightPlace(fight: FightInProgress): string {

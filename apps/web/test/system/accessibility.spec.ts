@@ -3,13 +3,12 @@ import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
-import { changeRiteAvailability, OWN_RITE_ID } from "@/rites/rite-store.ts";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
@@ -34,6 +33,7 @@ import {
   fill,
   open,
   type PageReadiness,
+  press,
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
@@ -89,7 +89,6 @@ async function openQuestForAudit(
       id: task.id,
     });
   }
-  await testData.rite("Morning pages");
   await logIn(page, account, `/quests/${quest.id}`);
   await expect(
     page.getByRole(...named("list", LISTS_COPY.types.task)),
@@ -309,20 +308,6 @@ test.describe("use_case_accessible_pages", () => {
             title: SITE_COPY.name,
           });
 
-          const riteButton = page.getByRole(
-            ...named("button", QUEST_OVERVIEW_COPY.performRiteOn("Tasks")),
-          );
-          await click(riteButton);
-          const rite = page.getByRole(
-            ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
-          );
-          await expect(rite).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Perform a rite dialog");
-          await click(
-            rite.getByRole(...named("button", QUEST_OVERVIEW_COPY.rite.cancel)),
-          );
-          await expectClosed(page, rite);
-
           const actions = page.getByRole(
             ...named("button", LISTS_COPY.actions("task")),
           );
@@ -354,24 +339,34 @@ test.describe("use_case_accessible_pages", () => {
           testData,
         }) => {
           await openQuestForAudit(page, account, testData);
-          const row = page
-            .getByRole("listitem")
-            .filter({ hasText: "Order seeds" });
-          await click(
-            row.getByRole(...named("button", LISTS_COPY.actions("task"))),
-          );
+          const editTask = LISTS_COPY.editListItem("task");
           await click(
             page.getByRole(
-              ...named("menuitem", LISTS_COPY.editListItem("task")),
+              ...named(
+                "button",
+                EDITABLE_LIST_COPY.edit(editTask, "Order seeds"),
+              ),
             ),
           );
-          const editor = page.getByRole(
-            ...named("dialog", LISTS_COPY.editListItem("task")),
-          );
+          const editor = page.getByRole(...named("dialog", editTask));
           await expect(editor).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task edit form", {
             title: SITE_COPY.name,
           });
+          await click(editor.getByRole(...named("button", "Repeat: One-off")));
+          const editCadence = page.getByRole("menu").filter({
+            has: page.getByRole(...named("menuitemradio", "Repeat weekly")),
+          });
+          await expect(editCadence).toBeVisible();
+          await expectNoAccessibilityViolations(
+            page,
+            "Task edit cadence picker",
+          );
+          await press(
+            editCadence.getByRole(...named("menuitemradio", "One-off")),
+            "Escape",
+          );
+          await expect(editCadence).toBeHidden();
           await fill(editor.getByRole("textbox"), "");
           await click(
             editor.getByRole(...named("button", LISTS_COPY.saveEdit)),
@@ -380,9 +375,7 @@ test.describe("use_case_accessible_pages", () => {
             editor.getByText(LISTS_COPY.changeProblems["invalid-text"]),
           ).toBeVisible();
           await expectNoAccessibilityViolations(page, "Task edit error");
-          await click(
-            editor.getByRole(...named("button", LISTS_COPY.cancelEdit)),
-          );
+          await click(editor.getByRole(...named("button", LISTS_COPY.cancel)));
           await expect(editor).toBeHidden();
 
           const addLabel = QUEST_OVERVIEW_COPY.addTo("task", "Tasks");
@@ -401,15 +394,15 @@ test.describe("use_case_accessible_pages", () => {
           await expect(add).toBeHidden();
         });
 
-        test("the quest title, quest panel and List settings", async ({
+        test("Quest settings, the quest panel and Scroll settings", async ({
           account,
           page,
           testData,
         }) => {
-          const quest = await openQuestForAudit(page, account, testData, true);
-          await click(page.getByRole(...named("button", QUEST_COPY.rename)));
+          await openQuestForAudit(page, account, testData, true);
+          await click(page.getByRole(...named("button", QUEST_COPY.settings)));
           const rename = page.getByRole(
-            ...named("dialog", QUEST_COPY.titleLabel),
+            ...named("dialog", QUEST_COPY.settings),
           );
           await expect(rename).toBeVisible();
           await expectNoAccessibilityViolations(page, "Quest title editor", {
@@ -432,20 +425,16 @@ test.describe("use_case_accessible_pages", () => {
           await questPanel.open(page, {
             docked: viewport.width !== PHONE_WIDTH,
           });
-          await expectNoAccessibilityViolations(page, "Quest panel open");
-          await questPanel.show(page, "fight");
-          await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
-          await expectNoAccessibilityViolations(page, "Badlands for a quest", {
-            title: pageTitle(FIGHTS_COPY.badlands),
-            destination: page
-              .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
-              .getByRole(...named("link", quest.name)),
-          });
-          await click(
-            page
-              .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
-              .getByRole(...named("link", quest.name)),
+          await expectNoAccessibilityViolations(
+            page,
+            "Quest panel with Quest tab",
           );
+          await questPanel.show(page, "timer");
+          await expectNoAccessibilityViolations(
+            page,
+            "Quest panel with Timer tab",
+          );
+          await questPanel.close(page);
           await expect(
             page.getByRole(...named("region", TASKS_SECTION)),
           ).toBeVisible();
@@ -462,83 +451,10 @@ test.describe("use_case_accessible_pages", () => {
           await expect(
             settings.getByRole(...named("form", LISTS_COPY.settings)),
           ).toBeVisible();
-          await expectNoAccessibilityViolations(page, "List settings", {
+          await expectNoAccessibilityViolations(page, "Scroll settings", {
             destination: settings,
             title: SITE_COPY.name,
           });
-        });
-
-        test("the Grimoire", async ({ account, page, testData }) => {
-          const rite = await testData.rite("Morning pages");
-          await logIn(page, account, "/grimoire");
-          await expect(
-            page.getByRole(...named("link", rite.name)),
-          ).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Grimoire", {
-            title: GRIMOIRE_COPY.title,
-          });
-          await click(page.getByRole(...named("link", GRIMOIRE_COPY.create)));
-          const name = page.getByRole(...named("textbox", GRIMOIRE_COPY.name));
-          await expect(name).toBeVisible();
-          await expectNoAccessibilityViolations(page, "New rite form", {
-            title: SITE_COPY.name,
-            destination: page.getByRole(
-              ...named("heading", GRIMOIRE_COPY.create, { level: 1 }),
-            ),
-          });
-        });
-
-        test("a rite and its edit form", async ({
-          account,
-          page,
-          testData,
-        }) => {
-          const rite = await testData.rite("Morning pages");
-          await logIn(page, account, `/grimoire/${rite.id}`);
-          const name = page.getByRole(...named("textbox", GRIMOIRE_COPY.name));
-          await expect(name).toHaveValue(rite.name);
-          await expectNoAccessibilityViolations(page, "Own rite editor", {
-            title: SITE_COPY.name,
-            destination: page.getByRole(
-              ...named("heading", rite.name, { level: 1 }),
-            ),
-          });
-          await fill(name, "");
-          await click(page.getByRole(...named("button", GRIMOIRE_COPY.save)));
-          await expect(page.getByText(GRIMOIRE_COPY.invalidName)).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Rite name error");
-
-          const forgotten = await testData.rite("Evening pages");
-          expect(
-            await changeRiteAvailability(
-              account.id,
-              OWN_RITE_ID.parse(forgotten.id),
-              "forget",
-            ),
-          ).toBe(true);
-          await open(page, `/grimoire/${forgotten.id}`);
-          await expect(
-            page.getByText(GRIMOIRE_COPY.sources.forgotten, { exact: true }),
-          ).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Forgotten rite", {
-            title: SITE_COPY.name,
-            destination: page.getByRole(
-              ...named("heading", forgotten.name, { level: 1 }),
-            ),
-          });
-          await click(page.getByRole(...named("button", GRIMOIRE_COPY.delete)));
-          await expect(
-            page.getByRole(
-              ...named(
-                "alertdialog",
-                GRIMOIRE_COPY.confirmDelete(forgotten.name),
-              ),
-            ),
-          ).toBeVisible();
-          await expectNoAccessibilityViolations(
-            page,
-            "Delete forgotten rite confirmation",
-          );
         });
 
         test("the Timer", async ({ account, page }) => {

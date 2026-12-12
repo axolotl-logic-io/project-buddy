@@ -97,7 +97,7 @@ function NameEditor({
 }
 
 // The user's name as Profile's heading, with Rename opening the form that
-// changes the name rite replies call them by. A user with no saved
+// changes the name other members see. A user with no saved
 // name sees the form open. When the form closes, focus goes back to Rename,
 // and a saved name says so.
 export function NameForm({

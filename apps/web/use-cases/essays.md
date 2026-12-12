@@ -11,7 +11,7 @@ The user starts an essay in a quest.
   - The user chooses New scroll under All scrolls on Overview.
   - In the dialog, they choose Essay as the scroll's type, then **Next**.
   - They name the essay with its title and choose **Create scroll**.
-- **Outcome:** the essay appears in All scrolls on Overview, after the quest's other scrolls, with its word count, and opens to its Essay page. Pinned, it shows its word count and its top-level topic names. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another scroll type, and it stays out of Quick Add, moves and performances, and its pinned card has no Add. Making an essay earns the experience of adding an imprint.
+- **Outcome:** the essay appears in All scrolls on Overview, after the quest's other scrolls, with its word count, and opens to its Essay page. Pinned, it shows its word count and its top-level topic names. The new essay is empty, and the page says how to begin: add a topic or a paragraph. Quest members see Essay in the dialog as well as the owner, and no Zotero connection is needed. The gear opens the essay's settings in a dialog, where the user changes its title or removes it; saving the title closes the dialog. An essay can't change to another scroll type, and it stays out of Quick Add and moves. Its pinned card has no Add. Making an essay earns the experience of adding an imprint.
 - **Next:**
   - `use_case_outline_essay`: lay out the essay's topics.
   - `use_case_write_paragraph`: start writing.

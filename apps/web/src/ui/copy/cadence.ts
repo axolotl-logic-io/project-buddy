@@ -45,7 +45,7 @@ const WORDS: Readonly<Record<Cadence, CadenceWords>> = {
 // repeats in, wherever a task's cadence or its streak is shown.
 const CADENCE_COPY = {
   words: (cadence: Cadence): CadenceWords => WORDS[cadence],
-  // A task menu's choice of cadence, and the recurring badge's name.
+  // The cadence picker's options and the recurring badge's name.
   repeat: (cadence: Cadence): string => `Repeat ${WORDS[cadence].adverb}`,
   repeats: (cadence: Cadence): string => `Repeats ${WORDS[cadence].adverb}`,
   choice: (cadence: Cadence | undefined): string => {

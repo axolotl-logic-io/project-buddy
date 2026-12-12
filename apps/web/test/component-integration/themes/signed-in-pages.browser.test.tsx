@@ -4,7 +4,6 @@ import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
 import { HeaderPanel } from "@/components/header-panel-control.tsx";
-import { Markdown } from "@/components/markdown.tsx";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
 import { questPanel } from "../../support/parts/quest-panel/browser.ts";
@@ -18,8 +17,6 @@ import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
 import { siteHeaderAt } from "../app/site-header-test-kit.tsx";
 import { inWorkspace } from "../app/workspace-test-kit.tsx";
 import { SIGNED_IN_USER, signInAs } from "../auth/current-user-test-kit.ts";
-import { loadCodeHighlighting } from "../components/code-highlighting-test-kit.ts";
-import { fontSize } from "./signed-in-pages-test-kit.ts";
 import { installThemeFonts, loadFonts } from "./theme-fonts-test-kit.ts";
 import { applyTheme } from "./theme-test-kit.ts";
 
@@ -42,7 +39,7 @@ const stores = vi.hoisted(() => ({
   },
 }));
 vi.mock(import("@/quests/store.ts"), () => stores.quests);
-// The performance refreshes the page through the App Router.
+// The quest page uses the App Router.
 vi.mock(
   import("next/navigation"),
   () => import("../components/router-test-kit.ts"),
@@ -76,28 +73,11 @@ async function renderQuest(name: string): Promise<void> {
   );
 }
 
-async function renderMarkdownReply(): Promise<void> {
-  stores.quests.getQuest.mockResolvedValue(FOX_QUEST);
-  await render(
-    <>
-      {await siteHeaderAt(QUEST_PATH)}
-      <section aria-label="Reply">
-        <Markdown
-          text="## Print a sample"
-          running={false}
-          topHeadingLevel={3}
-        />
-      </section>
-    </>,
-  );
-}
-
 // Opens the page of a quest with a long name and returns whether its
 // section controls share the breadcrumb row.
 async function sectionsAlongsideLongName(): Promise<boolean> {
   await renderQuest(LONG_NAME);
   await loadFonts();
-  // The quest opens on its latest message; the frame is at the page's top.
   window.scrollTo(0, 0);
   const heading = page.getByRole(...named("heading", LONG_NAME, { level: 1 }));
   const toggle = questPanel.closeButton();
@@ -109,24 +89,8 @@ async function sectionsAlongsideLongName(): Promise<boolean> {
   );
 }
 
-// The font sizes of the quest page's heading and of its reply's level-2
-// heading.
-async function headingSizes(): Promise<{ page: number; reply: number }> {
-  await renderMarkdownReply();
-  const replyHeading = page.getByRole(...named("heading", "Print a sample"));
-  await replyHeading.findElement();
-  await loadFonts();
-  return {
-    page: fontSize(page.getByRole("heading", { level: 1 }).element()),
-    reply: fontSize(replyHeading.element()),
-  };
-}
-
 describe("signed in pages", () => {
-  beforeAll(async () => {
-    installThemeFonts();
-    await loadCodeHighlighting("python");
-  });
+  beforeAll(installThemeFonts);
 
   beforeEach(async () => {
     document.documentElement.classList.add("h-full");
@@ -146,12 +110,6 @@ describe("signed in pages", () => {
         tags: ["visual-pointer"],
       }, async () => {
         await expect(sectionsAlongsideLongName()).resolves.toBe(true);
-      });
-
-      test("a heading in a reply stays smaller than the page's heading", async () => {
-        const sizes = await headingSizes();
-
-        expect(sizes.reply).toBeLessThan(sizes.page);
       });
     });
   });

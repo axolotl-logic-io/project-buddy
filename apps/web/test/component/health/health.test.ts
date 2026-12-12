@@ -4,10 +4,10 @@
 
 import { describe, expect, test } from "vitest";
 import { EVENT_KIND_WEIGHTS, NO_EVENTS } from "@/experience/experience.ts";
+import { fightView } from "@/fights/fight-view.ts";
 import { DAYS_PER_PAGE, type LogRow, logPage } from "@/health/activity-log.ts";
 import {
   type Activity,
-  type ActivityFacts,
   type EssayWords,
   HEALING,
   MAX_HEALTH,
@@ -17,6 +17,7 @@ import {
 } from "@/health/health.ts";
 import {
   BURNOUT_WISP,
+  type FixtureActivityFacts,
   fixtureActivity,
   fixtureFight,
   fixtureMonster,
@@ -109,8 +110,8 @@ function weekly(checkOffs: readonly Date[]): WatchedTask {
   });
 }
 
-function facts(rest: Partial<ActivityFacts> = {}): ActivityFacts {
-  let fights: ActivityFacts["fights"] = [];
+function facts(rest: Partial<FixtureActivityFacts> = {}): FixtureActivityFacts {
+  let fights: FixtureActivityFacts["fights"] = [];
   if ((rest.tasks?.length ?? 0) > 0) {
     fights = [fixtureFight(rest.since ?? SINCE)];
   }
@@ -543,6 +544,12 @@ describe("activity replay", () => {
     expect(restored.days[0]?.entries).not.toContainEqual(
       expect.objectContaining({ kind: "slaying" }),
     );
+
+    const card = fightView(restored);
+
+    expect(card.result).toBeUndefined();
+    expect(restored.bestiary.total).toBe(0);
+    expect(restored.experience.slayingExperience).toBe(0);
   });
 
   test("midnight at the deadline still deals damage", () => {
@@ -879,35 +886,46 @@ describe("stat sheet replay", () => {
     },
   );
 
-  test("missed work, a bite and a word shortfall all land on the same midnight", () => {
-    const monster = {
-      ...fixtureMonster("spine-beetle"),
-      bite: 4,
-      missedRecurring: 3,
-    };
-    const startedAt = new Date("2026-11-27T14:00:00Z");
-    const activity = fixtureActivity(
-      facts({
-        tasks: [daily("Stretch")],
-        fights: [{ ...fixtureFight(startedAt), monster }],
-        words: [savedWords(SAMPLE_WORDS, "2026-11-27T15:00:00Z")],
-      }),
-    );
-
-    expect(activity.days[1]?.entries).toStrictEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ kind: "missing", health: -3 }),
-        expect.objectContaining({ kind: "bite", health: -4 }),
-        expect.objectContaining({
-          kind: "word-shortfall",
-          words: 120,
-          goal: 200,
-          health: -2,
+  test.each([
+    { bite: 4, health: HEALTH_AFTER_ALL_ATTACKS, outcome: undefined },
+    { bite: MAX_HEALTH, health: 0, outcome: "defeated" },
+  ])(
+    "logs every simultaneous midnight attack when the bite costs $bite health",
+    ({ bite, health, outcome }) => {
+      const monster = {
+        ...fixtureMonster("spine-beetle"),
+        bite,
+        missedRecurring: 3,
+      };
+      const startedAt = new Date("2026-11-27T14:00:00Z");
+      const activity = fixtureActivity(
+        facts({
+          tasks: [daily("Stretch")],
+          fights: [{ ...fixtureFight(startedAt), monster }],
+          words: [savedWords(SAMPLE_WORDS, "2026-11-27T15:00:00Z")],
         }),
-      ]),
-    );
-    expect(activity.health).toBe(HEALTH_AFTER_ALL_ATTACKS);
-  });
+      );
+
+      const [today, yesterday] = activity.days;
+
+      expect(yesterday?.entries).toStrictEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: "missing", health: -3 }),
+          expect.objectContaining({ kind: "bite", health: -bite }),
+          expect.objectContaining({
+            kind: "word-shortfall",
+            words: 120,
+            goal: 200,
+            health: -2,
+          }),
+        ]),
+      );
+      expect(yesterday?.end.health).toBe(health);
+      expect(today?.start.health).toBe(health);
+      expect(activity.health).toBe(health);
+      expect(activity.fightResult?.outcome).toBe(outcome);
+    },
+  );
 
   test("a one-off check-off hits a biting monster without healing", () => {
     const monster = fixtureMonster("heel-hound");

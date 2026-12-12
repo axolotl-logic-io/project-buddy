@@ -34,11 +34,6 @@ const ICON_PATHS = {
   // A left-pointing arrow, back to where a page sits.
   "move-item": { stroke: "M2.5 8h8M8 5l3 3-3 3M13.5 2.5v11" },
   "arrow-left": { stroke: "M13 8H3M7 4 3 8l4 4" },
-  // An open book, for the manual's sections.
-  book: {
-    stroke:
-      "M8 4C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1 1.5-1 3.5-1.25 6-1V3c-2.5-.25-4.5 0-6 1zM8 4v9.5",
-  },
   // A downward chevron, for a list or a section that opens.
   "chevron-up": { stroke: "m4 10 4-4 4 4" },
   "chevron-down": { stroke: "m4 6 4 4 4-4" },
@@ -114,11 +109,6 @@ const ICON_PATHS = {
     stroke:
       "M5.5 1.75h5l-.75 1.25v3.25L12 8.75V10H4V8.75l2.25-2.5V3zM8 10v4.25",
     filled: true,
-  },
-  // A lit candle, for performing a rite.
-  candle: {
-    stroke:
-      "M8 1.5c1.1 1.3 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.4-1.7 1.5-3zM6 8h4v6H6zM4 14h8",
   },
   // A magnifying glass, for finding something.
   search: {

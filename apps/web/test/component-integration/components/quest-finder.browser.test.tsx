@@ -50,7 +50,6 @@ function row(
     quest: { ...FOX_QUEST, ...quest },
     seal: "L",
     openTasks: OPEN_TASK_COUNT,
-    runningRite: undefined,
     activity: "active yesterday",
     resting: false,
     ...more,
@@ -228,14 +227,14 @@ describe("quest finder", () => {
       });
     });
 
-    test("shows each quest's open tasks, activity, running rite and sharing", {
+    test("shows each quest's open tasks, activity and sharing", {
       tags: ["discoverability"],
     }, async () => {
       await render(
         finder([
           row(
             { sharing: { kind: "joined", owner: "Rowan" } },
-            { runningRite: "Capture", resting: true },
+            { resting: true },
           ),
         ]),
       );
@@ -243,7 +242,6 @@ describe("quest finder", () => {
       await Promise.all(
         [
           `${QUEST_FINDER_COPY.openTasks(OPEN_TASK_COUNT)} · active yesterday`,
-          QUEST_FINDER_COPY.running("Capture"),
           "Shared by Rowan",
           QUEST_FINDER_COPY.resting,
         ].map(async (text) => {
@@ -456,12 +454,7 @@ describe("quest finder", () => {
         await setViewport(viewport);
         const name = "One layer up: interface, associativity explorer";
         await render(
-          finder([
-            row(
-              { name, sharing: { kind: "joined", owner: "Rowan" } },
-              { runningRite: "Brainstorm" },
-            ),
-          ]),
+          finder([row({ name, sharing: { kind: "joined", owner: "Rowan" } })]),
         );
 
         await expect

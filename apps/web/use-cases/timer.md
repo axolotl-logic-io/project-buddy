@@ -1,6 +1,6 @@
 # Timer
 
-The conventions for these cases are in [the index](README.md#conventions). The Timer is a destination of its own in the site panel's Places, apart from every quest. A timer repeats a work period and a break period forever from a fixed start. Its link holds only the durations and the start, so following it reaches no quest, list or performance. Anyone may open the Timer and its links without signing in.
+The conventions for these cases are in [the index](README.md#conventions). The Timer is a destination of its own in the site panel's Places, apart from every quest. A timer repeats a work period and a break period forever from a fixed start. Its link holds only the durations and the start, so following it reaches no quest or scroll. Anyone may open the Timer and its links without signing in.
 
 ## use_case_timer_start
 
@@ -116,4 +116,4 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 ## use_case_timer_quest_panel
 
 - **Steps:** Open the quest panel on a quest and choose its Timer tab. Set Work for and Break for, then choose Start.
-- **Outcome:** The phase and countdown run on the quest panel's Timer tab, using the site's selected appearance and the Timer page's schedule rules. On a phone the panel opens as a drawer. The Timer works with or without an active performance.
+- **Outcome:** The phase and countdown run on the quest panel's Timer tab, using the site's selected appearance and the Timer page's schedule rules. On a phone the panel opens as a drawer.

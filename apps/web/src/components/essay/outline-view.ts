@@ -1,3 +1,4 @@
+import type { TreeEdge } from "@/components/ui/placement-types.ts";
 import {
   type Destination,
   type NodeId,
@@ -24,10 +25,6 @@ type OutlineDialogMode =
       readonly inside?: NodeId | undefined;
     }
   | { readonly kind: "rename" | "move"; readonly node: OutlineNode };
-
-const TOPIC_DROP_START = 0.25;
-const TOPIC_DROP_END = 0.75;
-const ROW_MIDPOINT = 0.5;
 
 interface OutlineRow {
   readonly node: OutlineNode;
@@ -82,16 +79,12 @@ function siblingMove(
 function dropDestination(
   nodes: readonly OutlineNode[],
   target: OutlineNode,
-  fraction: number,
+  edge: TreeEdge,
 ): Destination {
-  if (
-    target.kind === "topic" &&
-    fraction >= TOPIC_DROP_START &&
-    fraction <= TOPIC_DROP_END
-  ) {
+  if (edge === "inside") {
     return { parentId: target.id };
   }
-  if (fraction < ROW_MIDPOINT) {
+  if (edge === "before") {
     return { parentId: target.parentId, before: target.id };
   }
   const siblings = nodes.filter(({ parentId }) => parentId === target.parentId);

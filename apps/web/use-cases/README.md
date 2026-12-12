@@ -14,8 +14,7 @@ The repository guard checks slug uniqueness, lane assignments, Areas index entri
 - **Signing up** is open to anyone. An emailed verification link lasts 30 minutes; confirmation creates the account and signs the browser in. Existing accounts receive normal sign-in links. Both flows share request limits.
 - **Signing in** is by a link the site emails them. There are no passwords.
 - **Invitations:** anyone in a quest can invite an address; one with no account gets an invited account at once, which completes sign-up the first time its user continues from an emailed link with a name ([Quest members](quest-members.md)).
-- **Private data:** each user's quests, with their scrolls and performances, are open to them and the members they invite alone ([`use_case_private_data`](accounts.md#use_case_private_data), [`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)). A quest not open to them looks exactly like one that doesn't exist.
-- **Local replies:** each reply is chosen from the rite's reply list in its reply order, without requests to model companies.
+- **Private data:** each user's quests, with their scrolls, are open to them and the members they invite alone ([`use_case_private_data`](accounts.md#use_case_private_data), [`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)). A quest not open to them looks exactly like one that doesn't exist.
 
 ## Conventions
 
@@ -31,7 +30,7 @@ The repository guard checks slug uniqueness, lane assignments, Areas index entri
 
 ## Local reply tests
 
-Every environment picks replies locally from the rite's reply list. Tests fix the pick so replies are deterministic. Browser tests cover visible behavior. Server tests check data access and persistence, and use event barriers for in-flight behavior. Fault tests inject only the stream or storage failure they need. Internal contracts can have regression tests without a corresponding user workflow.
+Browser tests cover visible behavior. Server tests check data access and persistence, and use event barriers for in-flight behavior. Fault tests inject only the storage failure they need. Internal contracts can have regression tests without a corresponding user workflow.
 
 ## Areas
 
@@ -47,14 +46,11 @@ Each area's cases are in their own file:
 - [Zotero](zotero.md): import a Zotero collection as a scroll of Works Cited entries, sync it, share its checkmarks, write notes beside its references and filter them.
 - [Essays](essays.md): outline an essay, write it a paragraph at a time, cite Zotero references in place and export it with MLA citations.
 - [Tasks](tasks.md)
-- [Performances](performances.md): perform a rite on a scroll and send messages.
 - [Experience](experience.md): events, experience and circles.
-- [Fights](fights.md): start Home and quest fights, slay a monster, recover from defeat or flee.
+- [Fights](fights.md): start a solo Badlands fight, slay a monster, recover from defeat or flee.
 - [Health](health.md): health, its damage and healing, and the Activity Log.
 - [Profile](profile.md): the Bestiary.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.
-- [Grimoire](grimoire.md): find, create and edit own rites.
-- [Retirement](retirement.md): put aside own rites, restore them, or delete them forever.
 - [When things go wrong](when-things-go-wrong.md)
 - [Appearance](appearance.md)
 - [Installed app](notifications.md)

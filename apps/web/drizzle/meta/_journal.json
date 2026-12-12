@@ -855,6 +855,20 @@
       "when": 1796998384298,
       "tag": "0121_drop_retired_quest_day_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797045284849,
+      "tag": "0122_drop_rites_and_performances",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797045284850,
+      "tag": "0123_release_legacy_quest_fighters",
+      "breakpoints": true
     }
   ]
 }

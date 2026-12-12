@@ -12,6 +12,7 @@ import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import {
   readListItems,
@@ -37,10 +38,13 @@ import {
 } from "@/streaks/streaks.ts";
 import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { signIn } from "../test-database/session-test-kit.ts";
 
 interface Morning {
   readonly owner: User;
@@ -276,6 +280,92 @@ describe("use_case_recurring_tasks", () => {
     expect(
       (await readListItemsNow(owner.id, quest.id, tasks.id))[0],
     ).toMatchObject({ checkedOff: true, recurring: false });
+  });
+
+  test("a shared task edit saves text and cadence together with one undo", async () => {
+    const { owner, quest, tasks, stretch } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    await signIn(member);
+    const target = { questId: quest.id, listId: tasks.id };
+    const edit = {
+      kind: "edit",
+      id: stretch.id,
+      text: "Stretch shoulders",
+      cadence: "weekly",
+    } as const;
+    const now = await testDatabaseTime();
+    const history = await readTaskHistory(owner.id, quest.id, now);
+
+    await expect(
+      changeListItemAction({ ...target, change: { ...edit, text: " " } }),
+    ).resolves.toMatchObject({ kind: "problem" });
+    await expect(
+      readListItemsNow(owner.id, quest.id, tasks.id),
+    ).resolves.toMatchObject([{ text: "Stretch", cadence: "daily" }, {}]);
+
+    let undoVersion: number | undefined;
+    await expect(
+      writeExpiresRead(
+        () => readStreakQuests(owner.id),
+        async () => {
+          const saved = await changeListItemAction({ ...target, change: edit });
+          requireTestCondition(saved.kind === "saved", "Edit was refused");
+          ({ undoVersion } = saved);
+        },
+      ),
+    ).resolves.toBe(true);
+    requireTestCondition(undoVersion !== undefined, "Missing edit Undo");
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: edit.text, cadence: "weekly", done: true },
+    ]);
+
+    const undone = await changeListItemAction({
+      ...target,
+      change: { kind: "undo", version: undoVersion },
+    });
+    requireTestCondition(
+      undone.kind === "saved" && undone.redoVersion !== undefined,
+      "Missing edit Redo",
+    );
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: "Stretch", cadence: "daily", done: true },
+    ]);
+
+    await expect(
+      changeListItemAction({
+        ...target,
+        change: { kind: "redo", version: undone.redoVersion },
+      }),
+    ).resolves.toMatchObject({ kind: "saved" });
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: edit.text, cadence: "weekly", done: true },
+    ]);
+
+    await expect(
+      changeListItemAction({
+        ...target,
+        change: { ...edit, cadence: null },
+      }),
+    ).resolves.toMatchObject({ kind: "saved" });
+    await expect(readRecurringTasks(owner.id, quest.id, now)).resolves.toEqual(
+      [],
+    );
+    await expect(
+      readListItemsNow(owner.id, quest.id, tasks.id),
+    ).resolves.toMatchObject([
+      { id: stretch.id, text: edit.text, recurring: false, checkedOff: true },
+      {},
+    ]);
+    await expect(readTaskHistory(owner.id, quest.id, now)).resolves.toEqual(
+      history,
+    );
   });
 });
 

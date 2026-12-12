@@ -6,10 +6,8 @@
 // A quest belongs to its owner, the user who made it, and is open to its
 // owner and its accepted members (quest_members). Everything reached
 // through a quest is open to everyone the quest is open to: its lists and
-// their list items and changes, its tallies' totals on each date, its
-// performances and their messages, and the quest's members and pending
-// invitations, which any of them may see, add to or remove. The owner is never a member row, so no one can remove
-// them. The quest's day starts at midnight in its owner's time zone, so
+// their list items and changes, its tally totals, and its members and
+// pending invitations. No one can remove the owner. The quest's day starts at midnight in its owner's time zone, so
 // reading a quest reads its owner's time zone too
 // (src/lists/quest-today.ts), which names no one.
 //
@@ -27,14 +25,12 @@
 // quest to its invitee but the quest's name, the inviter's name and the
 // invitation itself, which the invitee alone may accept or decline.
 //
-// Own rites belong to their user alone, and so do events and a timer
-// presence report, with one exception: everyone a quest is open to may see
+// An account owns its events and Timer presence. Everyone a quest is
+// open to may see
 // the dates its tasks were checked off, which give the tasks' streaks
 // (src/streaks/streak-store.ts), and never who checked them off. The other
 // read across users is how many other accounts follow a schedule, a count
-// that names no one and reaches no quest (src/timer/presence-store.ts). A performance keeps a snapshot of its
-// rite, so a member sees the snapshot of an own rite used in the quest,
-// never the rite itself.
+// that names no one and reaches no quest (src/timer/presence-store.ts).
 //
 // Each predicate is SQL for a where clause or a join, on the table it names.
 import { and, eq, exists, inArray, type SQL, sql } from "drizzle-orm";
@@ -42,11 +38,6 @@ import { QueryBuilder } from "drizzle-orm/pg-core";
 import { events } from "@/db/tables/events.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import {
-  performanceMessages,
-  performances,
-  rites,
-} from "@/db/tables/performances.ts";
 import { questInvitations, questMembers } from "@/db/tables/quest-members.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
@@ -173,24 +164,6 @@ function tallyDayOpenTo(user: UserId): SQL {
   return inArray(tallyDays.questId, openQuestIds(user));
 }
 
-function performanceOpenTo(user: UserId): SQL {
-  return inArray(performances.questId, openQuestIds(user));
-}
-
-function performanceMessageOpenTo(user: UserId): SQL {
-  return inArray(
-    performanceMessages.performanceId,
-    new QueryBuilder()
-      .select({ id: performances.id })
-      .from(performances)
-      .where(performanceOpenTo(user)),
-  );
-}
-
-function riteOwnedBy(user: UserId): SQL {
-  return eq(rites.userId, user);
-}
-
 function listChangeOpenTo(user: UserId): SQL {
   return inArray(
     listChanges.listId,
@@ -246,15 +219,12 @@ export {
   listItemOpenTo,
   listOpenTo,
   listOwnedBy,
-  performanceMessageOpenTo,
-  performanceOpenTo,
   questInvitationOpenTo,
   questInvitationTo,
   questMemberOpenTo,
   questOpenTo,
   questOwnedBy,
   questPendingFor,
-  riteOwnedBy,
   tallyDayOpenTo,
   timerPresenceOwnedBy,
   zoteroAuthorizationOwnedBy,

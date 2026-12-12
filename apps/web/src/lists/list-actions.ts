@@ -52,9 +52,6 @@ async function saveListAction(
     if (list === "invalid-text") {
       return { draft, error: LISTS_COPY.typeTooLong };
     }
-    if (list === "running-performance") {
-      return { draft, error: LISTS_COPY.runningPerformance };
-    }
     if ("kind" in list) {
       return { draft, error: LISTS_COPY.nameTaken(list) };
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { type JSX, type ReactNode, useCallback, useId, useState } from "react";
+import { type JSX, useCallback, useId } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { MONSTER_NAME_CLASSES } from "@/components/fight-classes.ts";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
@@ -17,43 +17,13 @@ import { Alert, Notice } from "@/components/ui/form-message.tsx";
 import { WorkspaceContent } from "@/components/ui/page-workspace.tsx";
 import { TextLink } from "@/components/ui/typography.tsx";
 import { useQuestAction } from "@/components/use-quest-action.ts";
-import type { BadlandsView, JoinableFight } from "@/fights/badlands.ts";
+import type { BadlandsView } from "@/fights/badlands.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
-import type { QuestFight } from "@/fights/fight.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
-import { fightHref, fightPlace } from "@/fights/fight-view.ts";
+import { fightPlace } from "@/fights/fight-view.ts";
 import { canHit, type Monster, type MonsterId } from "@/fights/monsters.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-
-function FightTile({
-  monster,
-  action,
-  detail,
-  children,
-}: {
-  readonly monster: Monster;
-  readonly action: ReactNode;
-  readonly detail: ReactNode;
-  readonly children?: ReactNode;
-}): JSX.Element {
-  return (
-    <li className="bg-(color:--content-surface) grid min-w-0 grid-cols-fight-tile items-start gap-3 rounded-box border border-line p-3">
-      <MonsterMedallion monster={monster} />
-      <div className="min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className={`min-w-0 self-center ${MONSTER_NAME_CLASSES}`}>
-            {monster.name}
-          </h3>
-          {action}
-        </div>
-        {detail}
-        <MonsterStats monster={monster} />
-        {children}
-      </div>
-    </li>
-  );
-}
 
 // A monster the user can choose, with its briefing for the fight they
 // would start.
@@ -123,62 +93,6 @@ function MonsterTile({
   );
 }
 
-// A quest fight the user can join, with its briefing and the time it has
-// left, or what stops them joining.
-function JoinRow({
-  joinable: { fight, blockers },
-  busy,
-  join,
-}: {
-  readonly joinable: JoinableFight;
-  readonly busy: boolean;
-  readonly join: (fight: QuestFight) => void;
-}): JSX.Element {
-  const { quest, monster, hitPointsLeft, fighters } = fight;
-  const choose = useCallback((): void => {
-    join(fight);
-  }, [join, fight]);
-  return (
-    <FightTile
-      monster={monster}
-      action={
-        blockers.length === 0 && (
-          <Button
-            aria-label={FIGHTS_COPY.joinMonster(monster.name)}
-            className="shrink-0 whitespace-nowrap text-sm"
-            disabled={busy}
-            onClick={choose}
-            variant="outline"
-          >
-            {FIGHTS_COPY.join}
-          </Button>
-        )
-      }
-      detail={
-        <p className="wrap-anywhere text-muted text-sm">
-          <TextLink
-            className="inline-flex min-h-(--target-size) min-w-(--target-size) items-center"
-            href={`/quests/${quest.id}`}
-          >
-            {quest.name}
-          </TextLink>
-          {FIGHTS_COPY.questLabelSeparator}
-          <span className="text-health">
-            {FIGHTS_COPY.remaining(monster, hitPointsLeft)}
-          </span>
-          {FIGHTS_COPY.questLabelSeparator}
-          {FIGHTS_COPY.fighterNames(fighters)}
-        </p>
-      }
-    >
-      {fight.deadline !== undefined && <FightTimeLeft {...fight.deadline} />}
-      {blockers.length > 0 && (
-        <FightBlockers blockers={blockers} className="mt-2 mb-0" />
-      )}
-    </FightTile>
-  );
-}
-
 function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
   const {
     quest,
@@ -188,44 +102,21 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
     work,
     withinReach,
     lockedCircles,
-    questFights,
   } = view;
   const { start, busy, problem } = useQuestAction(
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
-  const [startedFight, setStartedFight] = useState(false);
-  const focusFightLink = useCallback(
-    (link: HTMLAnchorElement | null): void => {
-      if (startedFight === true) {
-        link?.focus();
-      }
-    },
-    [startedFight],
-  );
-  const showFight = useCallback((): void => {
-    setStartedFight(true);
-  }, []);
   const choose = useCallback(
     (monster: MonsterId): void => {
-      start({ kind: "start", monster, quest: quest?.id }, { keep: showFight });
+      start({ kind: "start", monster, quest: quest?.id });
     },
-    [quest?.id, showFight, start],
-  );
-  const join = useCallback(
-    ({ id, quest: destination }: QuestFight): void => {
-      start(
-        { kind: "join", fight: id, quest: destination.id },
-        { keep: showFight },
-      );
-    },
-    [showFight, start],
+    [quest?.id, start],
   );
   let fightChoice: typeof choose | undefined;
   if (fight === undefined && blockers.length === 0) {
     fightChoice = choose;
   }
-  const hasQuestFights = questFights.length > 0;
   return (
     <WorkspaceContent className="@container">
       {fight !== undefined && (
@@ -235,40 +126,24 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
           }
         >
           {FIGHTS_COPY.finishFight(fight.monster.name)}{" "}
-          <TextLink
-            className="wrap-anywhere min-w-(--target-size) font-semibold"
-            href={fightHref(fight)}
-            ref={focusFightLink}
-          >
-            {fightPlace(fight)}
-          </TextLink>
-          {fight.deadline !== undefined && (
+          {fight.quest === undefined && (
             <>
-              {FIGHTS_COPY.questLabelSeparator}
-              <FightTimeLeft key={fight.id} {...fight.deadline} />
+              <TextLink
+                className="wrap-anywhere min-w-(--target-size) font-semibold"
+                href="/"
+              >
+                {fightPlace(fight)}
+              </TextLink>
+              {fight.deadline !== undefined && (
+                <>
+                  {FIGHTS_COPY.questLabelSeparator}
+                  <FightTimeLeft key={fight.id} {...fight.deadline} />
+                </>
+              )}
             </>
           )}
+          {fight.quest !== undefined && <strong>{fightPlace(fight)}</strong>}
         </Notice>
-      )}
-      {hasQuestFights && (
-        <section aria-label={FIGHTS_COPY.questFights}>
-          <h2 className="mb-1.5 font-heading font-semibold text-lg text-primary">
-            {FIGHTS_COPY.questFights}
-          </h2>
-          <ul
-            aria-label={FIGHTS_COPY.questFights}
-            className="grid @2xl:grid-cols-3 @xl:grid-cols-2 gap-2"
-          >
-            {questFights.map((each) => (
-              <JoinRow
-                busy={busy}
-                join={join}
-                joinable={each}
-                key={each.fight.id}
-              />
-            ))}
-          </ul>
-        </section>
       )}
       <ul
         aria-label={FIGHTS_COPY.monstersLabel}

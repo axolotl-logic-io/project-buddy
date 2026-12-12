@@ -74,11 +74,6 @@
     <path data-ink="accent" d="m7 2.5 2.4 4.5L7 11.5 4.6 7ZM57 2.5l2.4 4.5-2.4 4.5L54.6 7ZM7 52.5l2.4 4.5L7 61.5 4.6 57ZM57 52.5l2.4 4.5-2.4 4.5-2.4-4.5Z"/>
   </symbol>
 
-  <!-- A list item's or notice's marker: the finial lozenge, one ink. -->
-  <symbol id="orn-bullet" viewBox="0 0 8 8">
-    <path d="m4 .4 2.3 3.6L4 7.6 1.7 4Z"/>
-  </symbol>
-
   <!-- Optional slots: rule end, vignette and notice. -->
 
   <!-- Rule end: a penwork terminal for either end of a long rule. The rule

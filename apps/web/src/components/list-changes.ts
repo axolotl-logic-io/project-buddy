@@ -1,22 +1,15 @@
 "use client";
 
 import { useCallback, useOptimistic } from "react";
-import { useListHandoff } from "@/components/list-handoff.ts";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import {
   type ActionLink,
   type Outcome,
-  type SavedQuestAction,
+  type QuestActionResult,
   useQuestAction,
 } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
-import {
-  type ListId,
-  type ListType,
-  listItemLimit,
-  listItemText,
-  sameText,
-} from "@/lists/list.ts";
+import { type ListType, listItemLimit, listItemText } from "@/lists/list.ts";
 import type {
   ListChangeRequest,
   ListItemChange,
@@ -24,9 +17,7 @@ import type {
 } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
-import type { ListAddress } from "@/lists/list-path.ts";
 import type { List } from "@/lists/list-store.ts";
-import type { Cadence } from "@/streaks/streaks.ts";
 import {
   type Tally,
   type TallyChange,
@@ -61,17 +52,6 @@ interface ListHistoryAction {
 // Changes to the quest's list items, with feedback and the available Undo
 // or Redo action.
 interface ListChanges {
-  // Adds to the chosen list unless it already has the text. A cadence
-  // applies only to a task list.
-  readonly addTo: (
-    list: ListOf,
-    contents: readonly ListItem[],
-    text: string,
-    options?: {
-      readonly cadence?: Cadence | undefined;
-      readonly status?: string;
-    },
-  ) => Promise<boolean>;
   // Runs a change, showing shown's change to the page and its status at
   // once: shown's status, or the change's own.
   readonly runOn: (
@@ -84,32 +64,16 @@ interface ListChanges {
   readonly status: string | undefined;
   readonly problem: string | undefined;
   readonly link: ActionLink | undefined;
-  readonly arrived?: boolean;
 }
 
-interface ListPageChanges {
-  readonly listId: ListId;
-  readonly itemId?: ListItemId;
-  readonly onSaved?: (
-    change: ListItemChange,
-    status: string,
-    saved: SavedQuestAction,
-  ) => void;
-  readonly onMoveHistory?: (target: ListAddress) => void;
-}
-
-interface ListChangeAction extends Omit<ListChanges, "addTo" | "runOn"> {
+interface ListChangeAction extends Omit<ListChanges, "runOn"> {
   readonly run: (
     request: ListChangeRequest,
     outcome?: Outcome,
   ) => Promise<boolean>;
 }
 
-function useListChangeAction(
-  address?: ListAddress,
-  onMoveHistory?: ListPageChanges["onMoveHistory"],
-): ListChangeAction {
-  const { receipt, offer } = useListHandoff(address);
+function useListChangeAction(): ListChangeAction {
   const {
     run,
     savedRequest,
@@ -120,99 +84,44 @@ function useListChangeAction(
     problem,
     link,
   } = useQuestAction<ListChangeRequest>(changeListItemAction);
-  const runChange = useCallback(
-    (request: ListChangeRequest, outcome?: Outcome): Promise<boolean> => {
-      if (receipt !== undefined) {
-        offer(undefined);
-      }
-      return run(request, outcome);
-    },
-    [offer, receipt, run],
-  );
-  const source = receipt?.source ?? savedRequest;
-  const version = receipt?.version ?? redoVersion ?? undoVersion;
-  let redo = redoVersion !== undefined;
-  if (receipt !== undefined) {
-    redo = receipt.redoDestination !== undefined;
-  }
+  const version = redoVersion ?? undoVersion;
   let kind: ListHistoryAction["kind"] = "undo";
   let savedStatus: string = LISTS_COPY.undoneChange;
-  if (redo) {
+  if (redoVersion !== undefined) {
     kind = "redo";
     savedStatus = LISTS_COPY.redoneChange;
   }
   async function reverse(): Promise<void> {
-    if (source === undefined || version === undefined) {
+    if (savedRequest === undefined || version === undefined) {
       return;
     }
     const request = {
-      questId: source.questId,
-      listId: source.listId,
+      questId: savedRequest.questId,
+      listId: savedRequest.listId,
       change: { kind, version },
     };
     const outcome = {
-      status: receipt?.status ?? lastStatus ?? savedStatus,
+      status: lastStatus ?? savedStatus,
       savedStatus,
     };
-    if (receipt === undefined) {
-      await run(request, outcome);
-      return;
-    }
-    const { target, redoDestination } = receipt;
-    let moveTo = redoDestination;
-    if (moveTo === undefined && receipt.source.itemId !== undefined) {
-      moveTo = receipt.source;
-    }
-    await run(request, {
-      ...outcome,
-      refused: (): void => {
-        offer(undefined);
-      },
-      keep: (saved: SavedQuestAction): void => {
-        offer(undefined);
-        if (moveTo === undefined) {
-          return;
-        }
-        const nextVersion = saved.redoVersion ?? saved.undoVersion;
-        if (nextVersion !== undefined) {
-          const next = {
-            source,
-            target: moveTo,
-            version: nextVersion,
-            status: savedStatus,
-          };
-          if (saved.redoVersion === undefined) {
-            offer(next);
-          } else {
-            offer({ ...next, redoDestination: target });
-          }
-        }
-        onMoveHistory?.(moveTo);
-      },
-    });
+    await run(request, outcome);
   }
   let historyAction: ListHistoryAction | undefined;
   if (version !== undefined) {
     historyAction = { kind, run: reverse };
   }
   return {
-    run: runChange,
+    run,
     historyAction,
-    status: receipt?.status ?? lastStatus,
+    status: lastStatus,
     busy,
     problem,
     link,
-    arrived: receipt !== undefined,
   };
 }
 
-function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
-  const { listId, itemId, onSaved, onMoveHistory } = page ?? {};
-  let address: ListAddress | undefined;
-  if (listId !== undefined) {
-    address = { questId, listId, itemId };
-  }
-  const { run, ...feedback } = useListChangeAction(address, onMoveHistory);
+function useListChanges(questId: QuestId): ListChanges {
+  const { run, ...feedback } = useListChangeAction();
   const runOn = useCallback(
     (
       list: ListOf,
@@ -223,48 +132,18 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
         formProblem,
       }: ChangeShown = {},
     ): Promise<boolean> => {
-      function keep(saved: SavedQuestAction): void {
-        onSaved?.(change, saved.message ?? status, saved);
-      }
-      let outcome: Outcome = { status, keep };
+      let outcome: Outcome = { status };
       if (formProblem !== undefined) {
-        outcome = { savedStatus: status, formProblem, keep };
+        outcome = { savedStatus: status, formProblem };
       }
       if (show !== undefined) {
         outcome = { ...outcome, show };
       }
       return run({ questId, listId: list.id, change }, outcome);
     },
-    [onSaved, questId, run],
+    [questId, run],
   );
-  const addTo = useCallback(
-    (
-      list: ListOf,
-      contents: readonly ListItem[],
-      text: string,
-      {
-        cadence,
-        status,
-      }: {
-        readonly cadence?: Cadence | undefined;
-        readonly status?: string;
-      } = {},
-    ): Promise<boolean> => {
-      if (contents.some((item) => sameText(item, text))) {
-        return Promise.resolve(false);
-      }
-      let change: ListItemChange = { kind: "add", text };
-      if (list.type === "task" && cadence !== undefined) {
-        change = { ...change, cadence };
-      }
-      if (status !== undefined) {
-        return runOn(list, change, { status });
-      }
-      return runOn(list, change);
-    },
-    [runOn],
-  );
-  return { ...feedback, runOn, addTo };
+  return { ...feedback, runOn };
 }
 
 // A tally list's counter card for a list item, with its quest's today and
@@ -306,66 +185,57 @@ function useTallyCards(
   tallies: TallyQuest | undefined,
   listBusy: boolean,
 ): TallyCards {
-  const { start: startIncrement, ...increment } =
-    useQuestAction(incrementTallyAction);
-  const { start: startSet, ...set } = useQuestAction(setTallyDayAction);
+  const { start, busy, status, problem } = useQuestAction(
+    ({ id, change }: ShownChange): Promise<QuestActionResult> => {
+      if (change.kind === "increment") {
+        return incrementTallyAction({ questId, id, amount: change.amount });
+      }
+      return setTallyDayAction({
+        questId,
+        id,
+        date: change.date,
+        total: change.total,
+      });
+    },
+  );
   const [shown, showChange] = useOptimistic(tallies, withChange);
-  const busy = increment.busy || set.busy || listBusy;
   function cardOf(item: ListItem): TallyOf | undefined {
     const tally = shown?.tallies.find((each) => each.id === item.id);
     if (shown === undefined || tally === undefined) {
       return;
     }
     const { today } = shown;
-    const { id } = item;
+    function run(change: TallyChange, refused: () => void): void {
+      const request = { id: item.id, change };
+      start(request, {
+        status: TALLIES_COPY.saved,
+        show: (): void => {
+          showChange(request);
+        },
+        refused,
+      });
+    }
     return {
       tally,
       today,
-      busy,
+      busy: busy || listBusy,
       changes: {
         increment: (amount: string, refused: () => void): void => {
-          startIncrement(
-            { questId, id, amount },
-            {
-              status: TALLIES_COPY.saved,
-              show: (): void => {
-                showChange({ id, change: { kind: "increment", amount } });
-              },
-              refused,
-            },
-          );
+          run({ kind: "increment", amount }, refused);
         },
         setToday: (total: string, refused: () => void): void => {
-          startSet(
-            { questId, id, date: today, total },
-            {
-              status: TALLIES_COPY.saved,
-              show: (): void => {
-                showChange({
-                  id,
-                  change: { kind: "set", date: today, total },
-                });
-              },
-              refused,
-            },
-          );
+          run({ kind: "set", date: today, total }, refused);
         },
       },
     };
   }
-  return {
-    cardOf,
-    status: increment.status ?? set.status,
-    problem: increment.problem ?? set.problem,
-  };
+  return { cardOf, status, problem };
 }
 
 function editorFor(type: ListType): EditorOptions {
   return {
     label: LISTS_COPY.editListItem(type),
-    placeholder: LISTS_COPY.addListItem(type),
     save: LISTS_COPY.saveEdit,
-    cancel: LISTS_COPY.cancelEdit,
     maxLength: listItemLimit(type),
     multiline: type === "quick-note",
     validate: (value: string): ReturnType<EditorOptions["validate"]> => {

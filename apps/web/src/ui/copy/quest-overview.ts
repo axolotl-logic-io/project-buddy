@@ -1,6 +1,4 @@
 import type { ListType } from "@/lists/list.ts";
-import type { StreakChain } from "@/streaks/streaks.ts";
-import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
 import { LISTS_COPY } from "./lists.ts";
 import { ZOTERO_COPY } from "./zotero.ts";
@@ -30,19 +28,6 @@ const NEW_LIST_TILES: Readonly<Record<ListType, string>> = {
 const QUEST_OVERVIEW_COPY = {
   status: "Quest status",
   private: "Private",
-  // A recurring task's streak under its text in its scroll's section, and
-  // whether checking it off in its current day, week or month keeps the
-  // streak going.
-  streak: ({ cadence, streak, doneNow }: StreakChain): string => {
-    if (streak === 0) {
-      return "No streak yet";
-    }
-    const length = CADENCE_COPY.streak(cadence, streak);
-    if (doneNow) {
-      return length;
-    }
-    return `${length} · keep it going`;
-  },
   // The quest's pinned scrolls under its name, each shown in full, in the
   // order everyone in the quest gave them. Its heading counts them,
   // and its hint sits around the drag handle's grip.
@@ -111,18 +96,6 @@ const QUEST_OVERVIEW_COPY = {
     back: "Back",
     cancel: "Cancel",
     loadingZotero: "Opening Zotero setup…",
-  },
-  performRite: "Perform a rite",
-  // A scroll section's candle button, named for its scroll, that opens the
-  // rite dialog.
-  performRiteOn: (list: string): string => `Perform a rite on ${list}`,
-  rite: {
-    // Under the dialog's title, the scroll the rite will be performed on.
-    on: (list: string): string => `on ${list}`,
-    builtIn: "Built in",
-    own: "Yours",
-    cancel: "Cancel",
-    close: "Close",
   },
   // Under the quest panel's link to Members: how many are in the quest,
   // the owner included.

@@ -170,11 +170,6 @@ function QuestHit({
               <Icon className="size-3" line="glyph" name="pin" />
             </span>
           )}
-          {entry.runningRite !== undefined && (
-            <span className="text-(color:--rubric) inline-flex items-center gap-1.5 font-bold text-xs before:size-1.75 before:rounded-full before:bg-(--rubric) before:ring-3 before:ring-rubric/20">
-              {QUEST_FINDER_COPY.running(entry.runningRite)}
-            </span>
-          )}
           <SharingTag entry={entry} />
           {entry.resting === true && (
             <SectionLabel>{QUEST_FINDER_COPY.resting}</SectionLabel>

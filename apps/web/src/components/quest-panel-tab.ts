@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
-// The quest panel's tabs. Essay shows only beside an essay.
-const QUEST_PANEL_TAB = z.enum(["essay", "quest", "fight", "timer"]);
+// The quest panel's tabs. Essay shows only beside an essay. An older saved
+// Fight tab value is ignored so the panel falls back to its ordinary tab.
+const QUEST_PANEL_TAB = z.enum(["essay", "quest", "timer"]);
 type QuestPanelTab = z.infer<typeof QUEST_PANEL_TAB>;
 const STORAGE_KEY = "quest-panel-tab";
 

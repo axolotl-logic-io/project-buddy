@@ -1,7 +1,7 @@
 import { saveList } from "@/lists/list-store.ts";
 // Health and Badlands fight replay through the real stores.
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
@@ -812,6 +812,16 @@ describe("quest fight replay", () => {
       ).resolves.toBe(true);
       expect((await read()).questFights[0]?.fighters).toHaveLength(1);
       await expect(
+        writeExpiresRead(read, () => changeFight(member.id, join)),
+      ).resolves.toBe(true);
+
+      const rejoined = await readActivityNow(member.id);
+
+      expect(rejoined.fight?.fighters).toHaveLength(2);
+      expect(
+        entries(rejoined, quest).filter(({ kind }) => kind === "fight-started"),
+      ).toHaveLength(2);
+      await expect(
         writeExpiresRead(read, () =>
           changeQuestStatus(owner.id, {
             questId: quest.id,
@@ -931,16 +941,24 @@ describe("quest fight replay", () => {
       const setup = await morning();
       const { owner, quest, floss } = setup;
       const member = await testUser();
+      const departed = await testUser();
       await addMember(owner, quest.id, member);
+      await addMember(owner, quest.id, departed);
       await atFixedInstants(setup, false);
       await getDb()
         .update(questMembers)
         .set({ joinedAt: HEALTH_SINCE })
         .where(eq(questMembers.questId, quest.id));
-      await seedFight(owner, SNOOZE_IMP.id, HEALTH_SINCE, {
+      const fight = await seedFight(owner, SNOOZE_IMP.id, HEALTH_SINCE, {
         quest: quest.id,
-        members: [member],
+        members: [member, departed],
       });
+      await getDb()
+        .update(fighters)
+        .set({ reason: "fled", leftAt: new Date("2026-03-08T01:00:00Z") })
+        .where(
+          and(eq(fighters.fightId, fight), eq(fighters.userId, departed.id)),
+        );
       await checkOffAt(
         member,
         quest,
@@ -957,12 +975,54 @@ describe("quest fight replay", () => {
       }
 
       expect((await read()).total).toBe(1);
+
+      const activeFighter = await readActivityNow(viewer.id);
+
+      expect(fightView(activeFighter, quest).result?.outcome).toBe("slaying");
+      expect(activeFighter.experience.slayingExperience).toBe(
+        SNOOZE_IMP.hitPoints,
+      );
+      expect(entries(activeFighter, quest)).toContainEqual(
+        expect.objectContaining({ kind: "slaying", fightId: fight }),
+      );
+
+      const earlyDeparture = await readActivityNow(departed.id);
+
+      expect(fightView(earlyDeparture, quest).result).toMatchObject({
+        outcome: "slaying",
+        yours: undefined,
+        experience: 0,
+      });
+      expect(fightView(earlyDeparture).result).toBeUndefined();
+      expect(earlyDeparture.bestiary.total).toBe(0);
+      expect(earlyDeparture.experience.slayingExperience).toBe(0);
+      expect(entries(earlyDeparture, quest)).not.toContainEqual(
+        expect.objectContaining({ kind: "slaying" }),
+      );
+
       await expect(
         writeExpiresRead(read, () =>
           markFloss(setup, "2026-03-08", false, member),
         ),
       ).resolves.toBe(true);
       expect((await read()).total).toBe(0);
+
+      // Replay at the last hit before later missed days can end the fight.
+      const lastHitDay = addDays("2026-03-08", SNOOZE_IMP.hitPoints - 1);
+      const restored = await readActivity(
+        viewer.id,
+        new Date(`${lastHitDay}T12:00:00Z`),
+      );
+
+      expect(fightView(restored, quest).fight).toMatchObject({
+        id: fight,
+        hitPointsLeft: 1,
+      });
+      expect(fightView(restored, quest).result).toBeUndefined();
+      expect(restored.experience.slayingExperience).toBe(0);
+      expect(entries(restored, quest)).not.toContainEqual(
+        expect.objectContaining({ kind: "slaying" }),
+      );
       await expect(
         writeExpiresRead(read, () =>
           markFloss(setup, "2026-03-08", true, member),

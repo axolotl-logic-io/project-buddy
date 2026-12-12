@@ -2,17 +2,27 @@
 
 import {
   type ComponentProps,
+  createContext,
   type JSX,
   type ReactNode,
-  type Ref,
+  use,
   useCallback,
+  useEffect,
   useId,
+  useRef,
 } from "react";
+import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { formatCount } from "@/ui/copy/count.ts";
 
 const STEP_LAYOUT = "flex flex-col gap-4";
+interface Back {
+  readonly label: string;
+  readonly run: () => void;
+}
+const StepBackContext = createContext<Back | undefined>(undefined);
+StepBackContext.displayName = "Dialog Step Back";
 
 function StepMark({ className }: { readonly className: string }): JSX.Element {
   return (
@@ -54,52 +64,98 @@ function DialogChoices({
   );
 }
 
-function DialogSteps({
+// Focus the active choice, the name field or the step's first action.
+function focusDialogStepStart(
+  step: HTMLElement | null,
+  otherField = "button",
+): void {
+  for (const selector of [
+    "input:checked",
+    "input:not([type])",
+    otherField,
+    "button",
+  ]) {
+    const control = step?.querySelector<HTMLElement>(selector);
+    if (control) {
+      control.focus();
+      return;
+    }
+  }
+}
+
+function StepDialog({
   label,
   steps,
   current,
   children,
-  ref,
-}: {
+  back,
+  focusFirstStep = false,
+  firstField,
+  open,
+  ...dialog
+}: Omit<ComponentProps<typeof FormDialog>, "onOpenAutoFocus"> & {
   readonly label: string;
   readonly steps: readonly string[];
   readonly current: number;
-  readonly children: ReactNode;
-  readonly ref: Ref<HTMLDivElement>;
+  readonly back?: Back | undefined;
+  readonly focusFirstStep?: boolean;
+  readonly firstField?: string;
 }): JSX.Element {
+  const stepRef = useRef<HTMLDivElement>(null);
+  const previousRef = useRef(current);
+  useEffect(() => {
+    if (previousRef.current === current) {
+      return;
+    }
+    previousRef.current = current;
+    if (open === true) {
+      focusDialogStepStart(stepRef.current, firstField);
+    }
+  }, [current, open, firstField]);
+  const focusOnOpen = useCallback(
+    (event: Event): void => {
+      if (focusFirstStep === true && current === 0) {
+        event.preventDefault();
+        focusDialogStepStart(stepRef.current, firstField);
+      }
+    },
+    [current, firstField, focusFirstStep],
+  );
   return (
-    <div className={STEP_LAYOUT} data-dialog-steps="" ref={ref}>
-      <ol
-        className="font-(family-name:--label-font) all-small-caps -mt-1 flex list-none items-center gap-2 p-0 font-semibold text-muted text-sm tracking-(--label-tracking)"
-        aria-label={label}
-      >
-        {steps.map((name, index) => {
-          let mark: "step" | undefined;
-          let number = "border-current";
-          if (index === current) {
-            mark = "step";
-            number = "border-(--rubric) bg-(--rubric) text-field";
-          }
-          return (
-            <li
-              key={name}
-              className="inline-flex items-center gap-1.5 aria-[current=step]:text-foreground"
-              aria-current={mark}
-            >
-              {index > 0 && <StepMark className="me-1" />}
-              <span
-                className={`normal-caps inline-grid size-4.5 place-items-center rounded-full border text-step-number leading-none tracking-normal ${number}`}
-                aria-hidden="true"
+    <FormDialog {...dialog} open={open} onOpenAutoFocus={focusOnOpen}>
+      <div className={STEP_LAYOUT} data-dialog-steps="" ref={stepRef}>
+        <ol
+          className="font-(family-name:--label-font) all-small-caps -mt-1 flex list-none items-center gap-2 p-0 font-semibold text-muted text-sm tracking-(--label-tracking)"
+          aria-label={label}
+        >
+          {steps.map((name, index) => {
+            let mark: "step" | undefined;
+            let number = "border-current";
+            if (index === current) {
+              mark = "step";
+              number = "border-(--rubric) bg-(--rubric) text-field";
+            }
+            return (
+              <li
+                key={name}
+                className="inline-flex items-center gap-1.5 aria-[current=step]:text-foreground"
+                aria-current={mark}
               >
-                {formatCount(index + 1)}
-              </span>
-              {name}
-            </li>
-          );
-        })}
-      </ol>
-      {children}
-    </div>
+                {index > 0 && <StepMark className="me-1" />}
+                <span
+                  className={`normal-caps inline-grid size-4.5 place-items-center rounded-full border text-step-number leading-none tracking-normal ${number}`}
+                  aria-hidden="true"
+                >
+                  {formatCount(index + 1)}
+                </span>
+                {name}
+              </li>
+            );
+          })}
+        </ol>
+        <StepBackContext value={back}>{children}</StepBackContext>
+      </div>
+    </FormDialog>
   );
 }
 
@@ -188,12 +244,14 @@ function DialogStepFoot({
   readonly backLabel?: string;
   readonly onBack?: (() => void) | undefined;
 }): JSX.Element {
+  const back = use(StepBackContext);
+  const goBack = onBack ?? back?.run;
   return (
     <div className="sticky bottom-0 z-10 mt-1 flex flex-wrap items-center justify-end gap-2 border-line/30 border-t bg-surface pt-3">
-      {onBack !== undefined && (
-        <Button variant="quiet" className="me-auto" onClick={onBack}>
+      {goBack !== undefined && (
+        <Button variant="quiet" className="me-auto" onClick={goBack}>
           <Icon name="chevron-left" />
-          {backLabel}
+          {backLabel ?? back?.label}
         </Button>
       )}
       {children}
@@ -206,5 +264,5 @@ export {
   DialogChoices,
   DialogStepFoot,
   DialogStepForm,
-  DialogSteps,
+  StepDialog,
 };

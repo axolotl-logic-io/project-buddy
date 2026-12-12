@@ -18,7 +18,7 @@ const BROWSER_FILE = "test/component-integration/example.browser.test.tsx";
 const SPEC_FILE = "test/system/example.spec.ts";
 
 const VITEST_SOURCE = `
-describe("use_case_reply_order", () => {
+describe("use_case_change_tasks", () => {
   test("keeps its place", { tags: ["${QUARANTINE_TAG}"] }, () => {});
   test("stays", () => {});
 });
@@ -49,7 +49,7 @@ function entry(file: string, title: string): QuarantinedTest {
 }
 
 const ENTRIES = [
-  entry(VITEST_FILE, "use_case_reply_order > keeps its place"),
+  entry(VITEST_FILE, "use_case_change_tasks > keeps its place"),
   entry(VITEST_FILE, "case %s"),
   entry(BROWSER_FILE, "the theme picker"),
   entry(SPEC_FILE, "signing out > use_case_sign_out"),
@@ -85,20 +85,20 @@ test.each\`
 
   test("names a tagged test the list is missing", () => {
     expect(quarantineProblems(SOURCES, ENTRIES.slice(1))).toStrictEqual([
-      `${VITEST_FILE} > use_case_reply_order > keeps its place: carries the quarantine tag but is missing from test/quarantine.mts. Add it with its flake's open issue and today's date.`,
+      `${VITEST_FILE} > use_case_change_tasks > keeps its place: carries the quarantine tag but is missing from test/quarantine.mts. Add it with its flake's open issue and today's date.`,
     ]);
   });
 
   test("names an entry whose test carries no tag", () => {
-    const stale = entry(VITEST_FILE, "use_case_reply_order > stays");
+    const stale = entry(VITEST_FILE, "use_case_change_tasks > stays");
 
     expect(quarantineProblems(SOURCES, [...ENTRIES, stale])).toStrictEqual([
-      `${VITEST_FILE} > use_case_reply_order > stays: test/quarantine.mts lists it, but no test or group of that title carries the quarantine tag. Tag it, or take it off the list.`,
+      `${VITEST_FILE} > use_case_change_tasks > stays: test/quarantine.mts lists it, but no test or group of that title carries the quarantine tag. Tag it, or take it off the list.`,
     ]);
   });
 
   test("rejects an entry without an issue, with a malformed day or listed twice", () => {
-    const title = "use_case_reply_order > keeps its place";
+    const title = "use_case_change_tasks > keeps its place";
     const entries = [
       { ...entry(VITEST_FILE, title), issue: 0, since: "2026-02-30" },
       entry(VITEST_FILE, title),
@@ -167,7 +167,7 @@ describe("quarantine scan", () => {
     "requires evidence when another primary test is marked %s",
     (modifier) => {
       const source = `
-describe("use_case_reply_order", () => {
+describe("use_case_change_tasks", () => {
   test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {});
   test.${modifier}("steady", () => {});
 });`;
@@ -175,7 +175,7 @@ describe("use_case_reply_order", () => {
       expect(
         quarantinedUseCasesIn(
           [[VITEST_FILE, source]],
-          [entry(VITEST_FILE, "use_case_reply_order > flaky")],
+          [entry(VITEST_FILE, "use_case_change_tasks > flaky")],
         ),
       ).toStrictEqual(new Set());
     },
@@ -198,7 +198,7 @@ describe("use_case_reply_order", () => {
 
   test("checks rendered title evidence, so a slug in a test body never excuses a use case", () => {
     const source = `test("flaky", { tags: ["${QUARANTINE_TAG}"] }, () => {
-    log("use_case_reply_order");
+    log("use_case_change_tasks");
   });`;
 
     expect(

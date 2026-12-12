@@ -1,11 +1,7 @@
 import { isPast } from "@/lists/dates.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
-import {
-  type LocalDate,
-  streakChains,
-  type TaskHistory,
-} from "@/streaks/streaks.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 
 // Whether an item's text holds the search, ignoring case.
 function holds({ text }: ListItem, search: string): boolean {
@@ -32,27 +28,4 @@ function shownItems(
   );
 }
 
-// Only numbered, recurring tasks have a streak to display.
-function itemStreaks(
-  items: readonly ListItem[],
-  history: TaskHistory | undefined,
-): ReturnType<typeof streakChains> {
-  if (history === undefined) {
-    return new Map();
-  }
-  return streakChains(
-    history,
-    items.flatMap(
-      ({ taskNumber, text, checkedOff, recurring, cadence, createdAt }) => {
-        if (taskNumber === null || !recurring) {
-          return [];
-        }
-        return [
-          { number: taskNumber, text, cadence, done: checkedOff, createdAt },
-        ];
-      },
-    ),
-  );
-}
-
-export { holds, itemStreaks, shownItems };
+export { holds, shownItems };

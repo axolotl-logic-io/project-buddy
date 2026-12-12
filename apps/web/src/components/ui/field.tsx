@@ -30,8 +30,8 @@ interface FieldWords {
 // error shows.
 interface ControlWiring {
   readonly id: string;
-  readonly "aria-describedby"?: string;
-  readonly "aria-invalid"?: true;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
 }
 
 // A control's own attributes. className adds utilities to the field's look,
@@ -50,17 +50,17 @@ function useFieldIds({ hint, error }: FieldWords): {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const wiring: ControlWiring = { id };
   const describedBy: string[] = [];
   if (hint !== undefined) {
     describedBy.push(hintId);
   }
-  let wiring: ControlWiring = { id };
   if (error !== undefined) {
     describedBy.push(errorId);
-    wiring = { ...wiring, "aria-invalid": true };
+    wiring["aria-invalid"] = true;
   }
   if (describedBy.length > 0) {
-    wiring = { ...wiring, "aria-describedby": describedBy.join(" ") };
+    wiring["aria-describedby"] = describedBy.join(" ");
   }
   return { hintId, errorId, wiring };
 }
@@ -121,14 +121,13 @@ export function TextField({
   label,
   hint,
   error,
-  className = "",
   ...input
 }: FieldWords & ControlProps<"input">): JSX.Element {
   const words = { label, hint, error };
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <TextInput className={className} {...input} {...ids.wiring} />
+      <TextInput {...input} {...ids.wiring} />
     </FieldFrame>
   );
 }
@@ -138,14 +137,13 @@ export function TextAreaField({
   label,
   hint,
   error,
-  className = "",
   ...textarea
 }: FieldWords & ControlProps<"textarea">): JSX.Element {
   const words = { label, hint, error };
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <TextArea className={className} {...textarea} {...ids.wiring} />
+      <TextArea {...textarea} {...ids.wiring} />
     </FieldFrame>
   );
 }

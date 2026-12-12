@@ -27,6 +27,7 @@ function TrailBand({
   const parents = items.slice(0, -1).filter(isLink);
   const nearest = parents.at(-1);
   const compactOnPhone =
+    compactTitle === true ||
     current.action !== undefined ||
     nearest?.href.startsWith("/quests/") === true;
   return (

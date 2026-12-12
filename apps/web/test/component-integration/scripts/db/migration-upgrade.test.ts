@@ -231,6 +231,83 @@ describe("database migration upgrade", () => {
     }
   });
 
+  test("retires performances and keeps their saved imprints", async ({
+    signal,
+  }) => {
+    const directory = scratchDirectory("pre-rites-retirement-migrations");
+    const suffix = randomBytes(DATABASE_SUFFIX_BYTES).toString("hex");
+    const database = scratchDatabase(`upg_${suffix}`);
+    const pool = openPool(database.url);
+    try {
+      await copyLegacyMigrations(directory, "0122_drop_rites_and_performances");
+      await resetDatabase(database, directory);
+      const { rows: before } = await pool.query(`
+        WITH owner AS (
+          INSERT INTO users (email, name, rites_enabled)
+          VALUES ('rite-owner@example.test', 'Owner', true) RETURNING id
+        ), rite AS (
+          INSERT INTO rites (user_id, name, first_message, replies)
+          SELECT id, 'Capture', 'What are you making?', '["Noted."]'::jsonb
+          FROM owner RETURNING user_id
+        ), quest AS (
+          INSERT INTO quests (user_id, name)
+          SELECT user_id, 'Pottery' FROM rite RETURNING id, user_id
+        ), scroll AS (
+          INSERT INTO lists (quest_id, name, type, position)
+          SELECT id, 'Ideas', 'plain', 0 FROM quest RETURNING id, quest_id
+        ), performance AS (
+          INSERT INTO performances (quest_id, list_id, rite_snapshot, added)
+          SELECT quest_id, id, '{"name":"Capture"}'::jsonb, 1 FROM scroll
+          RETURNING id, quest_id, list_id
+        ), message AS (
+          INSERT INTO performance_messages
+            (id, performance_id, user_id, author, text, reply, added, position)
+          SELECT gen_random_uuid(), performance.id, quest.user_id, 'Owner',
+                 'Mix the glaze', 'Noted.', 1, 0
+          FROM performance JOIN quest ON quest.id = performance.quest_id
+          RETURNING performance_id, text
+        )
+        INSERT INTO list_items (quest_id, list_id, position, text)
+        SELECT quest_id, list_id, 0, message.text FROM performance
+        JOIN message ON message.performance_id = performance.id
+        RETURNING id, quest_id, list_id, text
+      `);
+
+      expect(before).toHaveLength(1);
+
+      await migrateRelease(database.url, signal);
+
+      const { rows: after } = await pool.query(
+        "SELECT id, quest_id, list_id, text FROM list_items",
+      );
+
+      expect(after).toStrictEqual(before);
+
+      const { rows: retired } = await pool.query(`
+        SELECT
+          to_regclass('rites') AS rites,
+          to_regclass('performances') AS performances,
+          to_regclass('performance_messages') AS messages,
+          EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'users'
+              AND column_name = 'rites_enabled'
+          ) AS enabled
+      `);
+
+      expect(retired).toStrictEqual([
+        { rites: null, performances: null, messages: null, enabled: false },
+      ]);
+    } finally {
+      try {
+        await pool.end();
+        await dropDatabase(database);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    }
+  });
+
   test("renames duplicate lists at release and protects their new names", async ({
     signal,
   }) => {
@@ -298,7 +375,7 @@ describe("database migration upgrade", () => {
     }
   });
 
-  test("keeps one fighter record per user in overlapping fights at release", async ({
+  test("releases active quest fighters without deleting their fight history", async ({
     signal,
   }) => {
     const directory = scratchDirectory("pre-fighters-migrations");
@@ -328,7 +405,7 @@ describe("database migration upgrade", () => {
         {
           name: "Guest",
           scope: "Early",
-          reason: null,
+          reason: "release",
           joined: "2025-01-05",
           closed: false,
         },
@@ -342,7 +419,7 @@ describe("database migration upgrade", () => {
         {
           name: "Member",
           scope: "Recent",
-          reason: null,
+          reason: "release",
           joined: "2025-01-06",
           closed: false,
         },
@@ -376,16 +453,19 @@ describe("database migration upgrade", () => {
         },
       ]);
 
-      await expect(
-        pool.query(`
-    INSERT INTO fighters (fight_id, user_id, joined_at)
-    SELECT f.id, u.id, now() FROM users u, fights f JOIN quests q ON q.id = f.quest_id
-    WHERE u.email = 'overlap-owner@example.test' AND q.name = 'Recent'
-  `),
-      ).rejects.toMatchObject({
-        code: "23505",
-        constraint: "fighters_one_active_idx",
-      });
+      const solo = await pool.query(`
+        WITH home AS (
+          INSERT INTO fights (user_id, started_by, monster, started_at)
+          SELECT id, id, 'ink-imp', now() FROM users
+          WHERE email = 'overlap-member@example.test'
+          RETURNING id, user_id
+        )
+        INSERT INTO fighters (fight_id, user_id, joined_at)
+        SELECT id, user_id, now() FROM home
+        RETURNING fight_id
+      `);
+
+      expect(solo.rows).toHaveLength(1);
     } finally {
       try {
         await pool.end();

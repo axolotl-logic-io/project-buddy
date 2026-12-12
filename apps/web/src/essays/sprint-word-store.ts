@@ -9,12 +9,7 @@ import { withAppErrors } from "@/errors/to-app-error.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { keepQuestRead, keepQuestsRead } from "@/quests/quest-reads.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
-import {
-  phaseStartMs,
-  sprintStartMs,
-  timerPath,
-  timerPhaseAt,
-} from "@/timer/schedule.ts";
+import { sprintStartMs, timerPath, timerPhaseAt } from "@/timer/schedule.ts";
 import {
   type FollowedTimer,
   type Sprint,
@@ -138,23 +133,22 @@ function countSprints(
       index += 1;
       timer = timers.at(index);
     }
-    if (timer !== undefined && at >= timer.fromMs) {
+    if (
+      timer !== undefined &&
+      at >= Math.max(timer.fromMs, timer.schedule.startMs)
+    ) {
       const { schedule } = timer;
-      if (
-        at >= schedule.startMs &&
-        timerPhaseAt(schedule, at).kind === "work"
-      ) {
-        const startMs = phaseStartMs(schedule, at);
-        if (startMs !== undefined) {
-          const key = `${timerPath(schedule)}/${startMs}`;
-          const previous = sprints.get(key);
-          sprints.set(key, {
-            schedule,
-            startMs,
-            words: (previous?.words ?? 0) + words,
-            writtenToday: previous?.writtenToday === true || at >= dayStart,
-          });
-        }
+      const phase = timerPhaseAt(schedule, at);
+      if (phase.kind === "work") {
+        const { startMs } = phase;
+        const key = `${timerPath(schedule)}/${startMs}`;
+        const previous = sprints.get(key);
+        sprints.set(key, {
+          schedule,
+          startMs,
+          words: (previous?.words ?? 0) + words,
+          writtenToday: previous?.writtenToday === true || at >= dayStart,
+        });
       }
     }
   }

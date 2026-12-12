@@ -3,7 +3,6 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { getDb } from "@/db/client.ts";
 import { circleStart } from "@/experience/experience.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
-import { badlandsHref } from "@/fights/fight-view.ts";
 import { ACTIVE_MONSTERS, type Monster } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
@@ -11,7 +10,6 @@ import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
 import { BURNOUT_WISP, SNOOZE_IMP } from "../support/fights-test-kit.ts";
-import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -25,16 +23,6 @@ import {
   seedHits,
   stretchSquare,
 } from "./badlands-fight-test-kit.ts";
-import {
-  checkOff,
-  fighting,
-  openThesis,
-  QUEST,
-  seedErrandHits,
-  seedThesisHits,
-  thesis,
-  daysAgo as thesisDaysAgo,
-} from "./quest-fight-test-kit.ts";
 
 const PROFILE = "/profile";
 const EARLIER_SLAYING_DAYS_AGO = 8;
@@ -147,69 +135,52 @@ test.describe("use_case_bestiary", () => {
     ).toBeVisible();
   });
 
-  test("the latest slaying shows where it happened", async ({
+  test("historical quest slayings remain visible with their location", async ({
     account,
-    otherAccount,
     page,
     testData,
   }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    await seedFight(
-      account,
-      SNOOZE_IMP.id,
-      thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1),
-      {
-        slainAt: thesisDaysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
-      },
-    );
-    const previousHits = SNOOZE_IMP.hitPoints - 1;
-    await fighting(setup, previousHits, SNOOZE_IMP);
-    await seedThesisHits(setup, previousHits);
-    await openThesis(page, account, setup);
-    await click(checkOff(page));
-    await questPanel.open(page, { docked: true });
-    await questPanel.show(page, "fight");
-    await expect(
-      page.getByRole(...named("link", FIGHTS_COPY.choose)),
-    ).toBeVisible();
+    const setup = await life(account, testData);
+    const quest = await testData.quest("Thesis");
+    const startedAt = daysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1);
+    const slainAt = daysAgo(setup, EARLIER_SLAYING_DAYS_AGO);
+    await seedFight(account, SNOOZE_IMP.id, startedAt, {
+      quest: quest.id,
+      slainAt,
+    });
     await open(page, PROFILE);
     const imp = row(page, SNOOZE_IMP.name);
-    await expect(imp.getByText("Slain 2 times", { exact: true })).toBeVisible();
-    await expect(
-      imp.getByText(DATE.format(new Date(setup.today)), { exact: true }),
-    ).toBeVisible();
-    await expect(imp.getByRole(...named("link", QUEST))).toHaveAttribute(
+    await expect(imp.getByText("Slain once", { exact: true })).toBeVisible();
+    await expect(imp.getByText(DATE.format(slainAt), { exact: true })).toBeVisible();
+    await expect(imp.getByRole(...named("link", quest.name))).toHaveAttribute(
       "href",
-      `/quests/${setup.quest.id}`,
+      `/quests/${quest.id}`,
     );
   });
 
-  test("a shared slaying counts for each member", async ({
+  test("historical shared slayings remain counted for each fighter", async ({
     account,
     otherAccount,
     page,
     newDevice,
     testData,
   }) => {
-    const setup = await thesis(account, otherAccount, testData);
-    const previousHits = BURNOUT_WISP.hitPoints - 1;
-    await fighting(setup);
-    await seedErrandHits(setup, testData, previousHits);
-    await openThesis(page, otherAccount, setup);
-    await click(checkOff(page));
-    await questPanel.open(page, { docked: true });
-    await questPanel.show(page, "fight");
-    await expect(
-      page.getByRole(...named("link", FIGHTS_COPY.choose)),
-    ).toBeVisible();
-    await open(page, PROFILE);
+    const setup = await life(account, testData);
+    const quest = await testData.quest("Thesis");
+    const startedAt = daysAgo(setup, EARLIER_SLAYING_DAYS_AGO + 1);
+    await seedFight(account, BURNOUT_WISP.id, startedAt, {
+      quest: quest.id,
+      members: [otherAccount],
+      slainAt: daysAgo(setup, EARLIER_SLAYING_DAYS_AGO),
+    });
+    await logIn(page, account, PROFILE);
     await expect(
       row(page, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
-    const owner = await (await newDevice()).newPage();
-    await logIn(owner, account, PROFILE);
+    const member = await (await newDevice()).newPage();
+    await logIn(member, otherAccount, PROFILE);
     await expect(
-      row(owner, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
+      row(member, BURNOUT_WISP.name).getByText("Slain once", { exact: true }),
     ).toBeVisible();
   });
 

@@ -9,13 +9,14 @@ import type { JSX } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { ListPage } from "@/components/list-page.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { saveListAction } from "@/lists/list-actions.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { REORDER_COPY } from "@/ui/copy/reorder.ts";
@@ -68,7 +69,8 @@ const ITEMS = [PASSPORT, DENTIST, INK].map((text, index) =>
 
 function shownList(contents: readonly ListItem[]): JSX.Element {
   return (
-    <ListPage
+    <EditableScroll
+      view="page"
       questId={QUEST_ID}
       list={TASKS}
       contents={contents}
@@ -83,9 +85,7 @@ function shownList(contents: readonly ListItem[]): JSX.Element {
           lists: [ERRANDS],
         },
       ]}
-      history={undefined}
       tallies={undefined}
-      rites={undefined}
       today={undefined}
     />
   );
@@ -127,6 +127,42 @@ describe("use_case_quest_lists", () => {
     const done = page.getByRole(...named("list", LISTS_COPY.done));
 
     await expect.element(done.getByText(INK)).toBeVisible();
+  });
+
+  test("opening a task by its text lets the writer cancel changes to text and cadence", {
+    tags: ["keyboard-focus"],
+  }, async () => {
+    vi.mocked(changeListItemAction).mockClear();
+    await renderPage();
+    const opener = row(PASSPORT).getByRole(
+      ...named(
+        "button",
+        EDITABLE_LIST_COPY.edit(LISTS_COPY.editListItem("task"), PASSPORT),
+      ),
+    );
+    await opener.click();
+    const dialog = page.getByRole(
+      ...named("dialog", LISTS_COPY.editListItem("task")),
+    );
+    const text = dialog.getByRole("textbox");
+    await expect.element(text).toHaveValue(PASSPORT);
+    await text.fill("Pick up the passport");
+    await dialog.getByRole(...named("button", "Repeat: One-off")).click();
+    await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
+    await expect
+      .element(dialog.getByRole(...named("button", "Repeat: Weekly")))
+      .toBeVisible();
+    await expect.element(text).toHaveFocus();
+    await dialog.getByRole(...named("button", LISTS_COPY.cancel)).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(opener).toHaveFocus();
+    await opener.click();
+    await expect.element(text).toHaveValue(PASSPORT);
+    await expect
+      .element(dialog.getByRole(...named("button", "Repeat: One-off")))
+      .toBeVisible();
+    expect(changeListItemAction).not.toHaveBeenCalled();
   });
 
   test("the gear opens the list's settings in a dialog, and Escape closes it", {

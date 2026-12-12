@@ -71,19 +71,13 @@ async function pinnedNames(
 }
 
 describe("use_case_pin_lists", () => {
-  test("a quest's first list starts pinned, and lists made later start unpinned", async () => {
-    const owner = await testUser();
-    const { quest, tasks, ideas, quotes, dates } = await questOfFour(owner);
-
-    await expect(
-      pinnedNames(owner, quest, [tasks, ideas, quotes, dates]),
-    ).resolves.toStrictEqual([tasks.name]);
-  });
-
-  test("pins a list after the others, and unpins it", async () => {
+  test("only Tasks starts pinned, and other scrolls pin after it and can be unpinned", async () => {
     const owner = await testUser();
     const { quest, tasks, ideas, quotes, dates } = await questOfFour(owner);
     const all = [tasks, ideas, quotes, dates];
+    await expect(pinnedNames(owner, quest, all)).resolves.toStrictEqual([
+      tasks.name,
+    ]);
 
     await expect(pinList(owner.id, quest.id, dates.id, true)).resolves.toBe(
       "saved",

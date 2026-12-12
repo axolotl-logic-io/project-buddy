@@ -1,27 +1,35 @@
 "use client";
 
+import type { Route } from "next";
 import {
   type JSX,
   type ReactNode,
   startTransition,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
+import type { PinChanger } from "@/components/folio-list.ts";
+import { Notes } from "@/components/notes.tsx";
+import { PinnedListCard } from "@/components/pinned-list-card.tsx";
 import { ScrollEmpty, ScrollSection } from "@/components/scroll-heading.tsx";
 import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { Icon } from "@/components/ui/icon.tsx";
 import {
   ReorderableItem,
   ReorderableList,
   ReorderHandle,
-} from "@/components/ui/reorderable-list.tsx";
+} from "@/components/ui/placement.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
+import type { List } from "@/lists/list-store.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
@@ -38,16 +46,17 @@ import type {
   ZoteroReferenceId,
 } from "@/zotero/zotero.ts";
 import { changeZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
-import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
-import {
-  REFERENCE_BODY,
-  REFERENCE_LIST,
-  REFERENCE_ROW,
-} from "./reference-classes.ts";
-import { ReferenceNotes } from "./zotero-notes.tsx";
+import type {
+  ZoteroReference,
+  ZoteroReferenceSummary,
+} from "@/zotero/zotero-list-store.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const FILTERS_COPY: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
+const REFERENCE_LIST = "zotero-references flex flex-col";
+const REFERENCE_ROW =
+  "flex items-start gap-2 px-2.5 py-2 not-first:border-line/30 not-first:border-t";
+const REFERENCE_BODY = "flex min-w-0 flex-1 flex-col gap-1";
 const WORKS_COLUMNS = "@container/works flex flex-col";
 const WORKS_LABEL =
   "flex items-center gap-2 after:h-px after:flex-1 after:bg-line/40";
@@ -80,6 +89,101 @@ function WorksCitedText({
       })}
       {children}
     </span>
+  );
+}
+
+function ReferenceEntry({
+  entry,
+  numerals,
+  children,
+}: {
+  readonly entry: WorksCitedEntry;
+  readonly numerals?: readonly string[];
+  readonly children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className={REFERENCE_BODY}>
+      <WorksCitedText entry={entry}>
+        {numerals !== undefined && numerals.length > 0 && (
+          <sup
+            className="font-(family-name:--initial-font) text-(color:--rubric) ms-0.5 font-semibold text-xs"
+            aria-hidden="true"
+          >
+            {numerals.join(" ")}
+          </sup>
+        )}
+      </WorksCitedText>
+      {children}
+    </div>
+  );
+}
+
+function PinnedZoteroReferences({
+  list,
+  references,
+  href,
+  onPin,
+}: {
+  readonly list: List;
+  readonly references: readonly ZoteroReferenceSummary[];
+  readonly href: Route;
+  readonly onPin: PinChanger;
+}): JSX.Element {
+  const buriedId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useCallback((): void => {
+    setExpanded((shown) => !shown);
+  }, []);
+  const { open, buried } = splitReferences(references);
+  function rows(
+    label: string,
+    entries: readonly ZoteroReferenceSummary[],
+  ): JSX.Element {
+    return (
+      <ul aria-label={label} className={REFERENCE_LIST}>
+        {entries.map(({ id, entry }) => (
+          <li key={id} className={REFERENCE_ROW}>
+            <ReferenceEntry entry={entry} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <PinnedListCard
+      list={list}
+      href={href}
+      size={COPY.count(open.length)}
+      onPin={onPin}
+    >
+      {open.length > 0 && rows(list.name, open)}
+      {buried.length > 0 && (
+        <>
+          <div className="-mx-1.5 flex flex-wrap items-center gap-x-1 border-line/50 border-t text-sm [.pinned-head+&]:border-t-0">
+            <Button
+              variant="quiet"
+              className="group ms-auto gap-1 px-2 font-normal text-muted text-sm no-underline hover:text-foreground"
+              aria-expanded={expanded}
+              aria-controls={buriedId}
+              onClick={toggle}
+            >
+              <Icon
+                className="group-aria-expanded:rotate-90"
+                name="chevron-right"
+              />
+              {QUEST_OVERVIEW_COPY.pinned.buried(buried.length)}
+            </Button>
+          </div>
+          <div
+            id={buriedId}
+            className="border-line/30 border-t py-1"
+            hidden={expanded === false}
+          >
+            {rows(COPY.buried, buried)}
+          </div>
+        </>
+      )}
+    </PinnedListCard>
   );
 }
 
@@ -193,17 +297,7 @@ function ReferenceRow({
           label={COPY.check(text)}
         />
       )}
-      <div className={REFERENCE_BODY}>
-        <WorksCitedText entry={reference.entry}>
-          {numerals.length > 0 && (
-            <sup
-              className="font-(family-name:--initial-font) text-(color:--rubric) ms-0.5 font-semibold text-xs"
-              aria-hidden="true"
-            >
-              {numerals.join(" ")}
-            </sup>
-          )}
-        </WorksCitedText>
+      <ReferenceEntry entry={reference.entry} numerals={numerals}>
         <span className="flex flex-wrap gap-3 text-sm">
           {reference.pending !== undefined && (
             <span className="text-muted text-sm italic">{COPY.waiting}</span>
@@ -220,7 +314,7 @@ function ReferenceRow({
             </a>
           )}
         </span>
-      </div>
+      </ReferenceEntry>
       <span className="editable-actions">
         <ReorderHandle id={reference.id} text={text} />
         <ActionsMenu label={COPY.actions(text)} triggerRef={moreRef}>
@@ -229,7 +323,7 @@ function ReferenceRow({
           </MenuAction>
         </ActionsMenu>
       </span>
-      <ReferenceNotes
+      <Notes
         place={{ questId, listId, referenceId: reference.id }}
         entry={text}
         notes={reference.notes}
@@ -369,4 +463,4 @@ function ZoteroReferences({
   );
 }
 
-export { WorksCitedText, ZoteroReferences };
+export { PinnedZoteroReferences, WorksCitedText, ZoteroReferences };

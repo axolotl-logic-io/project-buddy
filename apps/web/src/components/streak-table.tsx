@@ -14,8 +14,9 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
-import { HomeAdd } from "@/components/home-add.tsx";
-import { editorFor, useListChangeAction } from "@/components/list-changes.ts";
+import { HomeImprintAdd } from "@/components/imprint-composer.tsx";
+import type { ImprintDraft, Refuse } from "@/components/imprint-draft.ts";
+import { useListChangeAction } from "@/components/list-changes.ts";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
 import { Button } from "@/components/ui/button.tsx";
@@ -47,7 +48,7 @@ import {
   periodOf,
   STREAK_TABLE_PERIODS,
   sharedPeriods,
-  streakChains,
+  streakLengths,
   withMark,
 } from "@/streaks/streaks.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
@@ -55,12 +56,10 @@ import { formatCount } from "@/ui/copy/count.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
-const TASK_EDITOR = editorFor("task");
-
 type AddTask = (
-  cadence: Cadence | undefined,
   list: StreakTaskList,
-  text: string,
+  draft: ImprintDraft,
+  refuse: Refuse,
   section: Cadence,
 ) => Promise<boolean>;
 
@@ -178,7 +177,7 @@ function QuestRows({
   readonly onMark: (change: Mark) => void;
 }): JSX.Element {
   const { quest, history, tasks } = entry;
-  const chains = streakChains(history, tasks);
+  const lengths = streakLengths(history, tasks);
   const rows = markRows(history, tasks, dates);
   const current = periodOf(history.today, cadence);
   return (
@@ -195,7 +194,7 @@ function QuestRows({
         </th>
       </tr>
       {rows.map((row) => {
-        const streak = chains.get(row.number)?.streak ?? 0;
+        const streak = lengths.get(row.number) ?? 0;
         return (
           <tr
             className={`${STREAK_ROW} border-line/40 border-t nth-2:border-t-0`}
@@ -245,7 +244,6 @@ function CadenceTable({
   taskLists,
   busy,
   notice,
-  problem,
   onAdd,
   onMark,
 }: {
@@ -255,7 +253,6 @@ function CadenceTable({
   readonly taskLists: StreakTaskLists;
   readonly busy: boolean;
   readonly notice: ReactNode;
-  readonly problem: string | undefined;
   readonly onAdd: AddTask;
   readonly onMark: (change: Mark) => void;
 }): JSX.Element {
@@ -264,9 +261,9 @@ function CadenceTable({
   const add = useCallback(
     (
       list: StreakTaskList,
-      text: string,
-      selected: Cadence | undefined,
-    ): Promise<boolean> => onAdd(selected, list, text, cadence),
+      draft: ImprintDraft,
+      refuse: Refuse,
+    ): Promise<boolean> => onAdd(list, draft, refuse, cadence),
     [cadence, onAdd],
   );
   const dates = sharedPeriods(
@@ -323,16 +320,13 @@ function CadenceTable({
         </table>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <HomeAdd
-          words={{
-            button: HOME_COPY.addTask(cadence),
-            field: HOME_COPY.taskField,
-          }}
-          validate={TASK_EDITOR.validate}
+        <HomeImprintAdd
+          title={HOME_COPY.addTask(cadence)}
+          field={{ label: HOME_COPY.taskField }}
+          type="task"
           choices={taskLists.choices}
           defaultList={taskLists.defaults[cadence]}
           defaultCadence={cadence}
-          problem={problem}
           busy={busy}
           onAdd={add}
         />
@@ -386,15 +380,16 @@ function StreakTable({
   const noticesRef = useRef<HTMLDivElement>(null);
   const onAdd = useCallback(
     (
-      cadence: Cadence | undefined,
       { questId, questName, id, name }: StreakTaskList,
-      text: string,
+      { text, cadence }: ImprintDraft,
+      formProblem: Refuse,
       section: Cadence,
     ): Promise<boolean> => {
       setLatest({ kind: "add", cadence: section });
       return run(
         { questId, listId: id, change: { kind: "add", text, cadence } },
         {
+          formProblem,
           savedStatus: HOME_COPY.taskAdded(text, questName, name),
         },
       );
@@ -471,7 +466,6 @@ function StreakTable({
             busy={busy}
             cadence={cadence}
             key={cadence}
-            problem={add.problem}
             notice={
               <NoticeSlot fresh={kind ?? ""}>
                 <div ref={focusRef} tabIndex={-1}>

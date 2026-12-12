@@ -22,7 +22,6 @@ import { HealthMeter } from "@/components/ui/health-meter.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { ProgressBar } from "@/components/ui/progress-bar.tsx";
-import { TextLink } from "@/components/ui/typography.tsx";
 import {
   VitalLabel,
   VitalRows,
@@ -272,16 +271,6 @@ function FightCardContents({
       },
     );
   }, [fight, focusHeading, start]);
-  const join = useCallback((): void => {
-    if (fight?.quest === undefined) {
-      return;
-    }
-    focusHeading();
-    start(
-      { kind: "join", fight: fight.id, quest: fight.quest.id },
-      { status: FIGHTS_COPY.joined(fight.monster.name) },
-    );
-  }, [fight, focusHeading, start]);
   const undo = useCallback((): void => {
     if (undoFight === undefined) {
       return;
@@ -460,12 +449,9 @@ function FightCardContents({
                     {labelQuest !== undefined && quest !== labelQuest.id && (
                       <>
                         {FIGHTS_COPY.questLabelSeparator}
-                        <TextLink
-                          className="wrap-anywhere inline-flex min-h-6 min-w-6 max-w-full items-center normal-case"
-                          href={`/quests/${labelQuest.id}`}
-                        >
+                        <span className="wrap-anywhere normal-case">
                           {labelQuest.name}
-                        </TextLink>
+                        </span>
                       </>
                     )}
                   </p>
@@ -484,16 +470,6 @@ function FightCardContents({
               )}
               {fight !== undefined && (
                 <>
-                  {!fight.participating && (
-                    <Button
-                      className="area-fight-action self-start justify-self-end text-sm"
-                      disabled={busy || blockers.length > 0}
-                      onClick={join}
-                      variant="outline"
-                    >
-                      {FIGHTS_COPY.join}
-                    </Button>
-                  )}
                   {fight.monster.line !== "" && (
                     <p className={FIGHT_LINE}>{fight.monster.line}</p>
                   )}
@@ -532,7 +508,10 @@ function FightCardContents({
                     className="self-start text-sm"
                     variant="outline"
                   >
-                    <Link href={badlandsHref(quest)} onNavigate={follow}>
+                    <Link
+                      href={badlandsHref(onHome ? undefined : quest)}
+                      onNavigate={follow}
+                    >
                       {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
                     </Link>
                   </Button>

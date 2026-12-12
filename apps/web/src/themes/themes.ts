@@ -6,8 +6,7 @@
 // (it follows the operating system, not the user's mode). So every theme,
 // in every appearance, restyles all of them. contract.css clears Tailwind's own
 // colours, radii, shadows and font families, so of those scales only the
-// contract's utilities compile, plus Streamdown's names, which streamdown.css maps
-// for the Markdown alone and no component writes (streamdown-names.test.ts).
+// contract's utilities compile.
 //
 // The browser's fixed appearance choice lives in
 // theme-choice.ts, which saves it in a cookie and applies it before the
@@ -32,12 +31,9 @@
 //   sidebar-surface     quest sidebar                  bg-sidebar-surface
 //   secondary-surface   secondary buttons              bg-secondary-surface
 //   field           inside inputs, textareas, selects  bg-field
-//   code-surface    behind code                        bg-code-surface
 //   foreground      text, on any surface above         text-foreground
 //   muted           secondary text: hints, dates,      text-muted
-//                   empty states (not inside .markdown,
-//                   where streamdown.css makes --muted
-//                   Streamdown's surface colour)
+//                   empty states
 //   line            borders of controls and panels     border-line
 //   primary         the main action's fill; also text, bg-primary,
 //                   such as a hovered link             text-primary
@@ -61,11 +57,6 @@
 //                   draws it on every :focus-visible)  ring-focus
 //   shadow          the colour of shadows, used by     (no utility)
 //                   the shadow tokens below
-//   code-comment    syntax colours of highlighted      text-code-comment,
-//   code-keyword    code, on code-surface              text-code-keyword,
-//   code-string                                        text-code-string,
-//   code-function                                      text-code-function,
-//   code-constant                                      text-code-constant
 // A colour is an oklch() or rgb() value inside the sRGB gamut, so the
 // contrast test can read it (Biome rejects hex colours and light-dark()).
 //

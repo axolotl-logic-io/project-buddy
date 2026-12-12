@@ -146,8 +146,11 @@ describe("use_case_tally_lists", () => {
       kind: "remove",
       id: words.id,
     });
-    const version = removed.list?.version;
-    requireTestCondition(version !== undefined, "The tally was not removed");
+    requireTestCondition(
+      removed.result === "saved",
+      "The tally was not removed",
+    );
+    const { version } = removed;
 
     expect((await readQuestTallies(owner.id, quest.id))?.tallies).toStrictEqual(
       [],
