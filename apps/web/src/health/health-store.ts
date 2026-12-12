@@ -1,6 +1,4 @@
-// Reads the facts for health, experience, fights and the Activity Log.
-// Shared fights can depend on a participant's health in other quests.
-// Only the reader's own activity and the fights open to them leave this store.
+// Reads the facts for health, experience and fights.
 import {
   and,
   asc,
@@ -15,13 +13,11 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
   checkOffInQuestOpenTo,
   eventOwnedBy,
   listItemOpenTo,
-  listOpenTo,
   questOpenTo,
 } from "@/accounts/owner-scope.ts";
 import { type Database, getDb, type Transaction } from "@/db/client.ts";
@@ -45,9 +41,7 @@ import {
   FIGHT_ID,
   FIGHTER_ID,
   type Fight,
-  type Fighter,
   type FightId,
-  type FightScope,
   fightDeadline,
 } from "@/fights/fight.ts";
 import { canHit, type MonsterId, monsterById } from "@/fights/monsters.ts";
@@ -84,11 +78,6 @@ interface OpenQuest extends QuestRef {
   readonly timeZone: string;
 }
 
-interface Item {
-  readonly text: string;
-  readonly list: string;
-}
-
 function cadenceOf(value: string): Cadence {
   return CADENCES.find((each) => each === value) ?? "daily";
 }
@@ -116,56 +105,6 @@ async function openQuests(
       return [[questId, { id: questId, name, timeZone }]];
     }),
   );
-}
-
-// The list items the user's events name, while their quests are open to
-// them: a check-off's task by its quest and number, an addition's item by
-// its id.
-async function namedItems(
-  db: Database,
-  user: UserId,
-  rows: readonly { readonly questId: string | null; readonly source: string }[],
-): Promise<ReadonlyMap<string, Item>> {
-  const keys = rows.flatMap(({ questId, source }) => {
-    if (questId === null) {
-      return [];
-    }
-    return [`${questId} ${source}`, source];
-  });
-  if (keys.length === 0) {
-    return new Map();
-  }
-  const found = await db
-    .select({
-      id: listItems.id,
-      questId: listItems.questId,
-      number: listItems.taskNumber,
-      text: listItems.text,
-      list: lists.name,
-    })
-    .from(listItems)
-    .innerJoin(lists, eq(lists.id, listItems.listId))
-    .where(
-      and(
-        listItemOpenTo(user),
-        listOpenTo(user),
-        or(
-          inArray(sql`${listItems.id}::text`, keys),
-          inArray(
-            sql`${listItems.questId}::text || ' ' || ${listItems.taskNumber}::text`,
-            keys,
-          ),
-        ),
-      ),
-    );
-  const named = new Map<string, Item>();
-  for (const { id, questId, number, text, list } of found) {
-    named.set(id, { text, list });
-    if (number !== null) {
-      named.set(`${questId} ${number}`, { text, list });
-    }
-  }
-  return named;
 }
 
 // The user's events and healing they received from shared check-offs.
@@ -203,11 +142,6 @@ async function recordedEvents(
         ),
     )
     .orderBy(asc(events.gainedAt), asc(events.id));
-  const items = await namedItems(
-    db,
-    user,
-    rows.filter(({ event }) => event === "adding" || event === "checking-off"),
-  );
   const own: RecordedEvent[] = [];
   const receivedHealing: ReceivedHealing[] = [];
   for (const row of rows) {
@@ -223,12 +157,6 @@ async function recordedEvents(
       if (questId !== undefined) {
         quest = open.get(questId);
       }
-      let item: Item | undefined;
-      if (event === "checking-off") {
-        item = items.get(`${row.questId ?? "null"} ${row.source}`);
-      } else if (event === "adding") {
-        item = items.get(row.source);
-      }
       let named: QuestRef | undefined;
       if (quest !== undefined) {
         named = { id: quest.id, name: quest.name };
@@ -236,11 +164,8 @@ async function recordedEvents(
       const checkOffQuestId = parseQuestId(row.questId ?? "");
       if (row.received) {
         receivedHealing.push({
-          id: row.id,
           recordedAt: row.recordedAt,
           checkOffQuestId,
-          quest: named,
-          subject: item?.text,
         });
       } else {
         own.push({
@@ -254,8 +179,6 @@ async function recordedEvents(
           recordedAt: row.recordedAt,
           timeZone: quest?.timeZone ?? timeZone,
           quest: named,
-          subject: item?.text,
-          list: item?.list,
           cadence: row.cadence ?? undefined,
         });
       }
@@ -388,12 +311,10 @@ async function watchedTasks(
 }
 
 const WORD_SAVE = z.object({
-  id: z.coerce.number(),
   essay: LIST_ID,
   at: z.coerce.date(),
   words: z.coerce.number(),
   quest: z.guid(),
-  title: z.string(),
   active: z.boolean(),
 });
 
@@ -434,7 +355,7 @@ async function essayFacts(
   // quest-day high. Other writers' changes affect the high for the essay.
   const result = await db.execute(sql`
     with changes as (
-      select w.*, l.name as title, l.quest_id as quest, q.status = 'active' as active,
+      select w.*, l.quest_id as quest, q.status = 'active' as active,
              ${dateInTimeZone(sql`w.at`, sql`owner.time_zone`)} as day,
              count(*) filter (where w.ends_change) over (
                partition by w.essay_id order by w.id rows between unbounded preceding and 1 preceding
@@ -449,10 +370,10 @@ async function essayFacts(
           sql`, `,
         )})
     ), whole as (
-      select max(id) as id, essay_id as essay, user_id, at, quest, title, active, day, kind,
+      select max(id) as id, essay_id as essay, user_id, at, quest, active, day, kind,
              sum(words_after - words_before) as delta
       from changes
-      group by essay_id, change, user_id, at, quest, title, active, day, kind
+      group by essay_id, change, user_id, at, quest, active, day, kind
       having bool_or(ends_change)
     ), totals as (
       select *, sum(delta) over (partition by essay, day order by id) as total
@@ -463,7 +384,7 @@ async function essayFacts(
       )) as words
       from totals
     )
-    select id, essay, at, words, quest, title, active
+    select essay, at, words, quest, active
     from gains where user_id = ${user}::uuid and kind = 'save' and delta > 0 and words > 0
     order by id
   `);
@@ -486,10 +407,6 @@ async function essayFacts(
 interface StoreFight extends Fight {
   readonly actorIds: readonly UserId[];
 }
-
-const starters = alias(users, "fight_starters");
-const fleers = alias(users, "fight_fleers");
-const closers = alias(users, "fight_closers");
 
 async function fightFacts(
   db: Database,
@@ -515,16 +432,13 @@ async function fightFacts(
   const rows = await db
     .select({
       record: fightRecords,
-      starter: sql<
-        string | null
-      >`coalesce(${starters.name}, ${starters.email})`,
-      fleer: sql<string | null>`coalesce(${fleers.name}, ${fleers.email})`,
-      closer: sql<string | null>`coalesce(${closers.name}, ${closers.email})`,
+      fighter: fighters,
     })
     .from(fightRecords)
-    .leftJoin(starters, eq(starters.id, fightRecords.startedBy))
-    .leftJoin(fleers, eq(fleers.id, fightRecords.fledBy))
-    .leftJoin(closers, eq(closers.id, fightRecords.closedBy))
+    .leftJoin(
+      fighters,
+      and(eq(fighters.fightId, fightRecords.id), eq(fighters.userId, user)),
+    )
     .where(
       and(
         or(
@@ -537,52 +451,34 @@ async function fightFacts(
             isNull(fightRecords.closedAt),
             inArray(fightRecords.questId, openQuestIds),
           ),
-          inArray(
-            fightRecords.id,
-            db
-              .select({ id: fighters.fightId })
-              .from(fighters)
-              .where(eq(fighters.userId, user)),
-          ),
+          isNotNull(fighters.id),
           inArray(fightRecords.id, latestQuestFights),
         ),
         lte(fightRecords.startedAt, now),
       ),
     )
-    .orderBy(asc(fightRecords.startedAt), asc(fightRecords.id));
-  const roster = await db
-    .select()
-    .from(fighters)
-    .where(
-      and(
-        eq(fighters.userId, user),
-        inArray(
-          fighters.fightId,
-          rows.map(({ record }) => record.id),
-        ),
-      ),
-    )
-    .orderBy(asc(fighters.joinedAt), asc(fighters.id));
-  const byFight = new Map<string, Fighter[]>();
-  for (const entry of roster) {
-    const fighter = { ...entry, id: FIGHTER_ID.parse(entry.id) };
-    byFight.set(entry.fightId, [
-      ...(byFight.get(entry.fightId) ?? []),
-      fighter,
-    ]);
-  }
+    .orderBy(
+      asc(fightRecords.startedAt),
+      asc(fightRecords.id),
+      asc(fighters.joinedAt),
+      asc(fighters.id),
+    );
 
-  return rows.flatMap(({ record, starter, fleer, closer }) => {
+  const grouped = Map.groupBy(rows, ({ record }) => record.id);
+  return [...grouped.values()].flatMap((group) => {
+    const [first] = group;
+    if (first === undefined) {
+      return [];
+    }
+    const { record } = first;
     const monster = monsterById(record.monster);
     const id = FIGHT_ID.safeParse(record.id).data;
     if (id === undefined || monster === undefined) {
       return [];
     }
     let fledAt: Date | null = null;
-    let fledBy: string | undefined;
     if (record.fledAt !== null && record.fledAt <= now) {
       ({ fledAt } = record);
-      fledBy = fleer ?? undefined;
     }
     if (
       record.closedBy !== null &&
@@ -591,7 +487,6 @@ async function fightFacts(
       (fledAt === null || record.closedAt < fledAt)
     ) {
       fledAt = record.closedAt;
-      fledBy = closer ?? undefined;
     }
     const questId = parseQuestId(record.questId ?? "");
     const fight: StoreFight = {
@@ -602,7 +497,12 @@ async function fightFacts(
       fledAt,
       closedAt: record.closedAt ?? undefined,
       scope: questId,
-      fighters: byFight.get(id) ?? [],
+      fighters: group.flatMap(({ fighter }) => {
+        if (fighter === null) {
+          return [];
+        }
+        return [{ ...fighter, id: FIGHTER_ID.parse(fighter.id) }];
+      }),
       actorIds: [],
     };
     if (questId === undefined) {
@@ -616,8 +516,6 @@ async function fightFacts(
       {
         ...fight,
         quest: { id: quest.id, name: quest.name },
-        startedBy: starter ?? undefined,
-        fledBy,
         actorIds: [record.startedBy, record.fledBy, record.closedBy].flatMap(
           (actor) => parseUserId(actor ?? "") ?? [],
         ),
@@ -640,7 +538,8 @@ async function fightersIn(
   return rows.flatMap(({ id }) => parseUserId(id) ?? []);
 }
 
-// The persisted events. Slaying is replayed with the Badlands fight.
+// Lifetime experience includes events from before health began.
+// Slaying comes from replay.
 async function countRecordedEvents(
   db: Database,
   user: UserId,
@@ -673,11 +572,11 @@ interface StoreFacts extends ActivityFacts {
 }
 
 async function factsFor(
-  db: Database,
+  tx: Transaction,
   user: UserId,
   now: Date,
 ): Promise<StoreFacts> {
-  const [me] = await db
+  const [me] = await tx
     .select({
       since: users.healthSince,
       timeZone: users.timeZone,
@@ -687,18 +586,18 @@ async function factsFor(
     .where(eq(users.id, user));
   const since = me?.since ?? now;
   const timeZone = me?.timeZone ?? "UTC";
-  const open = await openQuests(db, user);
-  const fights = await fightFacts(db, user, open, { since, now });
+  const open = await openQuests(tx, user);
+  const fights = await fightFacts(tx, user, open, { since, now });
   const endedQuests = fights.flatMap(({ scope }) => scope ?? []);
-  const recorded = await recordedEvents(db, user, { since, timeZone }, open);
-  const tasks = await watchedTasks(db, user, { since, now }, endedQuests);
-  const counts = await countRecordedEvents(db, user);
-  const { essays, words } = await essayFacts(db, user, now, open);
+  // The replay uses one transaction snapshot and one database connection.
+  // Finish each read before sending the next query on that connection.
+  const recorded = await recordedEvents(tx, user, { since, timeZone }, open);
+  const tasks = await watchedTasks(tx, user, { since, now }, endedQuests);
+  const { essays, words } = await essayFacts(tx, user, now, open);
   return {
     now,
     since,
     timeZone,
-    counts,
     ...recorded,
     essays,
     words,
@@ -712,7 +611,7 @@ async function factsFor(
 // A fighter’s earlier fights affect when they reach zero health. Follow
 // shared fights to load the fighters whose activity can change the replay.
 async function collectFacts(
-  db: Database,
+  tx: Transaction,
   now: Date,
   pending: readonly UserId[],
   state: {
@@ -725,7 +624,7 @@ async function collectFacts(
   if (user === undefined) {
     return facts;
   }
-  const own = await factsFor(db, user, now);
+  const own = await factsFor(tx, user, now);
   facts.set(user, own);
   const shared = own.fights.flatMap(({ id, quest }) => {
     if (quest === undefined || visited.has(id)) {
@@ -734,19 +633,19 @@ async function collectFacts(
     visited.add(id);
     return [id];
   });
-  const next = await fightersIn(db, shared);
+  const next = await fightersIn(tx, shared);
   const unread = new Set(
     [...remaining, ...next].filter((id) => !facts.has(id)),
   );
-  return collectFacts(db, now, [...unread], state);
+  return collectFacts(tx, now, [...unread], state);
 }
 
 async function replayFrom(
-  db: Database,
+  tx: Transaction,
   user: UserId,
   now: Date,
 ): Promise<ReplayRead> {
-  const facts = await collectFacts(db, now, [user], {
+  const facts = await collectFacts(tx, now, [user], {
     facts: new Map(),
     visited: new Set(),
   });
@@ -795,7 +694,7 @@ async function replayFrom(
     ),
   );
   return {
-    ...replayActivity(user, facts),
+    ...replayActivity(user, facts, await countRecordedEvents(tx, user)),
     open: [...open],
     secondsLeft,
     latest:
@@ -833,12 +732,10 @@ type FightChange =
   | {
       readonly kind: "start";
       readonly monster: MonsterId;
-      readonly quest?: FightScope;
     }
   | {
-      readonly kind: "join" | "flee" | "undo-flee";
+      readonly kind: "flee" | "undo-flee";
       readonly fight: FightId;
-      readonly quest?: FightScope;
     };
 
 // Release the database slots once another fight needs them. The closing
@@ -870,6 +767,7 @@ async function releaseFightSlot(
   const fight = replay.latest.find(
     (each) =>
       each.id !== alreadyClosed &&
+      each.quest === undefined &&
       each.fighters.some(({ leftAt }) => leftAt === null),
   );
   const fighter = fight?.fighters.find(({ leftAt }) => leftAt === null);
@@ -903,40 +801,19 @@ async function startFight(
   { user, now, replay }: FightWrite,
   change: Extract<FightChange, { kind: "start" }>,
 ): Promise<FightId | undefined> {
-  const { quest: scope, monster: monsterId } = change;
+  const { monster: monsterId } = change;
   const { activity } = replay;
   const monster = monsterById(monsterId);
-  let work = activity.badlandsFightWork;
-  if (scope !== undefined) {
-    if (activity.questFights.some(({ quest }) => quest.id === scope)) {
-      return;
-    }
-    work = activity.questFightWork.get(scope) ?? {
-      recurring: 0,
-      oneOff: 0,
-      words: 0,
-    };
-  }
   if (
     activity.fight !== undefined ||
     activity.health === 0 ||
     monster?.weakness === undefined ||
-    !canHit(monster, work) ||
+    !canHit(monster, activity.badlandsFightWork) ||
     monster.circle > activity.experience.circle
   ) {
     return;
   }
-  const latest = replay.latest.find(
-    ({ quest }) => quest !== null && quest?.id === scope,
-  );
-  if (latest !== undefined) {
-    const previous = replay.results.get(latest.id);
-    if (previous === undefined) {
-      return;
-    }
-    await closeFightSlot(tx, latest.id, previous.endedAt);
-  }
-  if (!(await releaseFightSlot(tx, replay, latest?.id))) {
+  if (!(await releaseFightSlot(tx, replay))) {
     return;
   }
   const values = {
@@ -945,13 +822,9 @@ async function startFight(
     startedAt: now,
     deadline: fightDeadline(monster, now),
   };
-  let owner: UserId | undefined;
-  if (scope === undefined) {
-    owner = user;
-  }
   const [fight] = await tx
     .insert(fightRecords)
-    .values({ ...values, userId: owner, questId: scope })
+    .values({ ...values, userId: user })
     .returning({ id: fightRecords.id });
   const id = FIGHT_ID.parse(fight?.id);
   await tx
@@ -1005,8 +878,6 @@ async function changeWithin(
   user: UserId,
   change: FightChange,
 ): Promise<FightId | undefined> {
-  const scope = change.quest;
-  // Match the account-before-quest lock order of list and status writers.
   const [me] = await tx
     .select({ id: users.id })
     .from(users)
@@ -1015,16 +886,6 @@ async function changeWithin(
   if (me === undefined) {
     return;
   }
-  if (scope !== undefined) {
-    const [quest] = await tx
-      .select({ status: quests.status })
-      .from(quests)
-      .where(and(eq(quests.id, scope), questOpenTo(user)))
-      .for("update");
-    if (quest?.status !== "active") {
-      return;
-    }
-  }
   const now = await databaseNow(tx, sql`statement_timestamp()`);
   const replay = await replayFrom(tx, user, now);
   const { activity } = replay;
@@ -1032,25 +893,9 @@ async function changeWithin(
     return startFight(tx, { user, now, replay }, change);
   }
   const fight = replay.latest.find(
-    ({ id, quest }) =>
-      id === change.fight && quest !== null && quest?.id === scope,
+    ({ id, quest }) => id === change.fight && quest === undefined,
   );
   if (fight === undefined) {
-    return;
-  }
-  if (change.kind === "join") {
-    if (
-      scope !== undefined &&
-      activity.fight === undefined &&
-      activity.health > 0 &&
-      activity.questFights.some(({ id }) => id === fight.id) &&
-      (await releaseFightSlot(tx, replay))
-    ) {
-      await tx
-        .insert(fighters)
-        .values({ fightId: fight.id, userId: user, joinedAt: now });
-      return fight.id;
-    }
     return;
   }
   if (change.kind === "undo-flee") {
@@ -1091,12 +936,11 @@ function canRetryFightWrite(error: unknown): boolean {
   }
   const conflict = WRITE_CONFLICT.safeParse(error).data;
   // Concurrent starts can also surface as a uniqueness conflict when both
-  // transactions took their snapshots before either acquired the scope lock.
+  // transactions took their snapshots before either acquired the account lock.
   return (
     conflict?.code === "40001" ||
     (conflict?.code === "23505" &&
       (conflict.constraint === "fights_one_open_home_idx" ||
-        conflict.constraint === "fights_one_open_quest_idx" ||
         conflict.constraint === "fighters_one_active_idx"))
   );
 }
@@ -1140,65 +984,8 @@ async function changeFight(
   }
   expireReads({
     accounts,
-    quests: [change.quest].flatMap((id) => id ?? []),
   });
   return true;
 }
 
-// Called with the quest locked, in the transaction that ends it. The
-// closure survives Restore quest and cannot be undone by a Flee form.
-async function closeQuestFight(
-  tx: Transaction,
-  user: UserId,
-  quest: QuestId,
-): Promise<void> {
-  const now = await databaseNow(tx, sql`statement_timestamp()`);
-  const closed = await tx
-    .update(fightRecords)
-    .set({ closedAt: now, closedBy: user })
-    .where(and(eq(fightRecords.questId, quest), isNull(fightRecords.closedAt)))
-    .returning({ id: fightRecords.id });
-  await tx
-    .update(fighters)
-    .set({ leftAt: now, reason: "closed" })
-    .where(
-      and(
-        inArray(
-          fighters.fightId,
-          closed.map(({ id }) => id),
-        ),
-        isNull(fighters.leftAt),
-      ),
-    );
-}
-
-// End participation before removing access to the quest.
-async function removeQuestFighter(
-  tx: Transaction,
-  user: UserId,
-  quest: QuestId,
-): Promise<void> {
-  const now = await databaseNow(tx, sql`statement_timestamp()`);
-  const active = tx
-    .select({ id: fightRecords.id })
-    .from(fightRecords)
-    .where(and(eq(fightRecords.questId, quest), isNull(fightRecords.closedAt)));
-  await tx
-    .update(fighters)
-    .set({ leftAt: now, reason: "removed" })
-    .where(
-      and(
-        eq(fighters.userId, user),
-        inArray(fighters.fightId, active),
-        isNull(fighters.leftAt),
-      ),
-    );
-}
-
-export {
-  changeFight,
-  closeQuestFight,
-  readActivity,
-  readActivityNow,
-  removeQuestFighter,
-};
+export { changeFight, readActivity, readActivityNow };

@@ -34,7 +34,7 @@ export const QUEST_MEMBERS_COPY = {
   invited: "Invited, not accepted yet",
   you: (name: string): string => `${name} (you)`,
   intro:
-    "Everyone here shares this quest's scrolls and performances. Members can do everything the owner can, except remove the owner.",
+    "Everyone here shares this quest's scrolls. Members can do everything the owner can, except remove the owner.",
   inviteLabel: "Invite someone",
   emailLabel: "Invite by email",
   emailHint:
@@ -48,7 +48,7 @@ export const QUEST_MEMBERS_COPY = {
   remove: "Remove",
   removeLabel: (name: string): string => `Remove ${name} from this quest`,
   removeConfirm: (name: string): string =>
-    `${name} loses access to this quest's scrolls and performances. What they wrote stays. Anyone in the quest can invite them again.`,
+    `${name} loses access to this quest's scrolls. What they wrote stays. Anyone in the quest can invite them again.`,
   removeCancel: "Keep member",
   withdraw: "Withdraw",
   withdrawLabel: (name: string): string => `Withdraw ${name}'s invitation`,
@@ -136,7 +136,7 @@ export const QUEST_INVITATION_EMAIL_COPY = {
     if (owner !== undefined) {
       quest = `${owner}'s quest "${questName}"`;
     }
-    return `${invitedBy} invited you to join ${quest} on ${SITE_COPY.name}. Everyone in the quest shares its scrolls and performances. Open the link to join:`;
+    return `${invitedBy} invited you to join ${quest} on ${SITE_COPY.name}. Everyone in the quest shares its scrolls. Open the link to join:`;
   },
   linkText: "Join the quest",
   expiry: `The link works once, for ${formatCount(INVITATION_LINK_LIFETIME_DAYS)} days, on any device. It signs you in and joins only this quest.`,

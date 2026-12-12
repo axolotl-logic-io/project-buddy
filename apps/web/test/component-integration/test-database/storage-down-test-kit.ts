@@ -40,7 +40,6 @@ function unstoredUser(): User {
     name: undefined,
     accountState: "signed_up",
     timeZone: "UTC",
-    ritesEnabled: true,
   };
 }
 

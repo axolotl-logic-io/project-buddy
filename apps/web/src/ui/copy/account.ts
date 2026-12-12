@@ -4,8 +4,7 @@ import { formatCount } from "./count.ts";
 // and the security forms in Settings.
 export const ACCOUNT_COPY = {
   nameLabel: "Name",
-  nameHint:
-    "Used by {user} in rite replies. People in quests you share see it beside your messages and in Members.",
+  nameHint: "People in quests you share see your name in Members.",
   saveName: "Save",
   rename: "Rename",
   cancelRename: "Cancel",

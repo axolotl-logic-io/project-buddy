@@ -6,33 +6,28 @@ import {
   type ChangeEvent,
   type JSX,
   type MouseEvent,
-  type ReactNode,
-  type SyntheticEvent,
-  startTransition,
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
 } from "react";
 import { closePanelAround } from "@/components/close-panel-around.ts";
-import { DateCalendar } from "@/components/date-calendar.tsx";
-import { DateLeaf } from "@/components/date-leaf.tsx";
-import { dayWords } from "@/components/date-words.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
+import { ImprintComposer } from "@/components/imprint-composer.tsx";
+import type { ImprintDraft, Refuse } from "@/components/imprint-draft.ts";
 import { editorFor } from "@/components/list-changes.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { SelectField, TextAreaField } from "@/components/ui/field.tsx";
-import { Alert, FormStatus, Notice } from "@/components/ui/form-message.tsx";
+import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
+import { SelectField } from "@/components/ui/field.tsx";
+import { Alert, Notice } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { useQuestAction } from "@/components/use-quest-action.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
   checkQuickAddText,
   type QuickAddQuest,
   type QuickAddRequest,
 } from "@/lists/quick-add.ts";
-import type { LocalDate } from "@/streaks/streaks.ts";
-import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_SHARING_COPY } from "@/ui/copy/quest-members.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
@@ -44,56 +39,7 @@ type SaveQuickAdd = (
   | { readonly kind: "problem"; readonly text: string }
 >;
 
-type QuickAddSaveState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "pending" | "saved"; readonly status: string }
-  | { readonly kind: "refused"; readonly problem: string };
-
 const QUEST_PATH = /^\/quests\/(?<questId>[^/]+)$/u;
-
-// The quest and the list chosen in Quick Add.
-function chosenOf(
-  quests: readonly QuickAddQuest[],
-  questId: string,
-  listId: string,
-): {
-  readonly quest: QuickAddQuest | undefined;
-  readonly list: QuickAddQuest["lists"][number] | undefined;
-} {
-  const quest = quests.find(({ id }) => id === questId);
-  return { quest, list: quest?.lists.find(({ id }) => id === listId) };
-}
-
-// Whether Add asks for a day next, as the chosen list is a Dates list, or
-// "too-long" when the text won't fit a date.
-function dayAsked(
-  quests: readonly QuickAddQuest[],
-  questId: string,
-  listId: string,
-  text: string,
-): boolean | "too-long" {
-  const { list } = chosenOf(quests, questId, listId);
-  if (list?.type !== "date") {
-    return false;
-  }
-  if ("problem" in editorFor("date").validate(text)) {
-    return "too-long";
-  }
-  return true;
-}
-
-// Quick Add's steps: the text and its list, then, for a Dates list, the
-// date's day.
-type QuickAddStep = "text" | "date";
-
-// The day in the calendar that takes Tab: the chosen one.
-function focusChosenDay(within: HTMLElement | null): void {
-  const day = [
-    ...(within?.querySelectorAll<HTMLButtonElement>(".date-calendar-day") ??
-      []),
-  ].find(({ tabIndex }) => tabIndex === 0);
-  day?.focus();
-}
 
 // The quest Quick Add adds to: the quest whose page is open, if it is
 // one of the offered quests, or else the newest.
@@ -106,44 +52,6 @@ function chosenQuest(
     return questId;
   }
   return quests[0]?.id ?? "";
-}
-
-// The step that asks for a date's day, after its text: the text, the
-// calendar on the quest's today, and the chosen day as a leaf and in words.
-function QuickAddDateStep({
-  text,
-  day,
-  today,
-  onChoose,
-}: {
-  readonly text: string;
-  readonly day: LocalDate;
-  readonly today: LocalDate;
-  readonly onChoose: (day: LocalDate) => void;
-}): JSX.Element {
-  const stepRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    focusChosenDay(stepRef.current);
-  }, []);
-  const words = dayWords(day, today);
-  return (
-    <div className="date-form" ref={stepRef}>
-      <p className="date-form-text">{text}</p>
-      <DateCalendar
-        label={DATES_COPY.quickAdd.step}
-        chosen={day}
-        today={today}
-        onChoose={onChoose}
-      />
-      <p className="date-form-chosen">
-        <DateLeaf words={words} />
-        <span className="date-form-chosen-words">
-          <strong className="date-form-chosen-name">{words.name}</strong>
-          <span>{words.countdown}</span>
-        </span>
-      </p>
-    </div>
-  );
 }
 
 // Whether a task is added checked off, as done already, which only a task
@@ -192,25 +100,6 @@ function AddLabel(): JSX.Element {
   );
 }
 
-// The foot of Quick Add's form: a step's buttons, then the status that says
-// where the last text went, beside them. Both steps share it, so the status
-// region stays mounted, and announces, when Add date returns to the text.
-// The status takes the room beside the buttons and never moves them.
-function QuickAddFoot({
-  status,
-  children,
-}: {
-  readonly status: string | undefined;
-  readonly children: ReactNode;
-}): JSX.Element {
-  return (
-    <div className="quick-add-foot grid min-w-0 items-start gap-x-4">
-      <div className="flex flex-wrap gap-2">{children}</div>
-      <FormStatus>{status}</FormStatus>
-    </div>
-  );
-}
-
 // The text to add and the list to add it to, in a quest Quick Add offers.
 // Into a Dates list, Add moves on to the Date step, which asks for its day.
 // Into a task list, the task can be added checked off.
@@ -226,37 +115,26 @@ function QuickAddForm({
   readonly questId: string;
   readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
-  const [chosenId, setChosenId] = useState(questId);
-  const [listId, setListId] = useState(
-    () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
+  const [selectedQuest, setSelectedQuest] = useState<string | undefined>(
+    undefined,
   );
-  const { quest: chosen, list: chosenList } = chosenOf(
-    quests,
-    chosenId,
-    listId,
+  const [selectedList, setSelectedList] = useState<string | undefined>(
+    undefined,
   );
-  const lists = chosen?.lists ?? [];
+  const chosenId = selectedQuest ?? questId;
+  const chosen = quests.find(({ id }) => id === chosenId);
+  const listId = selectedList ?? chosen?.lists.at(0)?.id ?? "";
+  const chosenList = chosen?.lists.find(({ id }) => id === listId);
+  const today = chosen?.today;
+  const listType = chosenList?.type;
   // Kept as the list changes, like the quest and list, and sent only into
   // a task list.
   const [checkedOff, setCheckedOff] = useState<boolean>(false);
   const addsCheckedOff = checkedOff && chosenList?.type === "task";
-  const [text, setText] = useState("");
-  const [textProblem, setTextProblem] = useState<string | undefined>();
-  const [saving, setSaving] = useState<QuickAddSaveState>({ kind: "idle" });
-  const [step, setStep] = useState<QuickAddStep>("text");
-  // The day chosen in the Date step, or undefined for the quest's today.
-  const [day, setDay] = useState<LocalDate | undefined>();
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  const busy = saving.kind === "pending";
-  const chooseQuest = useCallback(
-    (id: string): void => {
-      setChosenId(id);
-      setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
-    },
-    [quests],
-  );
-  const chooseList = useCallback((value: string): void => {
-    setListId(value);
+  const { run, status } = useQuestAction(saveAction, QUICK_ADD_COPY.failed);
+  const chooseQuest = useCallback((id: string): void => {
+    setSelectedQuest(id);
+    setSelectedList(undefined);
   }, []);
   const changeCheckedOff = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -264,210 +142,100 @@ function QuickAddForm({
     },
     [],
   );
-  const changeText = useCallback(
-    (event: ChangeEvent<HTMLTextAreaElement>): void => {
-      setText(event.target.value);
-    },
-    [],
-  );
-  // Leaving the Date step, by Back or by Add date, focuses the text, as
-  // the button that left it is gone.
-  const leftRef = useRef<boolean>(false);
-  useEffect(() => {
-    if (!leftRef.current) {
-      return;
-    }
-    leftRef.current = false;
-    textRef.current?.focus();
-  });
-  const chooseDay = useCallback((chosenDay: LocalDate): void => {
-    setDay(chosenDay);
-  }, []);
-  const back = useCallback((): void => {
-    leftRef.current = true;
-    setStep("text");
-  }, []);
-  const send = useCallback(
-    (added: string, chosenDay: LocalDate | undefined): void => {
-      const { quest, list } = chosenOf(quests, chosenId, listId);
-      let savedTo = QUICK_ADD_COPY.savedToList;
-      if (addsCheckedOff) {
-        savedTo = QUICK_ADD_COPY.savedCheckedOff;
-      }
-      const status = savedTo(quest?.name ?? "", list?.name ?? "");
-      setText("");
-      setDay(undefined);
-      if (chosenDay !== undefined) {
-        leftRef.current = true;
-        setStep("text");
-      }
-      setSaving({ kind: "pending", status });
-      startTransition(async () => {
-        let result: Awaited<ReturnType<SaveQuickAdd>>;
-        try {
-          let request: QuickAddRequest = {
-            questId: chosenId,
-            listId,
-            text: added,
-          };
-          if (chosenDay !== undefined) {
-            request = { ...request, day: chosenDay };
-          }
-          if (addsCheckedOff) {
-            request = { ...request, checkedOff: true };
-          }
-          result = await saveAction(request);
-        } catch (error) {
-          result = {
-            kind: "problem",
-            text: updatingMessage(error) ?? QUICK_ADD_COPY.failed,
-          };
-        }
-        const settled = result;
-        startTransition(() => {
-          if (settled.kind === "saved") {
-            setSaving({ kind: "saved", status });
-          } else {
-            setSaving({ kind: "refused", problem: settled.text });
-            setText((typed) => {
-              if (typed === "") {
-                return added;
-              }
-              return typed;
-            });
-          }
-        });
-      });
-    },
-    [addsCheckedOff, chosenId, listId, quests, saveAction],
-  );
-  const save = useCallback(
-    (event: SyntheticEvent<HTMLFormElement>): void => {
-      event.preventDefault();
-      if (busy) {
-        return;
-      }
-      textRef.current?.focus();
+  const validate = useCallback(
+    (text: string): ReturnType<EditorOptions["validate"]> => {
       const checked = checkQuickAddText(text);
       if ("problem" in checked) {
-        setTextProblem(QUICK_ADD_COPY.problem(checked.problem));
-        return;
+        return { problem: QUICK_ADD_COPY.problem(checked.problem) };
       }
-      const asked = dayAsked(quests, chosenId, listId, text);
-      if (asked === "too-long") {
-        setTextProblem(QUICK_ADD_COPY.tooLongForList);
-        return;
+      if (
+        listType === "date" &&
+        "problem" in editorFor("date").validate(text)
+      ) {
+        return { problem: QUICK_ADD_COPY.tooLongForList };
       }
-      setTextProblem(undefined);
-      if (asked === true) {
-        setStep("date");
-        return;
-      }
-      send(text, undefined);
+      return { text };
     },
-    [busy, chosenId, listId, quests, send, text],
+    [listType],
   );
-  const saveDate = useCallback(
-    (event: SyntheticEvent<HTMLFormElement>): void => {
-      event.preventDefault();
-      const { quest } = chosenOf(quests, chosenId, listId);
-      if (!busy) {
-        send(text, day ?? quest?.today);
+  const save = useCallback(
+    ({ text, day }: ImprintDraft, refuse: Refuse): Promise<boolean> => {
+      let request: QuickAddRequest = { questId: chosenId, listId, text };
+      if (day !== undefined) {
+        request = { ...request, day };
       }
+      let savedTo = QUICK_ADD_COPY.savedToList;
+      if (addsCheckedOff) {
+        request = { ...request, checkedOff: true };
+        savedTo = QUICK_ADD_COPY.savedCheckedOff;
+      }
+      return run(request, {
+        status: savedTo(chosen?.name ?? "", chosenList?.name ?? ""),
+        formProblem: refuse,
+      });
     },
-    [busy, chosenId, day, listId, quests, send, text],
+    [addsCheckedOff, chosen, chosenId, chosenList, listId, run],
   );
-  let status: string | undefined;
-  if (saving.kind === "pending" || saving.kind === "saved") {
-    ({ status } = saving);
-  }
-  let onSubmit = save;
-  let content = (
-    <>
-      <SelectField
-        label={QUICK_ADD_COPY.questLabel}
-        name="questId"
-        onValueChange={chooseQuest}
-        value={chosenId}
-        options={quests.map((each) => ({
-          value: each.id,
-          label: QUEST_SHARING_COPY.option(each.name, each.sharing),
-        }))}
-      />
-      <SelectField
-        label={QUICK_ADD_COPY.listLabel}
-        name="listId"
-        value={listId}
-        onValueChange={chooseList}
-        options={lists.map(({ id, name, type }) => ({
-          value: id,
-          label: name,
-          description: LISTS_COPY.types[type],
-        }))}
-      />
-      <TextAreaField
-        error={textProblem}
-        hint={QUICK_ADD_COPY.textHint}
-        label={QUICK_ADD_COPY.textLabel(chosenList?.type)}
-        name="text"
-        onChange={changeText}
-        ref={textRef}
-        rows={4}
-        value={text}
-      />
-      {chosenList?.type === "task" && (
-        <QuickAddCheckedOff checked={checkedOff} onChange={changeCheckedOff} />
-      )}
-    </>
-  );
-  // Each button has its own key. Unkeyed, Back's button would become Add
-  // as its click returns to the text, and the click would then submit.
-  let actions = (
-    <Button
-      aria-busy={busy}
-      className="group/quick-add aria-busy:before:content-none"
-      disabled={busy}
-      key="add"
-      type="submit"
-    >
-      <AddLabel />
-    </Button>
-  );
-  if (step === "date" && chosen !== undefined) {
-    onSubmit = saveDate;
-    content = (
-      <QuickAddDateStep
-        text={text}
-        day={day ?? chosen.today}
-        today={chosen.today}
-        onChoose={chooseDay}
-      />
-    );
-    actions = (
-      <>
-        <Button key="back" variant="secondary" onClick={back}>
-          {DATES_COPY.quickAdd.back}
-        </Button>
-        <Button aria-busy={busy} disabled={busy} key="add-date" type="submit">
-          {DATES_COPY.dialog.add}
-        </Button>
-      </>
-    );
+  let date: { today: QuickAddQuest["today"]; destination: string } | undefined;
+  if (listType === "date" && today !== undefined) {
+    date = { today, destination: listId };
   }
   return (
-    <>
-      <form
-        className="flex flex-col gap-3"
-        noValidate={true}
-        onSubmit={onSubmit}
-      >
-        {content}
-        <QuickAddFoot status={status}>{actions}</QuickAddFoot>
-      </form>
-      {saving.kind === "refused" && <Alert>{saving.problem}</Alert>}
-    </>
+    <ImprintComposer
+      before={
+        <>
+          <SelectField
+            label={QUICK_ADD_COPY.questLabel}
+            name="questId"
+            onValueChange={chooseQuest}
+            value={chosenId}
+            options={quests.map((each) => ({
+              value: each.id,
+              label: QUEST_SHARING_COPY.option(each.name, each.sharing),
+            }))}
+          />
+          <SelectField
+            label={QUICK_ADD_COPY.listLabel}
+            name="listId"
+            value={listId}
+            onValueChange={setSelectedList}
+            options={(chosen?.lists ?? []).map(({ id, name, type }) => ({
+              value: id,
+              label: name,
+              description: LISTS_COPY.types[type],
+            }))}
+          />
+        </>
+      }
+      field={{
+        label: QUICK_ADD_COPY.textLabel(listType),
+        hint: QUICK_ADD_COPY.textHint,
+      }}
+      multiline={true}
+      after={
+        listType === "task" && (
+          <QuickAddCheckedOff
+            checked={checkedOff}
+            onChange={changeCheckedOff}
+          />
+        )
+      }
+      date={date}
+      repeat={<AddLabel />}
+      save={save}
+      status={status}
+      validate={validate}
+    />
   );
 }
+
+type QuickAddReply =
+  | {
+      readonly kind: "ready";
+      readonly quests: readonly QuickAddQuest[];
+      readonly questId: string;
+    }
+  | { readonly kind: "failed"; readonly message: string };
 
 // The site panel's Quick Add item and its dialog. Choosing the item loads the
 // user's Active quests while the item shows it is busy, then closes the
@@ -484,11 +252,10 @@ function QuickAdd({
   readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [quests, setQuests] = useState<readonly QuickAddQuest[] | undefined>();
-  const [questId, setQuestId] = useState("");
-  const [failure, setFailure] = useState<string | undefined>();
+  const [state, setState] = useState<
+    "closed" | "loading" | (QuickAddReply & { readonly open: boolean })
+  >("closed");
+  const loading = state === "loading";
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const introId = useId();
 
@@ -498,14 +265,11 @@ function QuickAdd({
         return;
       }
       const item = event.currentTarget;
-      function show(
-        offered: readonly QuickAddQuest[] | undefined,
-        problem: string | undefined,
-      ): void {
-        setLoading(false);
+      const drawer = item.closest("dialog");
+      function show(result: QuickAddReply): void {
         // Closing the drawer while the quests load leaves Quick Add shut.
-        const drawer = item.closest("dialog");
         if (drawer !== null && !drawer.open) {
+          setState("closed");
           return;
         }
         // Closing the site panel's drawer gives focus back to its button,
@@ -519,20 +283,22 @@ function QuickAdd({
             returnFocusRef.current = activeElement;
           }
         }
-        setQuests(offered);
-        if (offered !== undefined) {
-          setQuestId(chosenQuest(offered, pathname));
-        }
-        setFailure(problem);
-        setOpen(true);
+        setState({ ...result, open: true });
       }
-      setLoading(true);
+      setState("loading");
       loadAction()
-        .then((offered) => {
-          show(offered, undefined);
+        .then((quests) => {
+          show({
+            kind: "ready",
+            quests,
+            questId: chosenQuest(quests, pathname),
+          });
         })
         .catch((error: unknown) => {
-          show(undefined, updatingMessage(error) ?? QUICK_ADD_COPY.failed);
+          show({
+            kind: "failed",
+            message: updatingMessage(error) ?? QUICK_ADD_COPY.failed,
+          });
         });
     },
     [loadAction, loading, pathname],
@@ -542,8 +308,12 @@ function QuickAdd({
     returnFocusRef.current?.focus();
   }, []);
   const closeDialog = useCallback((): void => {
-    setOpen(false);
-  }, []);
+    // Keep the dialog's content through its closing animation.
+    if (typeof state === "object") {
+      setState({ ...state, open: false });
+    }
+  }, [state]);
+  const ready = typeof state === "object" && state.kind === "ready" && state;
 
   return (
     <>
@@ -560,14 +330,14 @@ function QuickAdd({
         closeLabel={QUICK_ADD_COPY.close}
         descriptionId={introId}
         trigger={null}
-        open={open}
-        onOpenChange={setOpen}
+        open={typeof state === "object" && state.open}
+        onOpenChange={closeDialog}
         onCloseAutoFocus={restoreFocus}
       >
         <p className="text-muted" id={introId}>
           {QUICK_ADD_COPY.intro}
         </p>
-        {quests?.length === 0 && (
+        {ready && ready.quests.length === 0 && (
           <Notice>
             {QUICK_ADD_COPY.noQuests}{" "}
             <Link href="/quests" onClick={closeDialog}>
@@ -575,14 +345,16 @@ function QuickAdd({
             </Link>
           </Notice>
         )}
-        {quests !== undefined && quests.length > 0 && (
+        {ready && ready.quests.length > 0 && (
           <QuickAddForm
-            questId={questId}
-            quests={quests}
+            questId={ready.questId}
+            quests={ready.quests}
             saveAction={saveAction}
           />
         )}
-        {failure !== undefined && <Alert>{failure}</Alert>}
+        {typeof state === "object" && state.kind === "failed" && (
+          <Alert>{state.message}</Alert>
+        )}
       </FormDialog>
     </>
   );

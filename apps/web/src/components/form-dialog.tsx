@@ -3,8 +3,9 @@
 import { Dialog } from "radix-ui";
 import type { FocusEvent, JSX, ReactNode } from "react";
 import { Button } from "@/components/ui/button.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 
 // Radix wraps focus with preventScroll. Reveal controls inside this panel
 // without moving focus or changing the browser's selection in a field.
@@ -19,13 +20,14 @@ function revealFocusedControl(event: FocusEvent<HTMLDivElement>): void {
   }
 }
 
-// An open combobox inside the dialog handles Escape before the dialog closes.
-function keepDialogForCombobox(event: KeyboardEvent): void {
+// An expanded combobox or an open note field handles Escape itself.
+function keepDialogForField(event: KeyboardEvent): void {
   const { target } = event;
   if (
     target instanceof HTMLElement &&
-    target.getAttribute("role") === "combobox" &&
-    target.getAttribute("aria-expanded") === "true"
+    (target.hasAttribute("data-note-field") ||
+      (target.getAttribute("role") === "combobox" &&
+        target.getAttribute("aria-expanded") === "true"))
   ) {
     event.preventDefault();
   }
@@ -38,9 +40,11 @@ function keepDialogForCombobox(event: KeyboardEvent): void {
 export function FormDialog({
   title,
   className = "",
-  overlayClassName = "",
+  lightShade,
+  sheet,
   descriptionId,
   closeLabel,
+  closeDisabled,
   children,
   trigger,
   portalContainer,
@@ -51,9 +55,11 @@ export function FormDialog({
 }: {
   title: string;
   className?: string;
-  overlayClassName?: string;
+  lightShade?: boolean;
+  sheet?: boolean;
   descriptionId?: string;
   closeLabel: string;
+  closeDisabled?: boolean;
   children: ReactNode;
   trigger?: ReactNode | null;
   portalContainer?: HTMLElement | undefined;
@@ -77,21 +83,24 @@ export function FormDialog({
         <Dialog.Trigger asChild={true}>{triggerButton}</Dialog.Trigger>
       )}
       <Dialog.Portal container={portalContainer}>
-        <Dialog.Overlay className={`dialog-overlay ${overlayClassName}`} />
-        <Dialog.Content
+        <DialogShade light={lightShade} />
+        <DialogSurface
           aria-describedby={descriptionId}
-          className={`dialog-panel ${className}`}
+          className={className}
+          sheet={sheet}
           onFocusCapture={revealFocusedControl}
-          onEscapeKeyDown={keepDialogForCombobox}
+          onEscapeKeyDown={keepDialogForField}
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          <FrameCorners />
           <div className="flex items-center justify-between gap-3">
-            <Dialog.Title className="section-heading">{title}</Dialog.Title>
+            <Dialog.Title asChild={true}>
+              <Heading>{title}</Heading>
+            </Dialog.Title>
             <Dialog.Close asChild={true}>
               <Button
                 aria-label={closeLabel}
+                disabled={closeDisabled}
                 className="min-w-(--target-size)"
                 variant="secondary"
               >
@@ -100,7 +109,7 @@ export function FormDialog({
             </Dialog.Close>
           </div>
           {children}
-        </Dialog.Content>
+        </DialogSurface>
       </Dialog.Portal>
     </Dialog.Root>
   );

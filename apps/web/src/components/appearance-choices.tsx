@@ -7,6 +7,8 @@ import {
   useEffect,
   useId,
 } from "react";
+import { ORNAMENT_MASK } from "@/components/ui/ornament-classes.ts";
+import { PanelLabel } from "@/components/ui/panel-section.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { chooseMode } from "@/themes/choose-theme.ts";
 import { THEME_SWATCHES } from "@/themes/theme-choice.ts";
@@ -59,23 +61,25 @@ export function AppearanceChoices({
 }: {
   readonly settings?: boolean;
 } = {}): JSX.Element {
-  let groupClass = "flex flex-col";
+  let inset = "mx-2";
   if (settings === true) {
-    groupClass += " appearance-settings";
+    inset = "";
   }
   useEffect(listenForTooltipEscape, []);
   const choice = useThemeChoice();
   // The saved theme and mode are chosen once hydrated.
   const settling = useSettling();
+  // Give each swatch its own compositing layer so the panel changing mode
+  // does not change how Chromium rasterizes its masks.
   const modeGroupId = useId();
 
   return (
-    <fieldset className={groupClass} data-settling={settling}>
-      <legend className="panel-label">{THEME_COPY.modeLabel}</legend>
-      <div className="panel-modes">
+    <fieldset className="flex flex-col" data-settling={settling}>
+      <PanelLabel as="legend">{THEME_COPY.modeLabel}</PanelLabel>
+      <div className={`grid max-w-md grid-cols-3 gap-3 pt-10 ${inset}`}>
         {THEME_SWATCHES.map(({ mode, attributes }) => (
           <label
-            className="panel-mode"
+            className="group/appearance relative block min-h-(--target-size) min-w-0 cursor-pointer rounded-control border-1 border-transparent p-1 focus-within:outline-dashed focus-within:outline-2 focus-within:outline-focus focus-within:outline-offset-(--focus-offset) hover:border-muted has-checked:border-primary"
             data-theme-choice=""
             key={mode}
             onPointerEnter={revealThemeName}
@@ -83,7 +87,7 @@ export function AppearanceChoices({
             <input
               aria-label={THEME_COPY.modes[mode]}
               checked={mode === choice.mode}
-              className="theme-choice-input"
+              className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-control focus-visible:shadow-none focus-visible:outline-none"
               name={modeGroupId}
               onChange={chooseModeOf}
               onClick={focusThemeChoice}
@@ -91,9 +95,16 @@ export function AppearanceChoices({
               type="radio"
               value={mode}
             />
-            <span aria-hidden="true" className="theme-swatch" {...attributes} />
-            <span className="theme-choice-tooltip" role="tooltip">
-              <span className="theme-choice-name">
+            <span
+              aria-hidden="true"
+              className={`theme-swatch bg-(image:--page-decoration) image-quality before:mask-(--orn-swatch) after:mask-(--orn-swatch-accent) relative block h-16 w-full transform-gpu rounded-control bg-background bg-cover before:inset-swatch-ornament before:hidden after:inset-swatch-ornament after:hidden supports-[mask:none]:after:block supports-[mask:none]:before:block ${ORNAMENT_MASK}`}
+              {...attributes}
+            />
+            <span
+              className="invisible absolute bottom-full left-1/2 z-10 -translate-x-1/2 pb-2 group-first/appearance:left-0 group-first/appearance:translate-x-0 group-last/appearance:right-0 group-last/appearance:left-auto group-last/appearance:translate-x-0 group-not-data-tooltip-dismissed/appearance:group-hover/appearance:visible group-not-data-tooltip-dismissed/appearance:group-focus-within/appearance:visible"
+              role="tooltip"
+            >
+              <span className="block whitespace-nowrap rounded-control border border-line bg-surface px-2 py-1 text-foreground text-xs">
                 {THEME_COPY.modes[mode]}
               </span>
             </span>

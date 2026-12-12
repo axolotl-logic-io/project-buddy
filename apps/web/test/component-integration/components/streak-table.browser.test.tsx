@@ -6,7 +6,6 @@ import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { StreakTable } from "@/components/streak-table.tsx";
-import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
 import type { StreakTaskLists } from "@/streaks/streak-add-store.ts";
@@ -59,8 +58,6 @@ const LONGER_QUEST: StreakQuest = {
   },
   tasks: [
     {
-      id: LIST_ITEM_ID.parse("2f0b8a64-6d1e-4c3a-9b7d-5e4f3a2b1c0d"),
-      listId: STREAK_LIST_ID,
       number: 3,
       text: CALL,
       cadence: "weekly",
@@ -68,8 +65,6 @@ const LONGER_QUEST: StreakQuest = {
       createdAt: new Date("2026-10-01T09:00:00Z"),
     },
     {
-      id: LIST_ITEM_ID.parse("7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f"),
-      listId: STREAK_LIST_ID,
       number: 4,
       text: REVIEW,
       cadence: "monthly",
@@ -218,18 +213,21 @@ describe("use_case_home_streaks", () => {
   });
 
   test.each([
-    ["Tue 24 Nov", "Mon 23 Nov", changeListItemAction, "1day"],
-    ["Mon 23 Nov", "Tue 24 Nov", markTaskPeriodAction, "2days"],
+    ["Tue 24 Nov", "Mon 23 Nov", "2026-11-24", "1day"],
+    ["Mon 23 Nov", "Tue 24 Nov", "2026-11-23", "2days"],
   ] as const)(
     "checking off %s changes only that period and updates the streak",
-    async (period, other, action, streak) => {
-      const saved = Promise.withResolvers<Awaited<ReturnType<typeof action>>>();
-      vi.mocked(action).mockReturnValueOnce(saved.promise);
+    async (period, other, date, streak) => {
+      const saved = holdAction(vi.mocked(markTaskPeriodAction));
       await render(
         <StreakTable quests={[STREAK_QUEST]} taskLists={NO_LISTS} />,
       );
 
       await square(SKETCH, period).click();
+
+      await expect(saved.called).resolves.toStrictEqual([
+        { questId: STREAK_QUEST.quest.id, date, number: 2, done: true },
+      ]);
 
       await expect
         .element(square(SKETCH, period))
@@ -245,7 +243,7 @@ describe("use_case_home_streaks", () => {
         )
         .toHaveTextContent(streak);
 
-      saved.resolve({ kind: "saved" });
+      saved.answer({ kind: "saved" });
 
       await expect
         .element(square(SKETCH, period))
@@ -345,7 +343,7 @@ describe("use_case_home_streaks", () => {
     await expect(mark.called).resolves.toStrictEqual([
       {
         questId: LONGER_QUEST.quest.id,
-        localDate: "2026-11-09",
+        date: "2026-11-09",
         number: 3,
         done: false,
       },

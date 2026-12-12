@@ -771,7 +771,6 @@ export type {
   ZoteroItem,
   ZoteroKey,
   ZoteroNote,
-  ZoteroProblemKind,
   ZoteroTag,
 };
 export {

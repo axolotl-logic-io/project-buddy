@@ -7,7 +7,7 @@ import type { PinChanger } from "@/components/folio-list.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { ReorderHandle } from "@/components/ui/reorderable-list.tsx";
+import { ReorderHandle } from "@/components/ui/placement.tsx";
 import type { List } from "@/lists/list-store.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -37,7 +37,7 @@ function PinToggle({
   return (
     <Button
       variant="quiet"
-      className="pin-toggle"
+      className="in-[.pinned-head]:w-8 in-[.pinned-head]:min-w-8 shrink-0 px-0 text-muted hover:text-primary data-[pinned=true]:text-primary"
       aria-label={label}
       title={label}
       data-pin-toggle={list.id}
@@ -73,7 +73,7 @@ function PinnedListCard({
   return (
     <Card
       aria-labelledby={headingId}
-      className={`pinned-list list-section px-3 pt-0 pb-1 ${className}`}
+      className={`pinned-list flex min-w-0 list-section flex-col px-3 pt-0 pb-1 group-data-[tile-selected=true]/pinned-tile:border-primary [&>.editable-list]:py-1 [&>.notice-slot>.editable-list]:py-1 [&>.notice-slot>.notice]:mt-2 [&>.notice-slot>.notice]:rounded-none [&>.notice-slot>.notice]:border-0 [&>.notice-slot>.notice]:bg-transparent [&>.notice-slot>.notice]:p-0 [&>.notice-slot>.notice]:text-muted [&>.zotero-references]:py-1 ${className}`}
       ref={ref}
     >
       <div className="pinned-head -mx-1.5 flex items-center gap-1 border-line/50 border-b">

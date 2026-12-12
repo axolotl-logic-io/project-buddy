@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import type { JSX, ReactNode } from "react";
 import { ExperienceFeedback } from "@/components/experience/experience-feedback.tsx";
+import { HeaderPanel } from "@/components/header-panel-control.tsx";
 import { HydrationMark } from "@/components/hydration-mark.tsx";
 import { PAGE_ADDRESS_HEADER } from "@/routes.ts";
 import { readSavedThemeChoice } from "@/themes/saved-theme-choice.ts";
@@ -37,8 +38,10 @@ export default async function RootLayout({
       suppressHydrationWarning={true}
     >
       <body className="flex min-h-full flex-col">
-        <ExperienceFeedback>{header}</ExperienceFeedback>
-        <main className="flex flex-1 flex-col">{children}</main>
+        <HeaderPanel>
+          <ExperienceFeedback>{header}</ExperienceFeedback>
+          <main className="flex flex-1 flex-col">{children}</main>
+        </HeaderPanel>
         <HydrationMark />
       </body>
     </html>

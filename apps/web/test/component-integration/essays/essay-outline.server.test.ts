@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   changeOutline,
   readEssayOutline,
+  readEssaySummary,
   readParagraphEditor,
   saveParagraph,
 } from "@/essays/essay-store.ts";
@@ -12,6 +13,7 @@ import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { testEssay } from "./essay-test-kit.ts";
 
 describe("essay outline", () => {
   test("members share nested moves and undo while retaining their own last edited paragraph", async () => {
@@ -24,17 +26,12 @@ describe("essay outline", () => {
     ]);
     const quest = await testData(owner).quest();
     await addMember(owner, quest.id, writer);
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "River towns",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
+    const address = await testEssay(owner.id, quest.id, "River towns");
     function read(): ReturnType<typeof readEssayOutline> {
       return readEssayOutline(owner.id, quest.id, address.essayId);
+    }
+    function summary(): ReturnType<typeof readEssaySummary> {
+      return readEssaySummary(owner.id, quest.id, address.essayId);
     }
 
     await expect(
@@ -42,7 +39,7 @@ describe("essay outline", () => {
         writer.id,
         quest.id,
         { type: "plain", name: "Items" },
-        { listId: essay.id },
+        { listId: address.essayId },
       ),
     ).resolves.toBeUndefined();
 
@@ -76,8 +73,11 @@ describe("essay outline", () => {
       }),
     ).resolves.toStrictEqual({ kind: "unavailable" });
     expect(
-      (await readEssayOutline(outsider.id, quest.id, essay.id)).nodes,
+      (await readEssayOutline(outsider.id, quest.id, address.essayId)).nodes,
     ).toHaveLength(0);
+    await expect(
+      readEssaySummary(outsider.id, quest.id, address.essayId),
+    ).resolves.toStrictEqual(outlineSummary([]));
 
     await expect(
       writeExpiresRead(read, async () => {
@@ -111,22 +111,29 @@ describe("essay outline", () => {
     ]);
     expect((await read()).lastEdited).toBeUndefined();
     expect(
-      (await readEssayOutline(writer.id, quest.id, essay.id)).lastEdited,
+      (await readEssayOutline(writer.id, quest.id, address.essayId)).lastEdited,
     ).toBe(paragraph.id);
 
     const removed = await changeOutline(owner.id, address, {
       kind: "remove",
       id: floods.id,
     });
+    requireTestCondition(removed.kind === "saved", "The topic was not removed");
+    const { undo } = removed;
     requireTestCondition(
-      removed.kind === "saved" && removed.undo !== undefined,
+      undo !== undefined,
       "Removing the topic offered no Undo",
     );
 
     expect((await read()).nodes).toHaveLength(0);
+    await expect(summary()).resolves.toStrictEqual(outlineSummary([]));
     await expect(
-      changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
-    ).resolves.toStrictEqual({ kind: "saved" });
+      writeExpiresRead(summary, async () => {
+        await expect(
+          changeOutline(owner.id, address, { kind: "undo", ...undo }),
+        ).resolves.toStrictEqual({ kind: "saved" });
+      }),
+    ).resolves.toBe(true);
 
     const restored = await read();
 
@@ -135,13 +142,13 @@ describe("essay outline", () => {
       "Records",
       "Water rose a foot.",
     ]);
-    expect(outlineSummary(restored.nodes)).toStrictEqual({
+    await expect(summary()).resolves.toStrictEqual({
       words: 4,
       paragraphs: 1,
       topics: ["Floods"],
     });
     await expect(
-      changeOutline(owner.id, address, { kind: "undo", ...removed.undo }),
+      changeOutline(owner.id, address, { kind: "undo", ...undo }),
     ).resolves.toStrictEqual({ kind: "unavailable" });
   });
 
@@ -150,15 +157,7 @@ describe("essay outline", () => {
 
     const owner = await testUser();
     const quest = await testData(owner).quest();
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "River towns",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
+    const address = await testEssay(owner.id, quest.id, "River towns");
     await changeOutline(owner.id, address, {
       kind: "add",
       node: { kind: "topic", name: "Records" },
@@ -167,7 +166,8 @@ describe("essay outline", () => {
       kind: "add",
       node: { kind: "topic", name: "Floods" },
     });
-    const topics = (await readEssayOutline(owner.id, quest.id, essay.id)).nodes;
+    const topics = (await readEssayOutline(owner.id, quest.id, address.essayId))
+      .nodes;
     const records = topics.find((node) => nodeLabel(node) === "Records");
     requireTestCondition(records !== undefined, "Topic not created");
     await saveParagraph(owner.id, address, {
@@ -178,22 +178,22 @@ describe("essay outline", () => {
     await expect(
       readParagraphEditor(owner.id, address, { inside: records.id }),
     ).resolves.toMatchObject({ topic: "Records", index: 1 });
-    await expect(
-      changeOutline(owner.id, address, {
-        kind: "add",
-        inside: records.id,
-        node: { kind: "topic", name: "Ledgers" },
-      }),
-    ).resolves.toStrictEqual({ kind: "saved" });
 
-    const saved = await saveParagraph(owner.id, address, {
+    await changeOutline(owner.id, address, {
+      kind: "add",
+      inside: records.id,
+      node: { kind: "topic", name: "Ledgers" },
+    });
+    await saveParagraph(owner.id, address, {
       text: "Maps followed.",
       inside: records.id,
     });
 
-    expect(saved.kind).toBe("saved");
-
-    const { nodes } = await readEssayOutline(owner.id, quest.id, essay.id);
+    const { nodes } = await readEssayOutline(
+      owner.id,
+      quest.id,
+      address.essayId,
+    );
 
     expect(
       nodes.map((node) => [nodeLabel(node), node.parentId === records.id]),

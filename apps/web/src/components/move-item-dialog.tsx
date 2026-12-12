@@ -4,7 +4,7 @@ import { Dialog } from "radix-ui";
 import { type JSX, useCallback, useRef, useState } from "react";
 import type { DateDialogs } from "@/components/date-dialogs.tsx";
 import type { ListChanges } from "@/components/list-changes.ts";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveList, MoveQuest } from "@/lists/list-move-choices.ts";
@@ -21,7 +21,7 @@ function useItemMove({
   questId,
   list,
   quests,
-  changes: { busy, problem, runOn },
+  changes: { busy, runOn },
   toDate,
   fallback,
 }: {
@@ -34,13 +34,13 @@ function useItemMove({
 }): ItemMove {
   const [item, setItem] = useState<ListItem>();
   const [open, setOpen] = useState(false);
-  const [attempted, setAttempted] = useState(false);
+  const [problem, setProblem] = useState<string>();
   const openerRef = useRef<HTMLElement | null>(null);
   const dayRef = useRef<MoveList | undefined>(undefined);
   const show = useCallback(
     (subject: ListItem, opener: HTMLElement | null): void => {
       openerRef.current = opener;
-      setAttempted(false);
+      setProblem(undefined);
       setItem(subject);
       setOpen(true);
     },
@@ -66,14 +66,18 @@ function useItemMove({
         setOpen(false);
         return;
       }
-      setAttempted(true);
+      setProblem(undefined);
       if (
-        await runOn(list, {
-          kind: "move",
-          id: item.id,
-          destination: destination.list.id,
-          destinationQuest: destination.quest.id,
-        })
+        await runOn(
+          list,
+          {
+            kind: "move",
+            id: item.id,
+            destination: destination.list.id,
+            destinationQuest: destination.quest.id,
+          },
+          { formProblem: setProblem },
+        )
       ) {
         setOpen(false);
       }
@@ -100,28 +104,20 @@ function useItemMove({
   );
   let dialog: JSX.Element | undefined;
   if (item !== undefined) {
-    let failure: string | undefined;
-    if (attempted === true) {
-      failure = problem;
-    }
     dialog = (
       <Dialog.Root open={open} onOpenChange={changeOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          <Dialog.Content
-            className="dialog-panel split-dialog"
-            onCloseAutoFocus={closed}
-          >
-            <FrameCorners />
+          <DialogShade />
+          <DialogSurface className="split-dialog" onCloseAutoFocus={closed}>
             <MoveForm
               quests={quests}
               source={{ questId, list }}
               item={item}
               busy={busy}
-              problem={failure}
+              problem={problem}
               onMove={move}
             />
-          </Dialog.Content>
+          </DialogSurface>
         </Dialog.Portal>
       </Dialog.Root>
     );

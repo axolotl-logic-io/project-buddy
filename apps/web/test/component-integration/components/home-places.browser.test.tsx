@@ -1,17 +1,10 @@
-// "use_case_home_streaks" in use-cases: the ribbon at the top of Home links
-// to Quests, the Grimoire, the Timer and the Badlands, named as the site panel's Places
-// names them. The Grimoire's link shows only to a user who turned on Rites. On the narrowest phone the four links stay on one line, each
-// a touch target's height, and none runs past the ribbon. The theme fonts
-// are loaded, since the links' widths depend on them.
-// test/component-integration/app/phone-pages.touch.browser.test.tsx checks
-// Home's reflow as a whole.
+// Home's places stay in one row on the narrowest phone.
 
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { HomePlaces } from "@/components/home-places.tsx";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
@@ -30,7 +23,6 @@ import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const PLACES = [
   { name: QUESTS_COPY.headerLink, href: "/quests" },
-  { name: GRIMOIRE_COPY.heading, href: "/grimoire" },
   { name: TIMER_COPY.panelLink, href: "/timer" },
   { name: FIGHTS_COPY.badlands, href: "/badlands" },
 ] as const;
@@ -52,11 +44,11 @@ describe("place names on Home", () => {
   });
 
   describe("use_case_home_streaks", () => {
-    test("links to Quests, the Grimoire, the Timer and the Badlands", {
+    test("links to Quests, the Timer and the Badlands", {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);
-      await render(<HomePlaces rites={true} />);
+      await render(<HomePlaces />);
       const links = ribbon().getByRole("link");
 
       expect(links.elements()).toHaveLength(PLACES.length);
@@ -71,22 +63,18 @@ describe("place names on Home", () => {
       );
     });
 
-    test("centers the three links when Rites are off", {
+    test("centers the three links", {
       tags: ["discoverability"],
     }, async () => {
       await setViewport(LAPTOP_VIEWPORT);
-      await render(<HomePlaces rites={false} />);
+      await render(<HomePlaces />);
 
       expect(
         ribbon()
           .getByRole("link")
           .elements()
           .map((link) => link.textContent),
-      ).toStrictEqual(
-        PLACES.filter(({ href }) => href !== "/grimoire").map(
-          ({ name }) => name,
-        ),
-      );
+      ).toStrictEqual(PLACES.map(({ name }) => name));
 
       const nav = boxOfNow(ribbon());
       const quests = boxOfNow(
@@ -103,7 +91,7 @@ describe("place names on Home", () => {
       tags: ["visual-pointer"],
     }, async () => {
       await setViewport(NARROWEST_VIEWPORT);
-      await render(<HomePlaces rites={true} />);
+      await render(<HomePlaces />);
       await loadFonts();
       const nav = boxOfNow(ribbon());
       const boxes = PLACES.map(({ name }) =>

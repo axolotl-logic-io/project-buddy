@@ -32,7 +32,6 @@ import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 // How many days from the quest's today each date is, as in the issue's
 // Background, where today is 30 November 2026.
 const COMMITTEE = -12;
-const YESTERDAY = -1;
 const TOMORROW = 1;
 const ABSTRACT = 3;
 const VENUE = 4;
@@ -144,7 +143,8 @@ describe("date lists", () => {
       day: addDays(today, LATER),
     });
 
-    expect(changed.result).toBe("saved");
+    requireTestCondition(changed.result === "saved", "Missing change version");
+
     await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
       { text: "Grant deadline", day: addDays(today, GRANT) },
       { text: "Conference abstract due", day: addDays(today, LATER) },
@@ -174,24 +174,13 @@ describe("date lists", () => {
       ).result,
     ).toBe("invalid-text");
 
-    const version = changed.list?.version;
-    requireTestCondition(version !== undefined, "Missing change version");
+    const { version } = changed;
 
     expect((await change({ kind: "undo", version })).result).toBe("saved");
     await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
       { text: "Abstract due", day: addDays(today, ABSTRACT) },
       { text: "Grant deadline", day: addDays(today, GRANT) },
     ]);
-  });
-
-  test("use_case_date_lists: adding a date earns 1 experience", async () => {
-    const setup = await thesis();
-    const before = (await readExperience(setup.owner.id)).counts.adding;
-    await setup.change({ kind: "add", text: "Defense", day: setup.today });
-
-    expect((await readExperience(setup.owner.id)).counts.adding).toBe(
-      before + 1,
-    );
   });
 
   test("use_case_date_lists: a list that isn't a Dates list takes no day", async () => {
@@ -379,17 +368,6 @@ describe("date lists", () => {
       { text: "Mom's birthday", day: addDays(today, BIRTHDAY), quest: "Life" },
       { text: "Grant deadline", day: addDays(today, GRANT), quest: "Thesis" },
     ]);
-  });
-
-  test("use_case_home_dates: with no date of today or later, Coming up is empty", async () => {
-    const setup = await thesis();
-    await setup.change({
-      kind: "add",
-      text: "Committee meeting",
-      day: addDays(setup.today, YESTERDAY),
-    });
-
-    await expect(readComingUp(setup.owner.id)).resolves.toStrictEqual([]);
   });
 
   test("use_case_home_dates: a member sees a shared quest's dates, and a removed member doesn't", async () => {

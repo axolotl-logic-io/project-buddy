@@ -1,8 +1,6 @@
 import type { SplitCopy } from "@/components/ui/editable-list-contract.ts";
 import type { ListType } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
-import type { StreakChain } from "@/streaks/streaks.ts";
-import { CADENCE_COPY } from "./cadence.ts";
 import { formatCount } from "./count.ts";
 
 function itemName(type: ListType | undefined): "task" | "imprint" {
@@ -39,17 +37,6 @@ const LISTS_COPY = {
   closeSettings: "Close scroll settings",
   save: "Save scroll",
   saved: "Scroll saved.",
-  // The pencil beside the scroll's name in the trail, and its dialog.
-  rename: {
-    open: "Rename scroll",
-    label: "Scroll name",
-    save: "Save name",
-    cancel: "Cancel name edit",
-    saved: "Scroll name saved.",
-    needsName: "A scroll needs a name.",
-    tooLong: (maxLength: number): string =>
-      `A scroll name has at most ${formatCount(maxLength)} characters. Choose a shorter one.`,
-  },
   nameTaken: ({
     questName,
     listName,
@@ -65,36 +52,20 @@ const LISTS_COPY = {
       "Use 1 to 200 characters on one line. A Notes scroll allows up to 1000 characters across lines.",
     unchanged: "Nothing changed.",
   },
-  makeOneOff: "Make one-off",
-  streakNote: ({ cadence, streak, doneNow }: StreakChain): string => {
-    if (streak === 0) {
-      return "Check it off to start a streak.";
-    }
-    const length = CADENCE_COPY.streak(cadence, streak);
-    if (doneNow) {
-      return `${length}.`;
-    }
-    return `${length}. Check it off to make it ${formatCount(streak + 1)}.`;
-  },
   saveFailed: "The change could not be saved. Try again.",
   undo: "Undo",
   redo: "Redo",
   checkOff: "Check off",
   uncheck: "Uncheck",
-  checkedOff: "Task checked off.",
-  unchecked: "Task unchecked.",
   savedChange: "Change saved.",
   undoneChange: "Change undone.",
   redoneChange: "Change reapplied.",
   addListItem: (type: ListType): string => `Add ${itemName(type)}`,
   editListItem: (type: ListType): string => `Edit ${itemName(type)}`,
   removeListItem: (type: ListType): string => `Remove ${itemName(type)}`,
-  changed: (change: ListItemChange, type: ListType): string => {
-    if (change.kind === "check" && change.checkedOff) {
-      return LISTS_COPY.checkedOff;
-    }
+  changed: (change: ListItemChange, type: ListType): string | undefined => {
     if (change.kind === "check") {
-      return LISTS_COPY.unchecked;
+      return;
     }
     if (change.kind === "split") {
       return `${itemLabel(type)} split into ${itemCount(type, change.texts.length)}.`;
@@ -163,12 +134,10 @@ const LISTS_COPY = {
     }
     return `${list} and its ${itemCount(type, count)} will leave ${from} for ${to}.`;
   },
-  runningPerformance: "End the performance before moving this scroll.",
   cancel: "Cancel",
   close: "Close",
   done: "Done",
   saveEdit: "Save",
-  cancelEdit: "Cancel",
   actions: (type: ListType): string => `Actions for this ${itemName(type)}`,
   itemName,
   itemLabel,

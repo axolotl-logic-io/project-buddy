@@ -14,7 +14,7 @@ The use cases describe what users want and what they should see. They don't esta
 
 ## Coverage inventory
 
-Build an inventory using each use case's slug and documentation path. List each case's actors, prerequisites, branches and recovery paths. Include documented workflows missing from the use cases as separate coverage items. Mark cases with no user interface, such as the `/api/v1` routes, as having no accessibility surface to assess.
+Build an inventory using each use case's slug and documentation path. List each case's actors, prerequisites, branches and recovery paths. Include documented workflows missing from the use cases as separate coverage items. Mark cases with no user interface as having no accessibility surface to assess.
 
 Assess every item. Don't substitute a sample of representative tasks for complete coverage. For a case with several branches, track which you assessed and with which methods.
 
@@ -52,7 +52,7 @@ Using a screen reader, navigate by headings, landmarks, links and form controls 
 - Each page's title and main heading say where you are.
 - Headings and landmarks describe the page's structure, and the reading order matches what sighted users see.
 - Every control's spoken name, role and state say what it does and whether it's pressed, selected, expanded or disabled.
-- Status changes are announced once, at the right time, without stealing focus. These include saves, Quick Add results, loading states, rite replies, the timer, experience, health and the Fight card's hit points.
+- Status changes are announced once, at the right time, without stealing focus. These include saves, Quick Add results, loading states, the Timer, experience, health and the Fight card's hit points.
 - Inline errors are announced, say how to fix the problem, and are tied to their fields.
 - Tables, lists, meters and progress indicators read in a way that makes sense.
 - Images and icons have useful text alternatives, and decorative ones are silent.

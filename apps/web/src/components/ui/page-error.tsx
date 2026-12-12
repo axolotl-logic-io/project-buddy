@@ -4,8 +4,9 @@ import Link from "next/link";
 import { type JSX, useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
 import { SavedChoices } from "@/components/ui/saved-choices.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { updatingMessage } from "@/errors/action-error.ts";
 import {
@@ -64,9 +65,9 @@ function PageError({
     hasTrailHeading,
     noTrailHeadingOnServer,
   );
-  let Heading: "h1" | "h2" = "h1";
+  let headingLevel: "h1" | "h2" = "h1";
   if (banded) {
-    Heading = "h2";
+    headingLevel = "h2";
   }
   const errorCase = readAppErrorCase(error.digest);
   const update = updatingMessage(error);
@@ -75,14 +76,15 @@ function PageError({
     message = PROBLEMS_COPY.unknownError;
   }
   return (
-    <div
-      className="panel flex flex-col gap-4"
-      data-frame="feature"
+    <Panel
+      className="flex flex-col gap-4"
+      emphasis="feature"
       data-settling={settling}
     >
-      <FrameCorners />
       <SavedChoices />
-      <Heading className="page-heading">{PROBLEMS_COPY.errorHeading}</Heading>
+      <Heading as={headingLevel} size="page">
+        {PROBLEMS_COPY.errorHeading}
+      </Heading>
       <Alert>{message}</Alert>
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={retry}>{PROBLEMS_COPY.retry}</Button>
@@ -90,7 +92,7 @@ function PageError({
           <Link href="/quests">{PROBLEMS_COPY.questsLink}</Link>
         </Button>
       </div>
-    </div>
+    </Panel>
   );
 }
 

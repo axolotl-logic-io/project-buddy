@@ -5,7 +5,7 @@ import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import type { ListId } from "@/lists/list.ts";
-import { type ListItem, writeListContents } from "@/lists/list-item-store.ts";
+import type { ListItem } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import {
@@ -61,17 +61,12 @@ async function life(account: User, data: TestData, hour = NOON): Promise<Life> {
   const timeZone = zoneAt(now, hour);
   await saveTimeZone(account.id, timeZone);
   const quest = await data.quest("Life");
-  const stretch = await data.task(quest, STRETCH);
+  const stretch = await data.task(quest, STRETCH, "daily");
   const bank = await data.task(quest, BANK);
   const tasks = (await readLists(account.id, quest.id)).at(0);
   if (tasks === undefined) {
     throw new Error("Life has no Tasks list");
   }
-  await writeListContents(account.id, quest.id, tasks.id, {
-    kind: "recurring",
-    id: stretch.id,
-    cadence: "daily",
-  });
   const setup = {
     account,
     quest,

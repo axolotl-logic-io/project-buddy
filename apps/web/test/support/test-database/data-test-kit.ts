@@ -12,15 +12,17 @@ import {
 import { readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest, type Quest } from "@/quests/store.ts";
-import type { Rite } from "@/rites/rite.ts";
-import { saveRite } from "@/rites/rite-store.ts";
+
+import type { Cadence } from "@/streaks/streaks.ts";
 
 interface TestData {
   readonly quest: (name?: string, createdAt?: Date) => Promise<Quest>;
-  // A one-off task at the end of the quest's Tasks list.
-  readonly task: (quest: Quest, text: string) => Promise<ListItem>;
-  // An own rite, active, with one reply.
-  readonly rite: (name: string) => Promise<Rite>;
+  // A task at the end of the quest's Tasks list.
+  readonly task: (
+    quest: Quest,
+    text: string,
+    cadence?: Cadence,
+  ) => Promise<ListItem>;
 }
 
 async function testQuest(
@@ -39,47 +41,54 @@ async function testQuest(
   return { ...quest, createdAt };
 }
 
+async function writeAndReadList(
+  ...[user, questId, listId, change]: Parameters<typeof writeListContents>
+): Promise<
+  Awaited<ReturnType<typeof writeListContents>> & {
+    readonly list?: {
+      readonly version: number;
+      readonly listItems: readonly ListItem[];
+    };
+  }
+> {
+  const written = await writeListContents(user, questId, listId, change);
+  if (written.result !== "saved") {
+    return written;
+  }
+  const listItems = await readListItemsNow(user, questId, listId);
+  return { ...written, list: { version: written.version, listItems } };
+}
+
 async function testTask(
   owner: UserId,
   quest: Quest,
   text: string,
+  cadence?: Cadence,
 ): Promise<ListItem> {
   const [tasks] = await readLists(owner, quest.id);
   if (tasks === undefined) {
     throw new Error("The quest has no Tasks list");
   }
-  await writeListContents(owner, quest.id, tasks.id, { kind: "add", text });
-  const task = (await readListItemsNow(owner, quest.id, tasks.id)).at(-1);
+  const { list } = await writeAndReadList(owner, quest.id, tasks.id, {
+    kind: "add",
+    text,
+    cadence,
+  });
+  const task = list?.listItems.at(-1);
   if (task === undefined) {
     throw new Error("The task was not saved");
   }
   return task;
 }
 
-async function testRite(owner: UserId, name: string): Promise<Rite> {
-  const rite = await saveRite(owner, {
-    name,
-    firstMessage: "What is on your mind?",
-    replies: ["Noted."],
-    order: "random",
-    loop: true,
-    finalReply: "",
-  });
-  if (rite === undefined) {
-    throw new Error("The rite was not saved");
-  }
-  return rite;
-}
-
 function testData(user: User): TestData {
   return {
     quest: (name?: string, createdAt?: Date): Promise<Quest> =>
       testQuest(user.id, name ?? "Test quest", createdAt),
-    task: (quest: Quest, text: string): Promise<ListItem> =>
-      testTask(user.id, quest, text),
-    rite: (name: string): Promise<Rite> => testRite(user.id, name),
+    task: (quest: Quest, text: string, cadence?: Cadence): Promise<ListItem> =>
+      testTask(user.id, quest, text, cadence),
   };
 }
 
 export type { TestData };
-export { testData };
+export { testData, writeAndReadList };

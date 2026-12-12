@@ -3,7 +3,6 @@ import type { User } from "@/accounts/users-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { readStreakTaskLists } from "@/streaks/streak-add-store.ts";
@@ -11,7 +10,10 @@ import { readStreakQuests } from "@/streaks/streak-store.ts";
 import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
+import {
+  testData,
+  writeAndReadList,
+} from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 
@@ -40,8 +42,8 @@ function addMonthly(
   actor: User,
   list: Destination,
   text: string,
-): ReturnType<typeof writeListContents> {
-  return writeListContents(actor.id, list.questId, list.id, {
+): ReturnType<typeof writeAndReadList> {
+  return writeAndReadList(actor.id, list.questId, list.id, {
     kind: "add",
     cadence: "monthly",
     text,
@@ -76,7 +78,7 @@ describe("use_case_home_add_recurring_task", () => {
   test("an add at the end records the cadence, experience and Undo in one list change", async () => {
     const owner = await testUser();
     const { tasks } = await newQuestLists(owner);
-    const before = await writeListContents(owner.id, tasks.questId, tasks.id, {
+    const before = await writeAndReadList(owner.id, tasks.questId, tasks.id, {
       kind: "add",
       text: "Buy gloves",
     });
@@ -104,7 +106,7 @@ describe("use_case_home_add_recurring_task", () => {
       experience.experience + 1,
     );
 
-    const undone = await writeListContents(owner.id, tasks.questId, tasks.id, {
+    const undone = await writeAndReadList(owner.id, tasks.questId, tasks.id, {
       kind: "undo",
       version,
     });

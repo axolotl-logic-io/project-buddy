@@ -1,17 +1,13 @@
-/* The token contract: how Tailwind exposes the tokens, how the mode picks
-   each colour's light or dark value, and the base styles every theme shares.
-   Each token's role is documented once, in src/themes/themes.ts. A theme's
-   CSS file sets the values; nothing here names a theme. */
+/* The token contract exposes the tokens to Tailwind and sets the base styles
+   every theme shares. src/themes/themes.ts documents each token’s role.
+   A theme’s CSS supplies the token values for each appearance. */
 
 /* Tailwind's own scales of colours (--color-*), corner radii (--radius-*),
    shadows (--shadow-*, --inset-shadow-*, --drop-shadow-*, --text-shadow-*)
    and font families (--font-*) are cleared, so bg-red-500, shadow-md,
    drop-shadow-md and font-serif don't compile, and the contract's utilities
-   below take their place. The one exception is Streamdown's names: a few
-   colour, corner and shadow classes that src/components/performances.css
-   declares and maps to the contract for the Markdown only. They compile
-   anywhere, so streamdown-names.test.ts checks that nothing else writes
-   them. Text sizes, font weights and the scales the contract doesn't cover
+   below take their place.
+   Text sizes, font weights and the scales the contract doesn't cover
    stay. transparent, current and rounded-full don't depend on a scale, so
    they still work. */
 @theme {
@@ -47,7 +43,6 @@
   --inset-shadow-action-pressed: var(--action-pressed-shadow);
 
   --color-field: var(--field);
-  --color-code-surface: var(--code-surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -61,11 +56,6 @@
   --color-experience: var(--experience-ink);
   --color-health: var(--health-ink);
   --color-heal: var(--heal-ink);
-  --color-code-comment: var(--code-comment);
-  --color-code-keyword: var(--code-keyword);
-  --color-code-string: var(--code-string);
-  --color-code-function: var(--code-function);
-  --color-code-constant: var(--code-constant);
 
   --font-body: var(--body-font);
   --font-heading: var(--heading-font);
@@ -81,12 +71,8 @@
      theme's unit. */
   --spacing: var(--space-unit);
 
-  /* The headings' and titles' sizes, which src/app/roles/page.css's heading
-     and title roles use. Each line height is a ratio, so it follows the
-     theme's size: Tailwind's for the size the role had before themes set it
-     (text-4xl, from sm text-5xl, text-3xl, text-xl, and for the header's
-     and a card's titles text-xl and text-lg), and text-2xl's for a page's
-     heading on a phone. */
+  /* Heading and title components use these sizes. Each line height is a
+     ratio, so it follows the theme's font size. */
   --text-site-title: var(--site-title-size);
   --text-site-title--line-height: calc(2.5 / 2.25);
   --text-site-title-wide: var(--site-title-wide-size);
@@ -126,121 +112,16 @@
   }
 }
 
-/* Each swatch chooses one fixed palette, independently of the operating system. */
+/* Match native form controls to the selected appearance. */
 @layer modes {
   :root,
   [data-mode="light"] {
     color-scheme: light;
-    --action-fill: var(--light-action-fill);
-    --on-action: var(--light-on-action);
-    --action-paper: var(--light-action-paper);
-    --action-ink: var(--light-action-ink);
-    --background: var(--light-background);
-    --surface: var(--light-surface);
-    --field: var(--light-field);
-    --code-surface: var(--light-code-surface);
-    --foreground: var(--light-foreground);
-    --muted: var(--light-muted);
-    --line: var(--light-line);
-    --primary: var(--light-primary);
-    --on-primary: var(--light-on-primary);
-    --accent: var(--light-accent);
-    --on-accent: var(--light-on-accent);
-    --danger: var(--light-danger);
-    --experience-ink: var(--light-experience);
-    --heal-ink: var(--light-heal);
-    --on-danger: var(--light-on-danger);
-    --focus: var(--light-focus);
-    --shadow: var(--light-shadow);
-    --code-comment: var(--light-code-comment);
-    --code-keyword: var(--light-code-keyword);
-    --code-string: var(--light-code-string);
-    --code-function: var(--light-code-function);
-    --code-constant: var(--light-code-constant);
-    --navigation-surface: var(--light-navigation-surface);
-    --trail-surface: var(--light-trail-surface);
-    --sidebar-surface: var(--light-sidebar-surface);
-    --secondary-surface: var(--light-secondary-surface);
-    --header-ink: var(--light-header-ink);
-    --header-paper: var(--light-header-paper);
-    --header-gold: var(--light-header-gold);
-    --page-decoration: var(--light-page-decoration);
   }
 
-  [data-mode="soot-brass"] {
-    color-scheme: dark;
-    --action-fill: var(--soot-brass-action-fill);
-    --on-action: var(--soot-brass-on-action);
-    --action-paper: var(--soot-brass-action-paper);
-    --action-ink: var(--soot-brass-action-ink);
-    --background: var(--soot-brass-background);
-    --surface: var(--soot-brass-surface);
-    --field: var(--soot-brass-field);
-    --code-surface: var(--soot-brass-code-surface);
-    --foreground: var(--soot-brass-foreground);
-    --muted: var(--soot-brass-muted);
-    --line: var(--soot-brass-line);
-    --primary: var(--soot-brass-primary);
-    --on-primary: var(--soot-brass-on-primary);
-    --accent: var(--soot-brass-accent);
-    --on-accent: var(--soot-brass-on-accent);
-    --danger: var(--soot-brass-danger);
-    --experience-ink: var(--soot-brass-experience);
-    --heal-ink: var(--soot-brass-heal);
-    --on-danger: var(--soot-brass-on-danger);
-    --focus: var(--soot-brass-focus);
-    --shadow: var(--soot-brass-shadow);
-    --code-comment: var(--soot-brass-code-comment);
-    --code-keyword: var(--soot-brass-code-keyword);
-    --code-string: var(--soot-brass-code-string);
-    --code-function: var(--soot-brass-code-function);
-    --code-constant: var(--soot-brass-code-constant);
-    --navigation-surface: var(--soot-brass-navigation-surface);
-    --trail-surface: var(--soot-brass-trail-surface);
-    --sidebar-surface: var(--soot-brass-sidebar-surface);
-    --secondary-surface: var(--soot-brass-secondary-surface);
-    --header-ink: var(--soot-brass-header-ink);
-    --header-paper: var(--soot-brass-header-paper);
-    --header-gold: var(--soot-brass-header-gold);
-    --page-decoration: var(--soot-brass-page-decoration);
-  }
-
+  [data-mode="soot-brass"],
   [data-mode="dark"] {
     color-scheme: dark;
-    --action-fill: var(--dark-action-fill);
-    --on-action: var(--dark-on-action);
-    --action-paper: var(--dark-action-paper);
-    --action-ink: var(--dark-action-ink);
-    --background: var(--dark-background);
-    --surface: var(--dark-surface);
-    --field: var(--dark-field);
-    --code-surface: var(--dark-code-surface);
-    --foreground: var(--dark-foreground);
-    --muted: var(--dark-muted);
-    --line: var(--dark-line);
-    --primary: var(--dark-primary);
-    --on-primary: var(--dark-on-primary);
-    --accent: var(--dark-accent);
-    --on-accent: var(--dark-on-accent);
-    --danger: var(--dark-danger);
-    --experience-ink: var(--dark-experience);
-    --heal-ink: var(--dark-heal);
-    --on-danger: var(--dark-on-danger);
-    --focus: var(--dark-focus);
-    --shadow: var(--dark-shadow);
-    --code-comment: var(--dark-code-comment);
-    --code-keyword: var(--dark-code-keyword);
-    --code-string: var(--dark-code-string);
-    --code-function: var(--dark-code-function);
-    --code-constant: var(--dark-code-constant);
-    --navigation-surface: var(--dark-navigation-surface);
-    --trail-surface: var(--dark-trail-surface);
-    --sidebar-surface: var(--dark-sidebar-surface);
-    --secondary-surface: var(--dark-secondary-surface);
-    --header-ink: var(--dark-header-ink);
-    --header-paper: var(--dark-header-paper);
-    --header-gold: var(--dark-header-gold);
-    --page-decoration: var(--dark-page-decoration);
   }
 }
 
@@ -408,10 +289,6 @@
     --orn-rule-end-accent-r: var(--orn-blank);
     --orn-rule-end-height: 0px;
     --orn-rule-end-ratio: 3;
-
-    /* The marker of a list item in a rite's reply and the site panel. */
-    --orn-bullet: var(--orn-blank);
-    --orn-bullet-size: 0px;
 
     /* ---- New: progress ring -------------------------------------------- */
     /* The experience ring on Home and Profile. The track and arc are

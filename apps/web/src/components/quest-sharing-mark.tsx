@@ -14,7 +14,11 @@ function QuestSharingMark({
   if (mark === undefined) {
     return null;
   }
-  return <span className="quest-sharing-mark">{mark}</span>;
+  return (
+    <span className="wrap-anywhere inline-flex max-w-full items-center rounded-control border border-line px-1.5 text-muted text-xs">
+      {mark}
+    </span>
+  );
 }
 
 export { QuestSharingMark };

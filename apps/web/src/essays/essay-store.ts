@@ -2,7 +2,6 @@ import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { listOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
-import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import {
   essayCitations,
@@ -28,13 +27,15 @@ import { recordWords, type WordChange } from "./essay-word-store.ts";
 import {
   CITATION_MARKER,
   CONTENT,
-  type Destination,
+  moveOutline,
   NODE_ID,
+  type NodeContent,
   type NodeId,
   type OutlineChange,
   type OutlineNode,
   outlineBranch,
   outlineChildren,
+  outlineSummary,
   PARAGRAPH_TEXT,
   prosePreview,
   wordCount,
@@ -84,17 +85,56 @@ type StoredNode = OutlineNode &
   Pick<Row, "position" | "removal" | "version" | "savedBy" | "updatedAt">;
 type StoredParagraph = Extract<StoredNode, { kind: "paragraph" }>;
 
-function toNode(row: Row): StoredNode {
+function outlineNode(
+  row: Pick<Row, "id" | "parentId" | "kind" | "name" | "content">,
+): OutlineNode {
   return {
     ...CONTENT.parse(row),
     id: NODE_ID.parse(row.id),
     parentId: NODE_ID.nullable().parse(row.parentId),
+  };
+}
+
+function toNode(row: Row): StoredNode {
+  return {
+    ...outlineNode(row),
     position: row.position,
     removal: row.removal,
     version: row.version,
     savedBy: row.savedBy,
     updatedAt: row.updatedAt,
   };
+}
+
+async function readEssaySummary(
+  user: UserId,
+  questId: QuestId,
+  essayId: ListId,
+): Promise<ReturnType<typeof outlineSummary>> {
+  "use cache";
+  keepQuestRead(user, questId);
+  return await withAppErrors("readEssaySummary", async () => {
+    const rows = await getDb()
+      .select({
+        id: outlineNodes.id,
+        parentId: outlineNodes.parentId,
+        kind: outlineNodes.kind,
+        name: outlineNodes.name,
+        content: outlineNodes.content,
+      })
+      .from(outlineNodes)
+      .innerJoin(lists, eq(lists.id, outlineNodes.essayId))
+      .where(
+        and(
+          essayScope(user, { questId, essayId }),
+          isNull(outlineNodes.removal),
+        ),
+      )
+      .orderBy(outlineNodes.position);
+    return outlineSummary(
+      outlineBranch(outlineChildren(rows.map(outlineNode)), null),
+    );
+  });
 }
 
 async function readEssayOutline(
@@ -107,14 +147,8 @@ async function readEssayOutline(
   return await withAppErrors("readEssayOutline", async () => {
     const db = getDb();
     const scope = essayScope(user, { questId, essayId });
-    const [rows, edits] = await Promise.all([
-      db
-        .select({ node: outlineNodes, citation: essayCitations })
-        .from(outlineNodes)
-        .innerJoin(lists, eq(lists.id, outlineNodes.essayId))
-        .leftJoin(essayCitations, eq(essayCitations.nodeId, outlineNodes.id))
-        .where(and(scope, isNull(outlineNodes.removal)))
-        .orderBy(outlineNodes.position),
+    const [snapshot, edits] = await Promise.all([
+      readEssaySnapshot(user, { questId, essayId }),
       db
         .selectDistinctOn([essayWordChanges.nodeId], {
           nodeId: essayWordChanges.nodeId,
@@ -131,35 +165,21 @@ async function readEssayOutline(
         )
         .orderBy(essayWordChanges.nodeId, desc(essayWordChanges.id)),
     ]);
-    const rowsByNode = Map.groupBy(rows, ({ node }) => node.id);
-    const nodes = outlineBranch(
-      outlineChildren(
-        [...rowsByNode.values()].flatMap(([first]) => {
-          if (first !== undefined) {
-            return [toNode(first.node)];
-          }
-          return [];
-        }),
-      ),
-      null,
+    const nodes = activeOutline([...(snapshot?.nodes.values() ?? [])]);
+    const byNode = Map.groupBy(
+      snapshot?.citations ?? [],
+      ({ nodeId }) => nodeId,
     );
     const previews = Object.fromEntries(
       nodes.flatMap((node) => {
         if (node.kind !== "paragraph" || !node.content.match(CITATION_MARKER)) {
           return [];
         }
-        const citations = (rowsByNode.get(node.id) ?? []).flatMap(
-          ({ citation }) => {
-            if (citation !== null) {
-              return [
-                {
-                  id: citation.id,
-                  text: citation.ownText ?? citation.defaultText,
-                },
-              ];
-            }
-            return [];
-          },
+        const citations = (byNode.get(node.id) ?? []).map(
+          ({ id, ownText, defaultText }) => ({
+            id,
+            text: ownText ?? defaultText,
+          }),
         );
         return [
           [
@@ -211,6 +231,22 @@ async function lockEssay(
   return essay !== undefined;
 }
 
+async function lockOutline(
+  tx: Transaction,
+  user: UserId,
+  address: EssayAddress,
+): Promise<StoredNode[] | undefined> {
+  if (!(await lockEssay(tx, user, address))) {
+    return;
+  }
+  const rows = await tx
+    .select()
+    .from(outlineNodes)
+    .where(eq(outlineNodes.essayId, address.essayId))
+    .orderBy(outlineNodes.position);
+  return rows.map(toNode);
+}
+
 interface OutlineWrite {
   readonly tx: Transaction;
   readonly address: EssayAddress;
@@ -234,33 +270,15 @@ function outlineWordChanges(
   });
 }
 
-async function placeNode(
-  tx: Transaction,
-  id: NodeId,
-  siblings: readonly StoredNode[],
-  { before, parentId }: Destination,
+async function markRemoval(
+  { tx, user, at }: OutlineWrite,
+  node: StoredNode,
+  removal: string | null,
 ): Promise<void> {
-  // Removed siblings keep a place in the order so Undo restores the branch
-  // alongside its former neighbors, even after a later insert or move.
-  const ids = siblings.map((node) => node.id);
-  if (!ids.includes(id)) {
-    await tx
-      .update(outlineNodes)
-      .set({ parentId, position: nextPosition(siblings) })
-      .where(eq(outlineNodes.id, id));
-    ids.push(id);
-  }
-  const position = moveBefore(outlineNodes.id, ids, id, before);
-  if (position !== "missing" && position !== "unchanged") {
-    await tx
-      .update(outlineNodes)
-      .set({ position })
-      .where(inArray(outlineNodes.id, ids));
-  }
-}
-
-function nextPosition(siblings: readonly StoredNode[]): number {
-  return (siblings.at(-1)?.position ?? -1) + 1;
+  await tx
+    .update(outlineNodes)
+    .set({ removal, version: node.version + 1, savedBy: user, updatedAt: at })
+    .where(eq(outlineNodes.id, node.id));
 }
 
 async function changeWithin(
@@ -268,61 +286,49 @@ async function changeWithin(
   change: OutlineChange,
 ): Promise<OutlineResult> {
   const { tx, user, address, at } = write;
-  if (!(await lockEssay(tx, user, address))) {
+  const rows = await lockOutline(tx, user, address);
+  if (rows === undefined) {
     return { kind: "unavailable" };
   }
-  const stored = await tx
-    .select()
-    .from(outlineNodes)
-    .where(eq(outlineNodes.essayId, address.essayId))
-    .orderBy(outlineNodes.position);
-  const rows = stored.map(toNode);
-  const siblings = outlineChildren(rows);
+  if (change.kind === "move") {
+    const { parentId } = change.to;
+    const move = moveOutline(rows, change.id, change.to);
+    if (typeof move === "string") {
+      return { kind: move };
+    }
+    const ids = move
+      .filter((each) => each.parentId === parentId)
+      .map(({ id }) => id);
+    const order = sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    await tx
+      .update(outlineNodes)
+      .set({
+        parentId,
+        position: sql`array_position(array[${order}]::uuid[], ${outlineNodes.id}) - 1`,
+      })
+      .where(inArray(outlineNodes.id, ids));
+    return { kind: "saved" };
+  }
   const visibleChildren = outlineChildren(
     rows.filter(({ removal }) => removal === null),
   );
   const visible = outlineBranch(visibleChildren, null);
-  const active = new Map(visible.map((each) => [each.id, each]));
 
   if (change.kind === "add") {
-    let parentId: NodeId | null = null;
-    let before: NodeId | undefined;
-    if (change.inside !== undefined) {
-      const topic = active.get(change.inside);
-      if (topic?.kind !== "topic" || change.after !== undefined) {
-        return { kind: "destination" };
-      }
-      parentId = topic.id;
-    } else if (change.after !== undefined) {
-      const anchor = active.get(change.after);
-      if (anchor === undefined) {
-        return { kind: "destination" };
-      }
-      ({ parentId } = anchor);
-      const peers = siblings.get(parentId) ?? [];
-      before = peers[peers.indexOf(anchor) + 1]?.id;
+    const place = insertion(visible, change);
+    if (place === undefined) {
+      return { kind: "destination" };
     }
-    const peers = siblings.get(parentId) ?? [];
-    let fields: Partial<typeof outlineNodes.$inferInsert>;
-    if (change.node.kind === "topic") {
-      fields = { name: change.node.name };
-    } else {
-      fields = { content: change.node.content, savedBy: user };
-    }
-    const [inserted] = await tx
-      .insert(outlineNodes)
-      .values({
-        ...fields,
-        essayId: address.essayId,
-        parentId,
-        position: nextPosition(peers),
-        kind: change.node.kind,
-        createdAt: at,
-        updatedAt: at,
-      })
-      .returning({ id: outlineNodes.id });
+    const { parentId } = place;
+    const siblings = rows.filter((each) => each.parentId === parentId);
+    const index = insertionIndex(siblings, change.after);
+    const [inserted] = await insertNodes(write, parentId, { siblings, index }, [
+      change.node,
+    ]);
     const id = NODE_ID.parse(inserted?.id);
-    await placeNode(tx, id, peers, { before, parentId });
     await recordWords(
       write,
       "save",
@@ -331,78 +337,46 @@ async function changeWithin(
     return { kind: "saved" };
   }
 
-  if (change.kind === "undo") {
+  if (change.kind === "undo" || change.kind === "remove") {
     const node = rows.find(({ id }) => id === change.id);
+    let expected: string | null = null;
+    let removal: string | null = null;
+    let kind: "remove" | "restore" = "restore";
+    if (change.kind === "undo") {
+      expected = change.removal;
+    } else {
+      removal = crypto.randomUUID();
+      kind = "remove";
+    }
     if (
-      node?.removal !== change.removal ||
-      (node.parentId !== null && !active.has(node.parentId))
+      node?.removal !== expected ||
+      (node.parentId !== null &&
+        !visible.some(({ id }) => id === node.parentId))
     ) {
       return { kind: "unavailable" };
     }
-    await tx
-      .update(outlineNodes)
-      .set({
-        removal: null,
-        version: node.version + 1,
-        savedBy: user,
-        updatedAt: at,
-      })
-      .where(eq(outlineNodes.id, node.id));
+    await markRemoval(write, node, removal);
     await recordWords(
       write,
-      "restore",
-      outlineWordChanges([node, ...outlineBranch(visibleChildren, node.id)]),
-    );
-    return { kind: "saved" };
-  }
-
-  const node = active.get(change.id);
-  if (node === undefined) {
-    return { kind: "unavailable" };
-  }
-  if (change.kind === "remove") {
-    const removal = crypto.randomUUID();
-    await tx
-      .update(outlineNodes)
-      .set({ removal, version: node.version + 1, savedBy: user, updatedAt: at })
-      .where(eq(outlineNodes.id, node.id));
-    await recordWords(
-      write,
-      "remove",
+      kind,
       outlineWordChanges(
         [node, ...outlineBranch(visibleChildren, node.id)],
-        true,
+        kind === "remove",
       ),
     );
-    return { kind: "saved", undo: { id: node.id, removal } };
-  }
-  if (change.kind === "rename") {
-    if (node.kind !== "topic") {
-      return { kind: "unavailable" };
+    if (removal !== null) {
+      return { kind: "saved", undo: { id: node.id, removal } };
     }
-    await tx
-      .update(outlineNodes)
-      .set({ name: change.name, updatedAt: at })
-      .where(eq(outlineNodes.id, node.id));
     return { kind: "saved" };
   }
-
-  const { parentId, before } = change.to;
-  if (
-    parentId === node.id ||
-    outlineBranch(visibleChildren, node.id).some(({ id }) => id === parentId)
-  ) {
-    return { kind: "cycle" };
+  const node = visible.find(({ id }) => id === change.id);
+  if (node?.kind !== "topic") {
+    return { kind: "unavailable" };
   }
-  if (
-    (parentId !== null && active.get(parentId)?.kind !== "topic") ||
-    (before !== undefined && active.get(before)?.parentId !== parentId)
-  ) {
-    return { kind: "destination" };
-  }
-  if (before !== node.id) {
-    await placeNode(tx, node.id, siblings.get(parentId) ?? [], change.to);
-  }
+  await tx
+    .update(outlineNodes)
+    .set({ name: change.name, updatedAt: at })
+    .where(eq(outlineNodes.id, node.id));
   return { kind: "saved" };
 }
 
@@ -442,6 +416,16 @@ function activeOutline(rows: readonly StoredNode[]): StoredNode[] {
     outlineChildren(rows.filter(({ removal }) => removal === null)),
     null,
   );
+}
+
+function insertionIndex(
+  siblings: readonly StoredNode[],
+  after: NodeId | undefined,
+): number {
+  if (after === undefined) {
+    return siblings.length;
+  }
+  return siblings.findIndex(({ id }) => id === after) + 1;
 }
 
 function paragraphView(
@@ -609,21 +593,20 @@ async function readParagraphEditor(
       return [{ id, kind, parentId, name }];
     });
     const collections = await citationCollections(user, address.questId);
+    const common = { paragraphs, collections, topics };
     if ("id" in target) {
       const node = byId.get(target.id);
       const index = paragraphs.findIndex(({ id }) => id === target.id);
-      const current = paragraphs.at(index);
-      if (node?.kind !== "paragraph" || index < 0 || current === undefined) {
+      const current = paragraphs[index];
+      if (node?.kind !== "paragraph" || current === undefined) {
         return;
       }
       return {
-        paragraphs,
-        collections,
+        ...common,
         index,
         current,
         topic: current.topic,
         topicId: node.parentId,
-        topics,
         canJoin: previousInTopic(visible, node) !== undefined,
       };
     }
@@ -632,8 +615,7 @@ async function readParagraphEditor(
       return;
     }
     return {
-      paragraphs,
-      collections,
+      ...common,
       current: undefined,
       canJoin: false,
       index: visible
@@ -641,7 +623,6 @@ async function readParagraphEditor(
         .filter(({ kind }) => kind === "paragraph").length,
       topic: topicName(byId, place.parentId),
       topicId: place.parentId,
-      topics,
     };
   });
 }
@@ -732,51 +713,53 @@ async function reviseProse(
   return storedParagraph(row);
 }
 
-async function insertProse(
+async function insertNodes(
   { tx, user, at, address: { essayId } }: OutlineWrite,
-  siblings: readonly StoredNode[],
-  { parentId, before }: Destination,
-  parts: readonly string[],
-): Promise<StoredParagraph[]> {
-  if (parts.length === 0) {
+  parentId: NodeId | null,
+  {
+    siblings,
+    index,
+  }: { readonly siblings: readonly StoredNode[]; readonly index: number },
+  nodes: readonly NodeContent[],
+): Promise<Row[]> {
+  if (nodes.length === 0) {
     return [];
   }
-  const sibling = siblings.find(({ id }) => id === before);
-  const position = sibling?.position ?? nextPosition(siblings);
+  const sibling = siblings[index];
+  const position = sibling?.position ?? (siblings.at(-1)?.position ?? -1) + 1;
   if (sibling !== undefined) {
-    let sameParent = isNull(outlineNodes.parentId);
-    if (parentId !== null) {
-      sameParent = eq(outlineNodes.parentId, parentId);
-    }
     await tx
       .update(outlineNodes)
-      .set({ position: sql`${outlineNodes.position} + ${parts.length}` })
+      .set({ position: sql`${outlineNodes.position} + ${nodes.length}` })
       .where(
         and(
           eq(outlineNodes.essayId, essayId),
-          sameParent,
+          sql`${outlineNodes.parentId} is not distinct from ${parentId}`,
           gte(outlineNodes.position, position),
         ),
       );
   }
-  const rows = await tx
+  const inserted = await tx
     .insert(outlineNodes)
     .values(
-      parts.map((content, index): typeof outlineNodes.$inferInsert => ({
-        essayId,
-        parentId,
-        position: position + index,
-        kind: "paragraph",
-        content,
-        savedBy: user,
-        createdAt: at,
-        updatedAt: at,
-      })),
+      nodes.map((node, offset): typeof outlineNodes.$inferInsert => {
+        let savedBy: UserId | null = null;
+        if (node.kind === "paragraph") {
+          savedBy = user;
+        }
+        return {
+          ...node,
+          essayId,
+          parentId,
+          position: position + offset,
+          savedBy,
+          createdAt: at,
+          updatedAt: at,
+        };
+      }),
     )
     .returning();
-  return rows
-    .map(storedParagraph)
-    .sort((left, right) => left.position - right.position);
+  return inserted.sort((left, right) => left.position - right.position);
 }
 
 async function arrangeCitations(
@@ -914,17 +897,11 @@ async function saveWithin(
   change: ParagraphWrite,
   parts: readonly string[],
 ): Promise<ParagraphResult> {
-  const { tx, user, address, at } = write;
-  if (!(await lockEssay(tx, user, address))) {
+  const { tx, user, address } = write;
+  const rows = await lockOutline(tx, user, address);
+  if (rows === undefined) {
     return { kind: "unavailable" };
   }
-  const rows = (
-    await tx
-      .select()
-      .from(outlineNodes)
-      .where(eq(outlineNodes.essayId, address.essayId))
-      .orderBy(outlineNodes.position)
-  ).map(toNode);
   const visible = activeOutline(rows);
   const byId = new Map(visible.map((node) => [node.id, node]));
   let existing: StoredParagraph | undefined;
@@ -937,7 +914,9 @@ async function saveWithin(
     }
     ({ parentId, index } = place);
   } else {
-    const node = rows.find(({ id }) => id === change.id);
+    const node: StoredNode | undefined = rows.find(
+      ({ id }) => id === change.id,
+    );
     if (
       node?.kind !== "paragraph" ||
       (node.parentId !== null && !byId.has(node.parentId))
@@ -1005,15 +984,7 @@ async function saveWithin(
 
   const changes: WordChange[] = [];
   if (removed !== undefined && removed.removal === null) {
-    await tx
-      .update(outlineNodes)
-      .set({
-        removal: crypto.randomUUID(),
-        version: removed.version + 1,
-        savedBy: user,
-        updatedAt: at,
-      })
-      .where(eq(outlineNodes.id, removed.id));
+    await markRemoval(write, removed, crypto.randomUUID());
     changes.push({
       nodeId: removed.id,
       wordsBefore: wordCount(removed.content),
@@ -1030,50 +1001,44 @@ async function saveWithin(
     );
   }
 
-  const siblings = outlineChildren(rows).get(parentId) ?? [];
-  let before: NodeId | undefined;
-  if (first !== undefined) {
-    before = siblings[siblings.indexOf(first) + 1]?.id;
-  } else if (change.id === undefined && change.after !== undefined) {
-    const anchor = siblings.findIndex(({ id }) => id === change.after);
-    before = siblings[anchor + 1]?.id;
-  }
-  let revised: StoredParagraph | undefined;
+  const siblings = rows.filter((node) => node.parentId === parentId);
+  const insertIndex = insertionIndex(siblings, first?.id ?? change.after);
+  const written: StoredParagraph[] = [];
   if (first === undefined) {
     rest = [text, ...rest];
   } else {
-    revised = await reviseProse(write, first, text);
+    written.push(await reviseProse(write, first, text));
   }
-  const inserted = await insertProse(
-    write,
-    siblings,
-    { parentId, before },
-    rest,
-  );
-  const primary = revised ?? inserted.at(0);
+  const inserted = (
+    await insertNodes(
+      write,
+      parentId,
+      { siblings, index: insertIndex },
+      rest.map((content): NodeContent => ({ kind: "paragraph", content })),
+    )
+  ).map(storedParagraph);
+  written.push(...inserted);
+  const [primary, ...other] = written;
   if (primary === undefined) {
     throw new Error("The saved paragraph was not found");
   }
   changes.push(
-    ...inserted
-      .filter(({ id }) => id !== primary.id)
-      .map((node) => ({
-        nodeId: node.id,
-        wordsBefore: 0,
-        wordsAfter: wordCount(node.content),
-      })),
+    ...other.map((node) => ({
+      nodeId: node.id,
+      wordsBefore: 0,
+      wordsAfter: wordCount(node.content),
+    })),
   );
 
   const sources = new Set<string>([primary.id]);
   if (removed !== undefined) {
     sources.add(removed.id);
   }
-  const saved = await arrangeCitations(
-    write,
-    [primary, ...inserted.filter(({ id }) => id !== primary.id)],
-    sources,
-    { ids: citationIds, changes: citationChanges, references },
-  );
+  const saved = await arrangeCitations(write, written, sources, {
+    ids: citationIds,
+    changes: citationChanges,
+    references,
+  });
   const current = saved.paragraphs.at(0) ?? primary;
   let wordsBefore = 0;
   if (first?.removal === null) {
@@ -1088,26 +1053,22 @@ async function saveWithin(
   });
   await recordWords(write, "save", changes);
 
-  const peers = siblings.map((node) => {
-    if (node.id === current.id) {
-      return current;
-    }
-    return node;
-  });
-  const beforeIndex = peers.findIndex(({ id }) => id === before);
-  let insertIndex = peers.length;
-  if (beforeIndex >= 0) {
-    insertIndex = beforeIndex;
-  }
-  peers.splice(insertIndex, 0, ...inserted);
-  const ordered = new Map(
-    outlineChildren(
-      rows.filter(({ id, removal }) => id !== removed?.id && removal === null),
-    ),
+  siblings.splice(insertIndex, 0, ...inserted);
+  const removedId = removed?.id;
+  const ordered = outlineChildren(
+    rows.filter((node) => node.parentId !== parentId && node.removal === null),
   );
   ordered.set(
     parentId,
-    peers.filter(({ removal, id }) => removal === null && id !== removed?.id),
+    siblings.flatMap((node) => {
+      if (node.id === current.id) {
+        return [current];
+      }
+      if (node.id === removedId || node.removal !== null) {
+        return [];
+      }
+      return [node];
+    }),
   );
   const active = outlineBranch(ordered, null);
   return editorPosition(
@@ -1143,9 +1104,9 @@ async function saveParagraph(
 export type { EssayAddress, EssayOutline, OutlineResult };
 export {
   changeOutline,
-  lockEssay,
   readEssayExport,
   readEssayOutline,
+  readEssaySummary,
   readParagraphEditor,
   removeEssay,
   saveParagraph,

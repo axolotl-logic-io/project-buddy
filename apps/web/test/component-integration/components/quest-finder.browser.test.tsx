@@ -28,6 +28,7 @@ import {
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   measureTargets,
@@ -50,8 +51,6 @@ function row(
     quest: { ...FOX_QUEST, ...quest },
     seal: "L",
     openTasks: OPEN_TASK_COUNT,
-    runningRite: undefined,
-    lastActive: "2026-11-24T12:00:00.000Z",
     activity: "active yesterday",
     resting: false,
     ...more,
@@ -59,14 +58,12 @@ function row(
 }
 
 const LIFE = row({ id: questIdFixture(), name: "Life", life: true });
-const SHARED = row(
-  { id: questIdFixture(), name: "Choir", sharing: { kind: "shared" } },
-  { lastActive: "2026-11-20T12:00:00.000Z" },
-);
-const BREAD = row(
-  { id: questIdFixture(), name: "Bread" },
-  { lastActive: "2026-11-01T12:00:00.000Z" },
-);
+const SHARED = row({
+  id: questIdFixture(),
+  name: "Choir",
+  sharing: { kind: "shared" },
+});
+const BREAD = row({ id: questIdFixture(), name: "Bread" });
 // A task the search found in the fox quest.
 function task(text: string, more: Partial<FoundTask> = {}): FoundTask {
   return {
@@ -203,10 +200,13 @@ describe("quest finder", () => {
     test("checks off an open task from Tasks Available and can undo it", {
       tags: ["feedback-recovery"],
     }, async () => {
-      vi.mocked(changeListItemAction)
-        .mockResolvedValueOnce({ kind: "saved", undoVersion: 7 })
-        .mockResolvedValueOnce({ kind: "saved" });
       const water = task("Water the ferns");
+      const version = 7;
+      vi.mocked(changeListItemAction)
+        .mockResolvedValueOnce(
+          savedWithHistory(FOX_QUEST.id, water.listId, version),
+        )
+        .mockResolvedValueOnce({ kind: "saved" });
       const rendered = await render(finder([row()], false, "", [water]));
       const box = page.getByRole(...named("checkbox", water.text));
       await box.click();
@@ -215,9 +215,16 @@ describe("quest finder", () => {
       );
 
       await expect.element(box).not.toBeInTheDocument();
-      await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
 
-      await page.getByRole(...named("button", LISTS_COPY.undo)).click();
+      const tasks = page.getByRole(
+        ...named("region", `${QUEST_FINDER_COPY.openTasksHeading} 0`),
+      );
+      const undo = tasks.getByRole(...named("button", LISTS_COPY.undo));
+
+      await expect.element(undo).toBeVisible();
+      expect(tasks.getByRole("status").element()).toBeEmptyDOMElement();
+
+      await undo.click();
       await rendered.rerender(finder([row()], false, "", [water]));
 
       await expect.element(box).not.toBeChecked();
@@ -227,18 +234,18 @@ describe("quest finder", () => {
       expect(changeListItemAction).toHaveBeenLastCalledWith({
         questId: FOX_QUEST.id,
         listId: water.listId,
-        change: { kind: "undo", version: 7 },
+        change: { kind: "undo", version },
       });
     });
 
-    test("shows each quest's open tasks, activity, running rite and sharing", {
+    test("shows each quest's open tasks, activity and sharing", {
       tags: ["discoverability"],
     }, async () => {
       await render(
         finder([
           row(
             { sharing: { kind: "joined", owner: "Rowan" } },
-            { runningRite: "Capture", resting: true },
+            { resting: true },
           ),
         ]),
       );
@@ -246,7 +253,6 @@ describe("quest finder", () => {
       await Promise.all(
         [
           `${QUEST_FINDER_COPY.openTasks(OPEN_TASK_COUNT)} · active yesterday`,
-          QUEST_FINDER_COPY.running("Capture"),
           "Shared by Rowan",
           QUEST_FINDER_COPY.resting,
         ].map(async (text) => {
@@ -302,12 +308,7 @@ describe("quest finder", () => {
     test("pins Life first in All Quests even when it has no available tasks", async () => {
       expect.hasAssertions();
 
-      await render(
-        finder(
-          [SHARED, { ...LIFE, openTasks: 0, lastActive: BREAD.lastActive }],
-          true,
-        ),
-      );
+      await render(finder([SHARED, { ...LIFE, openTasks: 0 }], true));
       const life = questList().getByRole(...named("link", LIFE.quest.name));
 
       expect(questNames()).toStrictEqual([LIFE.quest.name, SHARED.quest.name]);
@@ -464,12 +465,7 @@ describe("quest finder", () => {
         await setViewport(viewport);
         const name = "One layer up: interface, associativity explorer";
         await render(
-          finder([
-            row(
-              { name, sharing: { kind: "joined", owner: "Rowan" } },
-              { runningRite: "Brainstorm" },
-            ),
-          ]),
+          finder([row({ name, sharing: { kind: "joined", owner: "Rowan" } })]),
         );
 
         await expect

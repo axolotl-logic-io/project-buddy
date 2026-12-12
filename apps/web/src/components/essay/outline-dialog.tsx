@@ -13,6 +13,7 @@ import {
   outlineBranch,
   outlineChildren,
 } from "@/essays/outline.ts";
+import { LIST_WORD_MAX } from "@/lists/list.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 
 import type { OutlineDialogMode } from "./outline-view.ts";
@@ -110,14 +111,14 @@ function OutlineDialog({
       onOpenAutoFocus={focusField}
       onCloseAutoFocus={restoreFocus}
     >
-      <form ref={formRef} className="essay-dialog" onSubmit={onSubmit}>
+      <form ref={formRef} className="grid gap-3" onSubmit={onSubmit}>
         {(kind === "topic" || kind === "rename") && (
           <TextField
             label={COPY.topicName}
             name="name"
             defaultValue={initialName}
             required={true}
-            maxLength={80}
+            maxLength={LIST_WORD_MAX}
           />
         )}
         {kind === "move" && (
@@ -134,7 +135,7 @@ function OutlineDialog({
           />
         )}
         {problem !== "" && <Alert>{problem}</Alert>}
-        <Button type="submit" disabled={busy}>
+        <Button className="justify-self-start" type="submit" disabled={busy}>
           {COPY.save}
         </Button>
       </form>

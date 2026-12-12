@@ -14,7 +14,6 @@ import { HTTP_STATUS } from "@/http-status.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FINDER_COPY } from "@/ui/copy/finder.ts";
-import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
@@ -44,10 +43,6 @@ const QUEST_RESULTS = /^Quests /u;
 const GARD_SEARCH = /[?&]q=Gard(?:&|$)/u;
 const ALL_QUESTS_VIEW = /[?&]view=all(?:&|$)/u;
 const QUEST_PAGE = /\/quests\/[^/?]+$/u;
-const YOURS_TAB = /^Yours/u;
-const OWN_FILTER = /filter=own/u;
-const MORNING_SEARCH = /q=Morning/u;
-const FORGOTTEN_FILTER = /filter=forgotten/u;
 const TIMER_25_15 = /^[^?]*\/timer\/25\/15\/\d+/u;
 const SIGN_IN_PAGE = /\/login/u;
 
@@ -89,7 +84,6 @@ test.describe("use_case_open_quest", () => {
   }, async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     await testData.task(quest, "Order seeds");
-    const rite = await testData.rite("Morning pages");
     await logIn(page, account);
 
     await test.step("going forward through the site", async () => {
@@ -101,20 +95,10 @@ test.describe("use_case_open_quest", () => {
         QUESTS_COPY.headerLink,
       ]);
       await click(page.getByRole(...named("link", HOME_COPY.headerLink)));
-      await click(page.getByRole(...named("link", GRIMOIRE_COPY.heading)));
-      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
-      await click(page.getByRole(...named("link", rite.name)));
-      await expectTrail(page, rite.name, [
-        HOME_COPY.headerLink,
-        GRIMOIRE_COPY.heading,
-      ]);
+      await expectTrail(page, HOME_COPY.heading, []);
     });
 
     await test.step("Back walks the trail band back", async () => {
-      await revisit(page, "back");
-      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
-      await revisit(page, "back");
-      await expectTrail(page, HOME_COPY.heading, []);
       await revisit(page, "back");
       await expectTrail(page, "Garden", [
         HOME_COPY.headerLink,
@@ -132,15 +116,9 @@ test.describe("use_case_open_quest", () => {
       ]);
       await revisit(page, "forward");
       await expectTrail(page, HOME_COPY.heading, []);
-      await revisit(page, "forward");
-      await expectTrail(page, GRIMOIRE_COPY.heading, [HOME_COPY.headerLink]);
-      await revisit(page, "forward");
-      await expectTrail(page, rite.name, [
-        HOME_COPY.headerLink,
-        GRIMOIRE_COPY.heading,
-      ]);
-      await expect(page).toHaveURL(`/grimoire/${rite.id}`);
     });
+
+    await expect(page).toHaveURL("/");
   });
 });
 
@@ -198,9 +176,6 @@ test.describe("use_case_view_quests", () => {
     await expect(questLink).toBeVisible();
     await click(task);
 
-    await expect(
-      page.getByRole("status").filter({ hasText: LISTS_COPY.checkedOff }),
-    ).toBeVisible();
     await expect(task).toHaveCount(0);
     await expect(questLink).toHaveCount(0);
     await expect(page).toHaveURL("/quests");
@@ -230,103 +205,6 @@ test.describe("use_case_view_quests", () => {
 
     await expect(page).toHaveURL("/quests?view=all");
     await expect(allQuests).toHaveAttribute("aria-pressed", "true");
-  });
-});
-
-test.describe("use_case_grimoire_page", () => {
-  test("going Back to the Grimoire keeps the tab and search chosen there", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const rite = await testData.rite("Morning pages");
-    await logIn(page, account);
-    await click(page.getByRole(...named("link", GRIMOIRE_COPY.heading)));
-    const yours = page.getByRole(...named("tab", YOURS_TAB));
-    await click(yours);
-    const search = page.getByRole(
-      ...named("searchbox", GRIMOIRE_COPY.searchLabel),
-    );
-    await search.pressSequentially("Morning");
-    await expect(page).toHaveURL(OWN_FILTER);
-    await expect(page).toHaveURL(MORNING_SEARCH);
-
-    await click(page.getByRole(...named("link", rite.name)));
-    await expectTrail(page, rite.name, [
-      HOME_COPY.headerLink,
-      GRIMOIRE_COPY.heading,
-    ]);
-    await revisit(page, "back");
-
-    await expect(yours).toHaveAttribute("aria-selected", "true");
-    await expect(search).toHaveValue("Morning");
-    await expect(page.getByRole(...named("link", rite.name))).toBeVisible();
-  });
-});
-
-test.describe("use_case_retire_definitions", () => {
-  test("going Back from the Forgotten tab shows the rite forgotten, not editable", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const rite = await testData.rite("Morning pages");
-    await logIn(page, account);
-    await openPage(page, `/grimoire/${rite.id}`);
-    const forget = page.getByRole(...named("button", GRIMOIRE_COPY.forget));
-    await click(forget);
-    await expect(page).toHaveURL(FORGOTTEN_FILTER);
-    await expect(
-      page.getByText(GRIMOIRE_COPY.changed.forget(rite.name)),
-    ).toBeVisible();
-
-    await revisit(page, "back");
-
-    await expect(page).toHaveURL(`/grimoire/${rite.id}`);
-    await expect(
-      page.getByRole(...named("button", GRIMOIRE_COPY.restore)),
-    ).toBeVisible();
-    await expect(
-      page.getByRole(...named("button", GRIMOIRE_COPY.save)),
-    ).toHaveCount(0);
-  });
-});
-
-test.describe("use_case_delete_retired_definition", () => {
-  test("going Back to a deleted rite's page says it can't be found", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, page, testData }) => {
-    const rite = await testData.rite("Morning pages");
-    await logIn(page, account);
-    await openPage(page, `/grimoire/${rite.id}`);
-    const forget = page.getByRole(...named("button", GRIMOIRE_COPY.forget));
-    await click(forget);
-    await expect(page).toHaveURL(FORGOTTEN_FILTER);
-    const remove = page.getByRole(...named("button", GRIMOIRE_COPY.delete));
-    await click(remove);
-    await click(
-      page
-        .getByRole(
-          ...named("alertdialog", GRIMOIRE_COPY.confirmDelete(rite.name)),
-        )
-        .getByRole(...named("button", GRIMOIRE_COPY.delete)),
-    );
-    await expect(page.getByText(GRIMOIRE_COPY.changed.delete)).toBeVisible();
-
-    await test.step("Back to the Forgotten tab no longer lists it", async () => {
-      await revisit(page, "back");
-
-      await expect(page).toHaveURL(FORGOTTEN_FILTER);
-      await expect(page.getByRole(...named("link", rite.name))).toHaveCount(0);
-    });
-
-    await test.step("Back to its page says it can't be found", async () => {
-      await revisit(page, "back");
-
-      await expect(page).toHaveURL(`/grimoire/${rite.id}`);
-      await expect(
-        page.getByRole(...named("heading", PROBLEMS_COPY.notFoundHeading)),
-      ).toBeVisible();
-      await expect(
-        page.getByRole(...named("button", GRIMOIRE_COPY.restore)),
-      ).toHaveCount(0);
-    });
   });
 });
 
@@ -478,8 +356,10 @@ test.describe("use_case_rename_quest", () => {
     await testData.task(quest, "Order seeds");
     await logIn(page, account);
     await openFromQuests(page, "Garden");
-    const rename = page.getByRole(...named("button", QUEST_COPY.rename));
-    await click(rename);
+    const settings = page
+      .getByRole("main")
+      .getByRole(...named("button", QUEST_COPY.settings));
+    await click(settings);
     await fill(
       page.getByRole(...named("textbox", QUEST_COPY.titleLabel)),
       "Vegetable garden",

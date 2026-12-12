@@ -1,10 +1,5 @@
-// Times show in the zone of her browser, not the server's: the day a rite
-// was forgotten ("use_case_view_retirement"), a performance's start ("use_case_open_quest")
-// that falls on a different day in New York than in Tokyo. The server
-// renders them in UTC, unseen, and hydrating shows the browser's time with
-// no mismatch. The ui-integration-<zone> projects in vitest.config.mts run this
-// file in each zone, in Chromium, WebKit and Firefox, each with a locale of
-// its own, which the times ignore: they are always in English.
+// LocalTime shows the browser's day without a hydration mismatch. The
+// zoned browser projects verify English formatting in New York and Tokyo.
 
 import type { ReactNode } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
@@ -19,15 +14,9 @@ import {
   vi,
 } from "vitest";
 import { page } from "vitest/browser";
-import { CopyWithTime } from "@/components/copy-with-time.tsx";
 import { LocalTime } from "@/components/local-time.tsx";
-import {
-  formatTime,
-  TIME_SLOT,
-  type TimeDetail,
-} from "@/components/time-format.ts";
+import { formatTime, type TimeDetail } from "@/components/time-format.ts";
 import { DEFAULT_THEME_CHOICE } from "@/themes/themes.ts";
-import { GRIMOIRE_COPY } from "@/ui/copy/grimoire.ts";
 import { boxOf, boxOfNow } from "../../support/stable/browser.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 
@@ -175,26 +164,16 @@ describe("local time formatting", () => {
     vi.restoreAllMocks();
   });
 
-  describe("use_case_view_retirement", () => {
-    test(`the day a rite was forgotten shows on her day, in ${browserZone()}`, async () => {
-      const hydration = serverRenderThenHydrate(
-        <p>
-          <CopyWithTime
-            dateTime={INSTANT}
-            detail="day"
-            text={GRIMOIRE_COPY.forgottenOn(TIME_SLOT)}
-          />
-        </p>,
-      );
+  test(`an imprint's day uses the browser zone, in ${browserZone()}`, async () => {
+    const hydration = serverRenderThenHydrate(
+      <LocalTime dateTime={INSTANT} detail="day" />,
+    );
 
-      expect(hydration.serverTime, "the server's time").toStrictEqual(
-        hiddenServerTime("day"),
-      );
-      await expect
-        .element(page.getByRole("paragraph"))
-        .toMatchTextContent(GRIMOIRE_COPY.forgottenOn(zoneTimes().day));
-      expect(hydrationErrors(hydration), "hydration errors").toStrictEqual([]);
-    });
+    expect(hydration.serverTime).toStrictEqual(hiddenServerTime("day"));
+    await expect
+      .element(page.getByRole("time"))
+      .toHaveTextContent(zoneTimes().day);
+    expect(hydrationErrors(hydration)).toStrictEqual([]);
   });
 
   // Times are set in the body face with tabular figures, so the

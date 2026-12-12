@@ -1,21 +1,53 @@
 "use client";
 
-import type { JSX } from "react";
-import { useHydrated } from "@/components/use-hydrated.ts";
+import {
+  type JSX,
+  type ReactNode,
+  use,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 
-// The page header's place for the page's panel control, such as the quest
-// panel's, which quest-side-panel.tsx moves in. The page's content can
-// hydrate before the header, so the place is marked, with
-// HYDRATED_ATTRIBUTE, only once React has hydrated it: a control moved into
-// the server's HTML before then would be a child that HTML lacks, and React
-// would throw the header away and render it again, with React error #418.
-function HeaderPanelControl(): JSX.Element {
-  const hydrated = useHydrated();
-  let marked: "" | undefined;
-  if (hydrated) {
-    marked = "";
-  }
-  return <div className="header-panel-control" data-hydrated={marked} />;
+import { HeaderPanelContext } from "@/components/header-panel-context.ts";
+
+// The header and content route slots share their portal target here.
+function HeaderPanel({
+  children,
+}: {
+  readonly children: ReactNode;
+}): JSX.Element {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const value = useMemo(() => ({ host, setHost }), [host]);
+  return <HeaderPanelContext value={value}>{children}</HeaderPanelContext>;
 }
 
-export { HeaderPanelControl };
+function HeaderPanelControl({
+  className,
+}: {
+  readonly className: string;
+}): JSX.Element {
+  const setHost = use(HeaderPanelContext)?.setHost;
+  // React attaches this ref when the header hydrates or returns to view.
+  // A header leaving after its successor arrived must leave that host alone.
+  const register = useCallback(
+    (host: HTMLDivElement | null): (() => void) | undefined => {
+      if (host === null || setHost === undefined) {
+        return;
+      }
+      setHost(host);
+      return (): void => {
+        setHost((current) => {
+          if (current === host) {
+            return null;
+          }
+          return current;
+        });
+      };
+    },
+    [setHost],
+  );
+  return <div className={className} ref={register} />;
+}
+
+export { HeaderPanel, HeaderPanelControl };

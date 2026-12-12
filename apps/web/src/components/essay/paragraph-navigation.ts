@@ -124,7 +124,7 @@ function useParagraphViewport(): void {
       return;
     }
     const root = document.documentElement;
-    const property = "--paragraph-keyboard-inset";
+    const property = "--keyboard-inset";
     function updateInset(): void {
       if (viewport !== null) {
         const inset = Math.max(

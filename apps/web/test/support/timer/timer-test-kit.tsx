@@ -1,8 +1,7 @@
 // For the timer's browser tests, at every level: a running timer or its
 // setup rendered with a clock the test sets, and the tab brought back into
 // view, which makes the timer read the clock again. The test file mocks
-// next/navigation with timer-router.ts, and vitest.browser-setup.ts mocks
-// the presence action.
+// next/navigation with timer-router.ts.
 
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -55,11 +54,10 @@ interface RunningTimer extends Pick<TestClock, "returnToTabAt"> {
 }
 
 // The schedule running, with the clock at nowMs, and the trail band's
-// tools for it, as a signed-in user sees them unless signedIn is false.
+// tools for it, as they appear on the Timer page.
 async function renderTimer(
   schedule: TimerSchedule,
   nowMs: number = schedule.startMs,
-  { signedIn = true }: { readonly signedIn?: boolean } = {},
 ): Promise<RunningTimer> {
   const { read, returnToTabAt } = createTimerClock(nowMs);
   const screen = await render(
@@ -73,9 +71,7 @@ async function renderTimer(
                   schedule.workMinutes,
                   schedule.breakMinutes,
                 ),
-                action: (
-                  <TimerTrailTools schedule={schedule} signedIn={signedIn} />
-                ),
+                action: <TimerTrailTools schedule={schedule} />,
               },
             ]}
           />

@@ -18,12 +18,16 @@ export function ProgressRing({
   return (
     <svg
       aria-hidden="true"
-      className="experience-ring"
+      className="absolute inset-0 size-full"
       viewBox={`0 0 ${RING_VIEW} ${RING_VIEW}`}
     >
       <ProgressArc
         centre={RING_CENTRE}
         fraction={circleFraction(experience)}
+        paint="var(--experience-ink)"
+        strokeLinecap="round"
+        trackFill="var(--ring-disc)"
+        trackStroke="var(--experience-track)"
         radius={RING_CENTRE - RING_STROKE / 2}
         strokeWidth={RING_STROKE}
       />

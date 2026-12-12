@@ -8,6 +8,25 @@ type ZoteroReferenceId = z.infer<typeof ZOTERO_REFERENCE_ID>;
 const ZOTERO_NOTE_ID = z.guid().toLowerCase().brand<"ZoteroNoteId">();
 type ZoteroNoteId = z.infer<typeof ZOTERO_NOTE_ID>;
 
+const REFERENCE_CHANGE = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("mark"),
+    id: ZOTERO_REFERENCE_ID,
+    checked: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal("bury"),
+    id: ZOTERO_REFERENCE_ID,
+    buried: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal("move"),
+    id: ZOTERO_REFERENCE_ID,
+    before: ZOTERO_REFERENCE_ID.optional(),
+  }),
+]);
+type ReferenceChange = z.input<typeof REFERENCE_CHANGE>;
+
 // One run of a Works Cited entry's text, italic or not. An entry is its
 // runs in order.
 const ENTRY_RUN = z.object({
@@ -88,6 +107,7 @@ type SyncResult = z.infer<typeof SYNC_RESULT>;
 
 export type {
   EntryRun,
+  ReferenceChange,
   SyncProblem,
   SyncResult,
   Unavailable,
@@ -97,7 +117,7 @@ export type {
 };
 export {
   CHECKMARK_TAG,
-  ENTRY_RUN,
+  REFERENCE_CHANGE,
   SYNC_PROBLEM,
   SYNC_RESULT,
   UNAVAILABLE,

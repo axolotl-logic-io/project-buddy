@@ -5,10 +5,9 @@ import type { User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
-import { SITE_COPY, SITE_PANEL_COPY } from "@/ui/copy/site.ts";
+import { SITE_PANEL_COPY } from "@/ui/copy/site.ts";
 import {
   BURNOUT_WISP,
   fixtureMonster,
@@ -16,7 +15,6 @@ import {
   SNOOZE_IMP,
 } from "../support/fights-test-kit.ts";
 import { fightPortrait } from "../support/parts/fight-card/playwright.ts";
-import { questPanel } from "../support/parts/quest-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { containing, named } from "../support/stable/named.ts";
@@ -33,11 +31,9 @@ import {
   life,
   seedWounds,
 } from "./badlands-fight-test-kit.ts";
-import { QUEST, thesis } from "./quest-fight-test-kit.ts";
 
 const EXTRA_ADDITIONS = 44;
 const ADDITIONS_WHEN_DEFEATED = 48;
-const DEADLINE_LABEL = /\bdays? left\b/u;
 const MORNING = 8;
 const UNLOCK_LABELS = [
   "Circle 6",
@@ -197,9 +193,6 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       card.getByText("Recurring check-offs", { exact: true }),
     ).toBeVisible();
-    await expect(
-      card.getByText(ACTIVITY_LOG_COPY.tonight, { exact: true }),
-    ).toHaveCount(0);
     const flee = card.getByRole(...named("button", FIGHTS_COPY.flee));
     await expect(flee).toBeEnabled();
     const artwork = fightPortrait(card);
@@ -341,15 +334,6 @@ test.describe("use_case_badlands_fight", () => {
     await expect(
       page.getByText(FIGHTS_COPY.expired(BURNOUT_WISP.name)),
     ).toBeVisible();
-    await open(page, "/activity-log");
-    await expect(
-      page.getByRole(
-        ...named(
-          "row",
-          containing(`${BURNOUT_WISP.name}${ACTIVITY_LOG_COPY.escaped}`),
-        ),
-      ),
-    ).toBeVisible();
     await open(page, badlandsHref());
     await expect(
       page.getByText(FIGHTS_COPY.expired(BURNOUT_WISP.name)),
@@ -407,42 +391,5 @@ test.describe("use_case_flee", () => {
     await click(page.getByRole(...named("link", FIGHTS_COPY.badlands)));
     await expect(choose(page, SKELETON.name)).toBeEnabled();
     await expect(fightButtons(page)).toHaveCount(1);
-  });
-});
-
-test.describe("use_case_quest_fight", () => {
-  test.use({ viewport: PHONE });
-
-  test("starting a quest fight from the quest panel", {
-    tag: ["@navigation-context", "@webkit"],
-  }, async ({ account, otherAccount, page, testData }) => {
-    await prepare(account, testData);
-    const { quest } = await thesis(account, otherAccount, testData);
-    const questHref = `/quests/${quest.id}`;
-    await logIn(page, account, questHref);
-    await questPanel.open(page);
-    await questPanel.show(page, "fight");
-    await click(page.getByRole(...named("link", FIGHTS_COPY.choose)));
-    await expect(page).toHaveURL(`/badlands?quest=${quest.id}`);
-    await expect(
-      page
-        .getByRole(...named("navigation", SITE_COPY.breadcrumbs))
-        .getByRole(...named("link", QUEST)),
-    ).toHaveAttribute("href", questHref);
-    await click(choose(page, SKELETON.name));
-    await expect(page).toHaveURL(`${questHref}?panel=fight`);
-    await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
-    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
-    await questPanel.close(page);
-    await open(page, badlandsHref(quest.id));
-    await expect(page.getByText(DEADLINE_LABEL)).toHaveCount(0);
-    await expect(
-      page.getByRole(...named("meter", FIGHTS_COPY.meter(SKELETON))),
-    ).toHaveCount(0);
-    await click(
-      page.getByRole(...named("link", FIGHTS_COPY.fightInQuest(QUEST))),
-    );
-    await expect(page).toHaveURL(`${questHref}?panel=fight`);
-    await expect(page.getByText("6 / 6", { exact: true })).toBeVisible();
   });
 });

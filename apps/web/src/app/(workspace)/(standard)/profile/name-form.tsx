@@ -69,7 +69,7 @@ function NameEditor({
     error = state.message;
   }
   return (
-    <form action={formAction} className="profile-name-form">
+    <form action={formAction} className="flex w-full flex-col gap-3 text-start">
       <TextField
         error={error}
         hint={ACCOUNT_COPY.nameHint}
@@ -97,7 +97,7 @@ function NameEditor({
 }
 
 // The user's name as Profile's heading, with Rename opening the form that
-// changes the name rite replies call them by. A user with no saved
+// changes the name other members see. A user with no saved
 // name sees the form open. When the form closes, focus goes back to Rename,
 // and a saved name says so.
 export function NameForm({
@@ -143,8 +143,8 @@ export function NameForm({
     );
   } else {
     shown = (
-      <div className="profile-name-row">
-        <h2 className="profile-name-heading">{name}</h2>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 sm:justify-start">
+        <h2 className="min-w-0 break-words font-bold text-3xl">{name}</h2>
         <Button onClick={open} ref={renameRef} variant="quiet">
           <Icon name="pencil" />
           {ACCOUNT_COPY.rename}
@@ -153,7 +153,7 @@ export function NameForm({
     );
   }
   return (
-    <div className="profile-name">
+    <div className="flex w-full flex-col items-center gap-2 sm:items-start">
       {shown}
       <FormStatus>{status}</FormStatus>
     </div>

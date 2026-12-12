@@ -6,10 +6,7 @@ import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
-import {
-  readListItemsNow,
-  writeListContents,
-} from "@/lists/list-item-store.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import { finderQuests } from "@/quests/quest-finder-entries.ts";
 import { readQuestEntries } from "@/quests/quest-index-store.ts";
@@ -20,7 +17,6 @@ import {
   listQuests,
   type Quest,
 } from "@/quests/store.ts";
-import type { Cadence } from "@/streaks/streaks.ts";
 import { searchTasks } from "@/tasks/task-search-store.ts";
 import { QUEST_FINDER_COPY } from "@/ui/copy/quests.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
@@ -45,32 +41,6 @@ async function tasksOf(user: User, quest: Quest): Promise<ListId> {
     throw new Error("The quest has no Tasks list");
   }
   return tasks.id;
-}
-
-// Adds a task to the quest's Tasks list, repeating with the cadence when
-// given, and returns it.
-async function addTask(
-  user: User,
-  quest: Quest,
-  text: string,
-  cadence?: Cadence,
-): Promise<ListItem> {
-  const tasks = { id: await tasksOf(user, quest) };
-  await writeListContents(user.id, quest.id, tasks.id, { kind: "add", text });
-  const added = (await readListItemsNow(user.id, quest.id, tasks.id)).find(
-    (item) => item.text === text,
-  );
-  if (added === undefined) {
-    throw new Error("The task was not saved");
-  }
-  if (cadence !== undefined) {
-    await writeListContents(user.id, quest.id, tasks.id, {
-      kind: "recurring",
-      id: added.id,
-      cadence,
-    });
-  }
-  return added;
 }
 
 async function checkOff(
@@ -134,8 +104,8 @@ describe("use_case_view_quests", () => {
     const user = await testUser();
     const older = await testData(user).quest("Older");
     const newer = await testData(user).quest("Newer");
-    const done = await addTask(user, older, "Prune");
-    await addTask(user, older, "Plant");
+    const done = await testData(user).task(older, "Prune");
+    await testData(user).task(older, "Plant");
     await checkOff(user, older, done);
 
     const entries = await readQuestEntries(user.id);
@@ -155,10 +125,8 @@ describe("use_case_view_quests", () => {
     const user = await testUser();
     const busy = await testData(user).quest("Busy");
     const idle = await testData(user).quest("Idle");
-    const [prune, plant] = await Promise.all([
-      addTask(user, busy, "Prune"),
-      addTask(user, busy, "Plant"),
-    ]);
+    const prune = await testData(user).task(busy, "Prune");
+    const plant = await testData(user).task(busy, "Plant");
     await checkOff(user, busy, prune);
     await checkOff(user, busy, plant);
     await writeListContents(user.id, busy.id, await tasksOf(user, busy), {
@@ -195,10 +163,10 @@ describe("use_case_find_quest", () => {
   test("finds tasks across quest statuses by text, ignoring case, with recurring cadence", async () => {
     const user = await testUser();
     const garden = await testData(user).quest("Garden");
-    const weed = await addTask(user, garden, "Weed the beds", "weekly");
-    const fence = await addTask(user, garden, "Mend the BED frame");
+    const weed = await testData(user).task(garden, "Weed the beds", "weekly");
+    const fence = await testData(user).task(garden, "Mend the BED frame");
     const finished = await testData(user).quest("Old garden");
-    const old = await addTask(user, finished, "Weed the old beds");
+    const old = await testData(user).task(finished, "Weed the old beds");
     await changeQuestStatus(user.id, {
       questId: finished.id,
       fromStatus: "active",
@@ -236,9 +204,9 @@ describe("use_case_find_quest", () => {
     const [user, stranger] = await Promise.all([testUser(), testUser()]);
     const quest = await testData(user).quest();
     const theirs = await testData(stranger).quest();
-    const percent = await addTask(user, quest, "Save 10% of pay");
-    await addTask(user, quest, "Save 100 of pay");
-    await addTask(stranger, theirs, "Save 10% too");
+    const percent = await testData(user).task(quest, "Save 10% of pay");
+    await testData(user).task(quest, "Save 100 of pay");
+    await testData(stranger).task(theirs, "Save 10% too");
 
     expect(
       (await searchTasks(user.id, "10%")).map(({ id }) => id),
@@ -249,7 +217,7 @@ describe("use_case_find_quest", () => {
   test("a one-off task checked off is done, and not yet earlier", async () => {
     const user = await testUser();
     const quest = await testData(user).quest();
-    const task = await addTask(user, quest, "Buy seeds");
+    const task = await testData(user).task(quest, "Buy seeds");
     await checkOff(user, quest, task);
 
     await expect(searchTasks(user.id, "")).resolves.toStrictEqual([]);

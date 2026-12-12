@@ -11,8 +11,10 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { QuestId } from "@/ids.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveList, MoveQuest } from "@/lists/list-move-choices.ts";
@@ -59,7 +61,8 @@ function MoveForm({
   readonly problem: string | undefined;
   readonly onMove: (destination: MoveList) => Promise<void>;
 }): JSX.Element {
-  const [questId, setQuestId] = useState<string>(source.questId);
+  const [chosenQuest, setChosenQuest] = useState<string | undefined>(undefined);
+  const questId = chosenQuest ?? source.questId;
   const [listId, setListId] = useState<string>("");
   const quest = quests.find(({ id }) => id === questId);
   const lists = quest?.lists.filter(({ id }) => id !== source.list.id) ?? [];
@@ -81,38 +84,25 @@ function MoveForm({
     }));
   }
   const onQuest = useCallback((value: string): void => {
-    setQuestId(value);
+    setChosenQuest(value);
     setListId("");
-  }, []);
-  const onList = useCallback((value: string): void => {
-    setListId(value);
   }, []);
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const chosenQuest = quests.find(({ id }) => id === form.get("quest"));
-      const chosenList = chosenQuest?.lists.find(
-        ({ id }) => id === form.get("list"),
-      );
-      if (
-        !busy &&
-        chosenQuest?.active === true &&
-        chosenList !== undefined &&
-        chosenList.id !== source.list.id
-      ) {
-        reportAsyncEventFailure(
-          onMove({ quest: chosenQuest, list: chosenList }),
-        );
+      if (!busy && destination !== undefined) {
+        reportAsyncEventFailure(onMove(destination));
       }
     },
-    [busy, quests, source.list.id, onMove],
+    [busy, destination, onMove],
   );
   const copy = LISTS_COPY.move(source.list.type);
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Dialog.Title className="section-heading">{copy.title}</Dialog.Title>
+        <Dialog.Title asChild={true}>
+          <Heading>{copy.title}</Heading>
+        </Dialog.Title>
         <Dialog.Close asChild={true}>
           <Button
             aria-label={LISTS_COPY.close}
@@ -154,15 +144,11 @@ function MoveForm({
           label={LISTS_COPY.fields.list}
           name="list"
           value={selected?.id ?? ""}
-          onValueChange={onList}
+          onValueChange={setListId}
           disabled={busy || destination === undefined}
           options={listOptions}
         />
-        {hint !== "" && (
-          <p className="field-hint" aria-live="polite">
-            {hint}
-          </p>
-        )}
+        {hint !== "" && <FieldHint aria-live="polite">{hint}</FieldHint>}
         {problem !== undefined && <Alert>{problem}</Alert>}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end">
           <Dialog.Close asChild={true}>
@@ -170,7 +156,11 @@ function MoveForm({
               {LISTS_COPY.cancel}
             </Button>
           </Dialog.Close>
-          <Button type="submit" disabled={busy || destination === undefined}>
+          <Button
+            type="submit"
+            aria-busy={busy}
+            disabled={busy || destination === undefined}
+          >
             <Icon name="move-item" />
             {copy.title}
           </Button>

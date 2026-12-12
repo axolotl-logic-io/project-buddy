@@ -40,4 +40,4 @@ const TALLY_QUEST: TallyQuest = {
   ],
 };
 
-export { BOOKS, BOOKS_ID, TALLY_LIST_ID, TALLY_QUEST, WORDS, WORDS_ID };
+export { BOOKS, TALLY_LIST_ID, TALLY_QUEST, WORDS, WORDS_ID };

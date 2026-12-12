@@ -4,10 +4,6 @@
 // e2e fixtures (test/system/fixtures.ts) delete them, with everything they own and
 // their rate-limit rows, after each test.
 //
-// A fixture account has Rites on, so the Grimoire and performances are open
-// to it, unless the test asks for one without. An account the site makes,
-// such as at sign-up, has Rites off, as in production.
-
 import { inArray } from "drizzle-orm";
 import { endRateLimitWindowsFor } from "@/accounts/rate-limits.ts";
 import {
@@ -27,13 +23,10 @@ const madeAddresses: string[] = [];
 
 // Fixtures may create accounts directly; runtime account creation requires
 // confirming an emailed verification link and has no public create-by-address export.
-async function createTestAccount(
-  email: string,
-  { ritesEnabled = true }: { readonly ritesEnabled?: boolean } = {},
-): Promise<User> {
+async function createTestAccount(email: string): Promise<User> {
   await getDb()
     .insert(users)
-    .values({ email: normalizeEmail(email), ritesEnabled })
+    .values({ email: normalizeEmail(email) })
     .onConflictDoNothing();
   const user = await findUserByEmail(email);
   if (user === undefined) {
@@ -42,13 +35,10 @@ async function createTestAccount(
   return user;
 }
 
-// A new user of the test's own, with Rites on unless options say.
-async function testUser(
-  options: { readonly ritesEnabled?: boolean } = {},
-): Promise<User> {
+// A new user of the test's own.
+async function testUser(): Promise<User> {
   const user = await createTestAccount(
     `server-${crypto.randomUUID()}@example.test`,
-    options,
   );
   madeUsers.push(user);
   return user;

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import type { JSX } from "react";
 import { requireUser } from "@/auth/current-user.ts";
-import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { PendingQuests } from "@/components/pending-quests.tsx";
 import { QuestFinder } from "@/components/quest-finder.tsx";
+import {
+  PageWorkspace,
+  WorkspaceContent,
+} from "@/components/ui/page-workspace.tsx";
 import { answerInvitationAction } from "@/quests/membership-actions.ts";
 import { listPendingQuests } from "@/quests/membership-store.ts";
 import { finderQuests } from "@/quests/quest-finder-entries.ts";
@@ -49,7 +52,7 @@ export default async function QuestsPage({
   ]);
   return (
     <PageWorkspace>
-      <div className="workspace-content quests-workspace">
+      <WorkspaceContent>
         <PendingQuests answer={answerInvitationAction} quests={pending} />
         <QuestFinder
           found={found}
@@ -57,7 +60,7 @@ export default async function QuestsPage({
           quests={finderQuests(entries, now)}
           search={search}
         />
-      </div>
+      </WorkspaceContent>
     </PageWorkspace>
   );
 }

@@ -8,6 +8,11 @@ import {
   type PinChanger,
 } from "@/components/folio-list.ts";
 import { PinToggle } from "@/components/pinned-list-card.tsx";
+import { ScrollCount } from "@/components/scroll-heading.tsx";
+import {
+  FolioSection,
+  FolioSectionHeading,
+} from "@/components/ui/folio-section.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import type { ListId } from "@/lists/list.ts";
 import type { LocalDate } from "@/streaks/streaks.ts";
@@ -37,29 +42,30 @@ function AllListsTable({
   const headingId = useId();
   const pinned = new Set(pins);
   return (
-    <section aria-labelledby={headingId} className="all-lists">
-      <h3 className="folio-heading" id={headingId}>
-        {COPY.title}
-        <span className="folio-heading-count">
-          {" "}
-          <span aria-hidden={true} className="list-section-dot" />{" "}
+    <FolioSection aria-labelledby={headingId} container={true}>
+      <FolioSectionHeading id={headingId}>
+        {COPY.title}{" "}
+        <ScrollCount className="text-sm">
           {COPY.count(lists.length)}
-        </span>
-      </h3>
+        </ScrollCount>
+      </FolioSectionHeading>
       {lists.length > 0 && (
-        <table className="all-lists-table" aria-labelledby={headingId}>
+        <table
+          className="w-full border-collapse text-base"
+          aria-labelledby={headingId}
+        >
           <thead>
-            <tr>
-              <th scope="col" className="all-lists-pin">
+            <tr className="[&>th]:border-line/60 [&>th]:border-b [&>th]:py-1 [&>th]:text-start [&>th]:font-normal [&>th]:text-muted [&>th]:text-xs [&>th]:tracking-wide">
+              <th scope="col" className="w-(--target-size)">
                 <span className="sr-only">{COPY.pinned}</span>
               </th>
-              <th scope="col" className="all-lists-type">
+              <th scope="col" className="w-6">
                 <span className="sr-only">{COPY.type}</span>
               </th>
-              <th scope="col" className="all-lists-name">
+              <th scope="col" className="px-1.5">
                 {COPY.name}
               </th>
-              <th scope="col" className="all-lists-size">
+              <th scope="col" className="@max-folio:hidden px-1.5 text-end!">
                 {COPY.size}
               </th>
             </tr>
@@ -72,10 +78,10 @@ function AllListsTable({
               return (
                 <tr
                   key={list.id}
-                  className="all-lists-row"
+                  className="[&>td]:border-line/25 [&>td]:border-b [&>td]:align-middle [&>th]:border-line/25 [&>th]:border-b [&>th]:align-middle"
                   data-pinned={isPinned}
                 >
-                  <td className="all-lists-pin">
+                  <td className="w-(--target-size)">
                     <PinToggle
                       list={list}
                       pinned={isPinned}
@@ -83,27 +89,36 @@ function AllListsTable({
                       onPin={onPin}
                     />
                   </td>
-                  <td className="all-lists-type">
+                  <td className="w-6 text-primary">
                     <Icon name={`list-${list.type}`} />
                     <span className="sr-only">
                       {LISTS_COPY.types[list.type]}
                     </span>
                   </td>
-                  <th scope="row" className="all-lists-name">
-                    <Link className="all-lists-link" href={href}>
+                  <th scope="row" className="px-1.5 text-start font-normal">
+                    <Link
+                      className="inline-flex @max-folio:min-h-8 min-h-(--target-size) pointer-coarse:min-h-(--target-size) items-center @max-folio:pt-1.5 text-foreground no-underline hover:underline"
+                      href={href}
+                    >
                       <span className="wrap-anywhere">{list.name}</span>
                     </Link>
-                    <span className="all-lists-meta">{size}</span>
+                    <span className="@max-folio:block hidden @max-folio:pb-1.5 text-muted text-sm">
+                      {size}
+                    </span>
                   </th>
-                  <td className="all-lists-size">{size}</td>
+                  <td className="@max-folio:hidden whitespace-nowrap px-1.5 text-end text-muted text-sm">
+                    {size}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       )}
-      <div className="all-lists-foot">{newList}</div>
-    </section>
+      <div className="flex flex-wrap items-center justify-end gap-x-3 [&>.notice]:rounded-none [&>.notice]:border-0 [&>.notice]:bg-transparent [&>.notice]:p-0 [&>.notice]:text-muted [&>.notice]:text-sm [&_.all-lists-new]:font-normal [&_.all-lists-new]:text-primary [&_.all-lists-new]:text-sm">
+        {newList}
+      </div>
+    </FolioSection>
   );
 }
 

@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean,
   check,
   index,
   integer,
@@ -15,8 +14,7 @@ import {
 // account however it was typed. A session carries the epoch it was signed
 // in at, and only sessions at the current epoch are signed in, so raising
 // it signs the user out everywhere.
-// The name is what rite replies call the user, stored
-// trimmed (src/accounts/user-name.ts); null when they have none.
+// The name is trimmed and is null when the user has given none.
 // account_state is "invited" for an account a quest invitation created,
 // until its user completes sign-up, and "signed_up" otherwise. It says
 // nothing about which quest invitations the user has accepted
@@ -24,9 +22,6 @@ import {
 // time_zone is the IANA time zone the user chose at sign-up or in Settings.
 // Their quests' days start at midnight there (src/lists/quest-today.ts).
 // It is UTC until they choose one.
-// rites_enabled is whether the user turned on Rites in Settings, which
-// shows them the Grimoire and lets them perform rites. It is off until they
-// turn it on.
 // health_since is when the user's health started, full: when the account
 // was made, or when health began for an account made before it
 // (src/health/health.ts).
@@ -43,7 +38,6 @@ export const users = pgTable(
     role: text("role").notNull().default("user"),
     accountState: text("account_state").notNull().default("signed_up"),
     timeZone: text("time_zone").notNull().default("UTC"),
-    ritesEnabled: boolean("rites_enabled").notNull().default(false),
     healthSince: timestamp("health_since", { withTimezone: true })
       .notNull()
       .defaultNow(),

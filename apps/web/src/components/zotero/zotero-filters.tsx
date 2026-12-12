@@ -1,7 +1,12 @@
 "use client";
 
-import { DropdownMenu } from "radix-ui";
 import { type JSX, type ReactNode, useCallback } from "react";
+import {
+  ActionsMenu,
+  MenuAction,
+  MenuCheck,
+  MenuSeparator,
+} from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -39,19 +44,13 @@ function FilterItem({
     [filters, name, onChange],
   );
   return (
-    <DropdownMenu.CheckboxItem
-      className="editable-menu-item zotero-filter-item"
+    <MenuCheck
       checked={filters[name]}
       onCheckedChange={change}
       onSelect={keepOpen}
     >
-      <span className="zotero-filter-box" aria-hidden="true">
-        <DropdownMenu.ItemIndicator>
-          <Icon name="check" />
-        </DropdownMenu.ItemIndicator>
-      </span>
       {children}
-    </DropdownMenu.CheckboxItem>
+    </MenuCheck>
   );
 }
 
@@ -72,55 +71,52 @@ function ZoteroFilterMenu({
     onChange(NO_FILTERS);
   }, [onChange]);
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild={true}>
+    <ActionsMenu
+      label={COPY.openWith(on)}
+      heading={COPY.label}
+      trigger={
         <Button
           variant="secondary"
-          className="zotero-filter-open"
+          className="min-h-(--target-size) shrink-0 gap-2 data-[on=true]:border-primary data-[on=true]:bg-secondary-surface"
           data-on={on > 0}
           aria-label={COPY.openWith(on)}
           title={COPY.open}
         >
           <Icon name="filter" />
-          <span className="zotero-filter-label">{COPY.open}</span>
+          <span className="@max-zotero-filter:sr-only">{COPY.open}</span>
           {on > 0 && (
-            <span className="zotero-filter-count" aria-hidden="true">
+            <span
+              className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-bold text-on-primary text-xs"
+              aria-hidden="true"
+            >
               {formatCount(on)}
             </span>
           )}
         </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content className="editable-menu" align="end">
-        <DropdownMenu.Label className="editable-menu-label">
-          {COPY.label}
-        </DropdownMenu.Label>
-        {checkable === true && (
-          <FilterItem name="hideChecked" filters={filters} onChange={onChange}>
-            {COPY.hideChecked}
-          </FilterItem>
-        )}
-        <FilterItem name="withNotes" filters={filters} onChange={onChange}>
-          {COPY.withNotes}
+      }
+    >
+      {checkable === true && (
+        <FilterItem name="hideChecked" filters={filters} onChange={onChange}>
+          {COPY.hideChecked}
         </FilterItem>
-        {checkable === true && (
-          <FilterItem
-            name="uncheckedOrNotes"
-            filters={filters}
-            onChange={onChange}
-          >
-            {COPY.uncheckedOrNotes}
-          </FilterItem>
-        )}
-        <DropdownMenu.Separator className="zotero-filter-rule" />
-        <DropdownMenu.Item
-          className="editable-menu-item"
-          onSelect={clear}
-          disabled={on === 0}
+      )}
+      <FilterItem name="withNotes" filters={filters} onChange={onChange}>
+        {COPY.withNotes}
+      </FilterItem>
+      {checkable === true && (
+        <FilterItem
+          name="uncheckedOrNotes"
+          filters={filters}
+          onChange={onChange}
         >
-          {COPY.clear}
-        </DropdownMenu.Item>
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+          {COPY.uncheckedOrNotes}
+        </FilterItem>
+      )}
+      <MenuSeparator />
+      <MenuAction onSelect={clear} disabled={on === 0}>
+        {COPY.clear}
+      </MenuAction>
+    </ActionsMenu>
   );
 }
 

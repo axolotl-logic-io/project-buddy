@@ -14,19 +14,25 @@ import {
   useState,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { Button } from "@/components/ui/button.tsx";
+import { AddRowButton, Button } from "@/components/ui/button.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import type {
   EditorOptions,
   SplitOptions,
 } from "@/components/ui/editable-list-contract.ts";
+import { FIELD_CONTROL } from "@/components/ui/field-control-classes.ts";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { formatCount } from "@/ui/copy/count.ts";
 
 const LINE_BREAK = /\r?\n/u;
 
 // The fewest parts a split makes: fewer would only be an edit.
+const SPLIT_LABEL =
+  "font-(family-name:--label-font) font-semibold text-(color:--label-ink) text-sm tracking-(--label-tracking) label-caps label-case";
+
 const FEWEST_PARTS = 2;
 
 interface Part {
@@ -117,9 +123,14 @@ function SplitPart({
     Field = "textarea";
   }
   return (
-    <li className="split-part">
-      <span className="split-part-number" aria-hidden="true">
-        <span className="split-part-seal">{formatCount(number)}</span>
+    <li className="relative grid grid-cols-split-part items-start gap-x-2 gap-y-1">
+      <span
+        className="col-start-1 flex h-(--target-size) items-center justify-center"
+        aria-hidden="true"
+      >
+        <span className="grid size-7 place-items-center rounded-full border border-line bg-surface font-heading font-semibold text-accent text-sm leading-none">
+          {formatCount(number)}
+        </span>
       </span>
       <label className="sr-only" htmlFor={inputId}>
         {copy.part(number)}
@@ -127,7 +138,7 @@ function SplitPart({
       <Field
         id={inputId}
         data-part={key}
-        className="input-field"
+        className={`col-start-2 min-h-(--target-size) [&:is(textarea)]:min-h-split-part-text [&:is(textarea)]:resize-y ${FIELD_CONTROL}`}
         value={part.text}
         onChange={change}
         onPaste={paste}
@@ -141,7 +152,7 @@ function SplitPart({
       {removable === true && (
         <Button
           variant="quiet"
-          className="split-part-remove"
+          className="col-start-3 min-w-(--target-size) text-muted"
           aria-label={copy.removePart(number)}
           title={copy.removePart(number)}
           onClick={remove}
@@ -151,7 +162,9 @@ function SplitPart({
         </Button>
       )}
       {part.problem !== undefined && (
-        <Alert id={problemId}>{part.problem}</Alert>
+        <Alert className="col-start-2 -col-end-1" id={problemId}>
+          {part.problem}
+        </Alert>
       )}
     </li>
   );
@@ -290,7 +303,7 @@ function SplitForm({
   );
   let hint: JSX.Element | undefined;
   if (editor.multiline !== true) {
-    hint = <p className="field-hint">{copy.pasteHint}</p>;
+    hint = <FieldHint>{copy.pasteHint}</FieldHint>;
   }
   const submitSplit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
@@ -301,7 +314,9 @@ function SplitForm({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <Dialog.Title className="section-heading">{copy.title}</Dialog.Title>
+        <Dialog.Title asChild={true}>
+          <Heading>{copy.title}</Heading>
+        </Dialog.Title>
         <Dialog.Close asChild={true}>
           <Button
             aria-label={copy.close}
@@ -315,20 +330,22 @@ function SplitForm({
       <Dialog.Description className="text-muted">
         {copy.description}
       </Dialog.Description>
-      <figure className="split-original">
-        <figcaption className="split-label">{copy.original}</figcaption>
-        <blockquote className="split-original-text">{text}</blockquote>
+      <figure className="flex min-w-0 flex-col gap-1.5">
+        <figcaption className={SPLIT_LABEL}>{copy.original}</figcaption>
+        <blockquote className="wrap-anywhere border-(color:--rubric) whitespace-pre-wrap border-s-3 py-1 ps-3">
+          {text}
+        </blockquote>
       </figure>
       <form
         ref={formRef}
-        className="split-form"
+        className="flex min-w-0 flex-col gap-4"
         onSubmit={submitSplit}
         noValidate={true}
       >
-        <fieldset className="split-parts">
-          <legend className="split-label">{copy.parts}</legend>
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className={`mb-1.5 ${SPLIT_LABEL}`}>{copy.parts}</legend>
           {hint}
-          <ol className="split-part-list">
+          <ol className="relative flex flex-col gap-2 before:pointer-events-none before:absolute before:inset-y-half-target before:start-half-target before:border-line before:border-s before:border-dashed">
             {parts.map((part, index) => (
               <SplitPart
                 key={part.key}
@@ -345,15 +362,13 @@ function SplitForm({
             ))}
           </ol>
           {parts.length < maxParts && (
-            <Button
-              variant="quiet"
-              className="split-add"
+            <AddRowButton
+              className="ms-split-add self-start"
               onClick={add}
               disabled={saving}
             >
-              <Icon name="plus" />
               {copy.addPart}
-            </Button>
+            </AddRowButton>
           )}
         </fieldset>
         {failed === true && <Alert>{copy.failed}</Alert>}
@@ -403,16 +418,15 @@ function SplitDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content
+        <DialogShade />
+        <DialogSurface
           ref={contentRef}
-          className="dialog-panel split-dialog"
+          className="split-dialog"
           onOpenAutoFocus={focusFirstPart}
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          <FrameCorners />
           <SplitForm subject={subject} onDone={done} />
-        </Dialog.Content>
+        </DialogSurface>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -7,22 +7,19 @@ import {
   type ReactNode,
   type SubmitEvent,
   useCallback,
-  useEffect,
   useId,
-  useRef,
   useState,
   useTransition,
 } from "react";
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { FormDialog } from "@/components/form-dialog.tsx";
-import { NewListBackContext } from "@/components/new-list-back-context.ts";
-import { NewListFoot } from "@/components/new-list-foot.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
   DialogChoice,
-  DialogStepMarks,
+  DialogChoices,
+  DialogStepFoot,
+  DialogStepForm,
+  StepDialog,
 } from "@/components/ui/dialog-steps.tsx";
 import { TextField } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
@@ -73,13 +70,12 @@ function KindStep({
     [onNext],
   );
   return (
-    <form className="dialog-step-form" onSubmit={next}>
-      <fieldset className="dialog-choices new-list-kinds">
-        <legend className="sr-only">{COPY.kindLegend}</legend>
+    <DialogStepForm onSubmit={next}>
+      <DialogChoices className="grid-cols-3 gap-2" label={COPY.kindLegend}>
         {types.map((option) => {
           let className = "";
           if (option === "zotero-collection") {
-            className = "new-list-zotero-choice";
+            className = "col-span-2 flex-row gap-2.5 px-3 text-start";
           }
           return (
             <DialogChoice
@@ -95,8 +91,8 @@ function KindStep({
             />
           );
         })}
-      </fieldset>
-      <NewListFoot>
+      </DialogChoices>
+      <DialogStepFoot>
         <Dialog.Close asChild={true}>
           <Button variant="quiet">{COPY.cancel}</Button>
         </Dialog.Close>
@@ -104,8 +100,8 @@ function KindStep({
           {COPY.next}
           <Icon name="chevron-right" />
         </Button>
-      </NewListFoot>
-    </form>
+      </DialogStepFoot>
+    </DialogStepForm>
   );
 }
 
@@ -172,7 +168,7 @@ function NamedListForm({
     [make],
   );
   return (
-    <form className="dialog-step-form" onSubmit={submitNewList}>
+    <DialogStepForm onSubmit={submitNewList}>
       <TextField
         autoComplete="off"
         label={label}
@@ -186,12 +182,12 @@ function NamedListForm({
         </Alert>
       )}
       <FormStatus>{status}</FormStatus>
-      <NewListFoot>
+      <DialogStepFoot>
         <Button aria-busy={making} disabled={making} type="submit">
           {COPY.create}
         </Button>
-      </NewListFoot>
-    </form>
+      </DialogStepFoot>
+    </DialogStepForm>
   );
 }
 
@@ -228,17 +224,6 @@ function NewListDialog({
     return "kind";
   });
   const [loading, startLoading] = useTransition();
-  const stepRef = useRef<HTMLDivElement>(null);
-  const movedRef = useRef<boolean>(false);
-  // A new step's first control takes focus, as the button that moved
-  // there is gone.
-  useEffect(() => {
-    if (!movedRef.current) {
-      return;
-    }
-    movedRef.current = false;
-    focusDialogStepStart(stepRef.current, ".zotero-collection input");
-  });
   const changeOpen = useCallback(
     (next: boolean): void => {
       setOpen(next);
@@ -254,7 +239,6 @@ function NewListDialog({
     [router, zotero],
   );
   const toDetails = useCallback((): void => {
-    movedRef.current = true;
     setStep("details");
     if (
       type === "zotero-collection" &&
@@ -267,7 +251,6 @@ function NewListDialog({
     }
   }, [router, type, zotero]);
   const toKind = useCallback((): void => {
-    movedRef.current = true;
     setStep("kind");
   }, []);
   const made = useCallback(
@@ -304,23 +287,26 @@ function NewListDialog({
     body = (
       <>
         <FormStatus icon="more">{COPY.loadingZotero}</FormStatus>
-        <NewListFoot />
+        <DialogStepFoot />
       </>
     );
   }
   let title: string = COPY.title;
+  let current = 0;
+  let back: { label: string; run: () => void } | undefined;
   if (step === "details") {
     title = COPY.titleOf(type);
-  }
-  let current = 0;
-  let back: (() => void) | undefined;
-  if (step === "details") {
     current = 1;
-    back = toKind;
+    back = { label: COPY.back, run: toKind };
   }
   return (
-    <FormDialog
+    <StepDialog
       title={title}
+      current={current}
+      label={COPY.steps}
+      steps={[COPY.kind, COPY.details]}
+      firstField=".zotero-collection input"
+      back={back}
       closeLabel={COPY.close}
       open={open}
       onOpenChange={changeOpen}
@@ -331,15 +317,8 @@ function NewListDialog({
         </Button>
       }
     >
-      <div className="dialog-step-form" ref={stepRef}>
-        <DialogStepMarks
-          label={COPY.steps}
-          steps={[COPY.kind, COPY.details]}
-          current={current}
-        />
-        <NewListBackContext value={back}>{body}</NewListBackContext>
-      </div>
-    </FormDialog>
+      {body}
+    </StepDialog>
   );
 }
 

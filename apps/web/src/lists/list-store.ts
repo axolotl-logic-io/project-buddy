@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import {
   listChangeOpenTo,
   listItemOpenTo,
@@ -14,7 +14,6 @@ import {
 import { expireReads } from "@/db/read-cache.ts";
 import { listChanges } from "@/db/tables/list-changes.ts";
 import { listItems, lists } from "@/db/tables/lists.ts";
-import { performances } from "@/db/tables/performances.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
 import type { QuestId, UserId } from "@/ids.ts";
@@ -38,7 +37,7 @@ import {
   findListNameConflict,
   type ListNameConflict,
 } from "./list-name-store.ts";
-import { arrivingPin } from "./list-pin-store.ts";
+import { arrivingListPlacement } from "./list-pin-store.ts";
 import { LIST_ITEM_COLUMNS, questTodayOf } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -123,6 +122,18 @@ async function readLists(user: UserId, questId: QuestId): Promise<List[]> {
   });
 }
 
+async function readQuestList(
+  user: UserId,
+  questId: QuestId,
+  listId: ListId,
+): Promise<List | undefined> {
+  "use cache";
+  keepQuestRead(user, questId);
+  return await withAppErrors("read quest list", () =>
+    readList(getDb(), user, questId, listId),
+  );
+}
+
 async function readList(
   db: Database,
   user: UserId,
@@ -139,20 +150,6 @@ async function readList(
     return undefined;
   }
   return toList(row);
-}
-
-async function endPosition(
-  tx: Transaction,
-  user: UserId,
-  questId: QuestId,
-): Promise<number> {
-  const [last] = await tx
-    .select({ position: lists.position })
-    .from(lists)
-    .where(and(eq(lists.questId, questId), listOpenTo(user)))
-    .orderBy(desc(lists.position))
-    .limit(1);
-  return (last?.position ?? -1) + 1;
 }
 
 interface ListEdit {
@@ -174,17 +171,13 @@ function saveList(
   questId: QuestId,
   settings: NamedListSettings,
   edit: ListEdit,
-): Promise<
-  List | ListNameConflict | "invalid-text" | "running-performance" | undefined
->;
+): Promise<List | ListNameConflict | "invalid-text" | undefined>;
 async function saveList(
   user: UserId,
   questId: QuestId,
   settings: NamedListSettings,
   { listId, destination = questId }: ListEdit = {},
-): Promise<
-  List | ListNameConflict | "invalid-text" | "running-performance" | undefined
-> {
+): Promise<List | ListNameConflict | "invalid-text" | undefined> {
   const saved = await withAppErrors("saveList", () =>
     inTransaction(async (tx) => {
       if (!(await lockAccountForWrite(tx, user))) {
@@ -202,19 +195,6 @@ async function saveList(
           )
         ) {
           return;
-        }
-        const [running] = await tx
-          .select({ id: performances.id })
-          .from(performances)
-          .where(
-            and(
-              eq(performances.questId, questId),
-              eq(performances.listId, listId),
-              isNull(performances.endedAt),
-            ),
-          );
-        if (running !== undefined) {
-          return "running-performance";
         }
       } else if (locked.length === 0) {
         return;
@@ -339,8 +319,10 @@ async function saveList(
         let pinnedRow: null | undefined;
         if (across) {
           pinnedRow = null;
-          position = await endPosition(tx, user, destination);
-          pinnedPosition = await arrivingPin(tx, destination);
+          ({ position, pinnedPosition } = await arrivingListPlacement(
+            tx,
+            destination,
+          ));
         }
         const [updated] = await tx
           .update(lists)
@@ -360,8 +342,10 @@ async function saveList(
         }
         return;
       }
-      const position = await endPosition(tx, user, questId);
-      const pinnedPosition = await arrivingPin(tx, questId);
+      const { position, pinnedPosition } = await arrivingListPlacement(
+        tx,
+        questId,
+      );
       const [added] = await tx
         .insert(lists)
         .values({ ...settings, questId, position, pinnedPosition })
@@ -382,4 +366,4 @@ async function saveList(
 }
 
 export type { List };
-export { readList, readLists, saveList, seedLists, toList };
+export { readList, readLists, readQuestList, saveList, seedLists, toList };

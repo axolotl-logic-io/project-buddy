@@ -108,14 +108,33 @@ describe("essay outline", () => {
     await expect.element(outline).toMatchTextContent(MARKS_FIRST);
     await expect.element(handle).toHaveFocus();
 
-    const drag = holdAction(vi.mocked(changeOutlineAction));
-    await userEvent.dragAndDrop(
-      handle,
-      outline.getByRole("listitem").filter({ hasText: FLOODS.name }),
-    );
-    await drag.called;
+    const floods = page.getByRole(...named("button", FLOODS.name));
+    const dropTarget = outline
+      .getByRole("listitem")
+      .filter({ hasText: FLOODS.name });
+    await floods.click();
+    const refused = holdAction(vi.mocked(changeOutlineAction));
+    await userEvent.dragAndDrop(handle, dropTarget);
+    const [request] = await refused.called;
+    refused.answer({ kind: "destination" });
 
-    await expect.element(outline).toMatchTextContent(FLOODS_FIRST);
+    expect(request).toMatchObject({
+      change: {
+        kind: "move",
+        id: SECOND.id,
+        to: { parentId: FLOODS.id },
+      },
+    });
+    await expect
+      .element(page.getByRole("alert"))
+      .toMatchTextContent(ESSAY_COPY.destinationMissing);
+    await expect.element(floods).toHaveAttribute("aria-expanded", "false");
+    await expect.element(outline).toMatchTextContent(MARKS_FIRST);
+    await expect.element(handle).toHaveFocus();
+
+    const drag = holdAction(vi.mocked(changeOutlineAction));
+    await userEvent.dragAndDrop(handle, dropTarget);
+    await drag.called;
 
     await reopened.rerender(
       shown([INTRO, FIRST, FLOODS, { ...SECOND, parentId: FLOODS.id }]),
@@ -123,6 +142,8 @@ describe("essay outline", () => {
     drag.answer({ kind: "saved" });
 
     await expect.element(page.getByText(ESSAY_COPY.moved)).toBeInTheDocument();
+    await expect.element(floods).toHaveAttribute("aria-expanded", "true");
+    await expect.element(outline).toMatchTextContent(FLOODS_FIRST);
     await expect.element(handle).toHaveFocus();
   });
 

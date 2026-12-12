@@ -5,7 +5,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { ListItems } from "@/components/list-items.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { TALLY_DAYS } from "@/tallies/tally.ts";
@@ -13,7 +13,7 @@ import {
   incrementTallyAction,
   setTallyDayAction,
 } from "@/tallies/tally-actions.ts";
-import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
@@ -33,6 +33,9 @@ const LIST: List = {
   type: "tally",
   version: 2,
 };
+const status = page
+  .getByRole(...named("form", LIST_PAGE_COPY.searchIn(LIST.type, LIST.name)))
+  .getByRole("status");
 
 const CONTENTS: readonly ListItem[] = TALLY_QUEST.tallies.map(
   ({ id, text }) => ({
@@ -55,11 +58,12 @@ function card(text: string): ReturnType<typeof page.getByRole> {
 
 async function renderList(): Promise<void> {
   await render(
-    <ListItems
+    <EditableScroll
+      view="page"
       questId={TALLY_QUEST.quest.id}
       list={LIST}
       contents={CONTENTS}
-      quests={[]}
+      moveQuests={[]}
       tallies={TALLY_QUEST}
     />,
   );
@@ -108,11 +112,6 @@ describe("use_case_tally_lists", () => {
         ),
       )
       .toBeVisible();
-    await expect
-      .element(
-        page.getByRole(...named("menuitem", CADENCE_COPY.repeat("daily"))),
-      )
-      .not.toBeInTheDocument();
   });
 
   test("opens a number field on Increment and shows the new total for today before the server replies", async () => {
@@ -141,15 +140,11 @@ describe("use_case_tally_lists", () => {
     await expect
       .element(card(WORDS).getByText("247.25", { exact: true }))
       .toBeVisible();
-    await expect
-      .element(page.getByRole("status"))
-      .toHaveTextContent(TALLIES_COPY.saved);
+    await expect.element(status).toHaveTextContent(TALLIES_COPY.saved);
 
     increment.answer({ kind: "saved" });
 
-    await expect
-      .element(page.getByRole("status"))
-      .toHaveTextContent(TALLIES_COPY.saved);
+    await expect.element(status).toHaveTextContent(TALLIES_COPY.saved);
   });
 
   test("opens today's total on Edit today and restores it and reopens the field after a refusal", async () => {
@@ -191,7 +186,38 @@ describe("use_case_tally_lists", () => {
     await expect
       .element(card(WORDS).getByText("250", { exact: true }))
       .toBeVisible();
-    await expect.element(page.getByRole("status")).toHaveTextContent("");
+    await expect.element(status).toHaveTextContent("");
+  });
+
+  test("editing today's total clears a refusal from Increment", {
+    tags: ["feedback-recovery"],
+  }, async () => {
+    vi.mocked(incrementTallyAction).mockResolvedValueOnce({
+      kind: "problem",
+      text: LISTS_COPY.saveFailed,
+    });
+    const edit = holdAction(vi.mocked(setTallyDayAction));
+    await renderList();
+    const words = card(WORDS);
+    await words.getByRole(...named("button", TALLIES_COPY.increment)).click();
+    await words.getByRole("spinbutton").fill("2");
+    await words.getByRole(...named("button", TALLIES_COPY.add)).click();
+
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(LISTS_COPY.saveFailed);
+
+    await words.getByRole(...named("button", TALLIES_COPY.cancel)).click();
+    await words.getByRole(...named("button", TALLIES_COPY.editToday)).click();
+    await words.getByRole("spinbutton").fill("300");
+    await words.getByRole(...named("button", TALLIES_COPY.save)).click();
+    await edit.called;
+
+    await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+
+    edit.answer({ kind: "saved" });
+
+    await expect.element(status).toHaveTextContent(TALLIES_COPY.saved);
   });
 
   test("a number a tally can't hold is refused with the reason, and Cancel closes the field", {

@@ -1,8 +1,5 @@
-// The name the user goes by: one line of text, trimmed, short, with no
-// braces, so a name never holds the {user} placeholder it fills in rite
-// replies (riteReply in rite.ts). The browser imports this module, so it
-// imports nothing server-only. The users table's users_name_normalized check
-// holds the same rule.
+// A name is short, trimmed and on one line. Its validation matches the
+// users table's users_name_normalized check.
 
 // Sixty characters hold any name the user is likely to give, and the column's
 // check refuses longer ones.

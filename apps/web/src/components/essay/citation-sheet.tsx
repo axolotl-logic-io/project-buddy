@@ -13,7 +13,8 @@ import {
 } from "react";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { FormStatus } from "@/components/ui/form-message.tsx";
+import { TextInput } from "@/components/ui/field-control.tsx";
+import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { WorksCitedText } from "@/components/zotero/zotero-references.tsx";
 import {
   CITATION_TEXT,
@@ -37,19 +38,21 @@ function ReferenceChoice({
   const { entry, defaultText } = reference;
   return (
     <Button
-      className="citation-choice"
+      className="flex w-full flex-col items-start gap-1 rounded-none border-0 border-line/55 border-b px-2 py-2.5 text-start font-normal no-underline hover:bg-primary/15 focus-visible:bg-primary/15"
       variant="quiet"
       disabled={defaultText === null}
       onClick={select}
     >
       <WorksCitedText entry={entry} />
       {defaultText !== null && (
-        <span className="citation-default">
+        <span className="font-semibold text-muted text-sm">
           {COPY.citationPreview(defaultText)}
         </span>
       )}
       {defaultText === null && (
-        <span className="citation-default">{COPY.citationNeedsSync}</span>
+        <span className="font-semibold text-muted text-sm">
+          {COPY.citationNeedsSync}
+        </span>
       )}
     </Button>
   );
@@ -63,12 +66,14 @@ function CitationGroups({
   readonly choose: (reference: CitationReference) => void;
 }): JSX.Element {
   return (
-    <div className="citation-groups">
+    <div>
       {groups
         .filter(({ references }) => references.length > 0)
         .map(({ id, name, references }) => (
-          <section key={id}>
-            <h3 className="citation-group-name">{name}</h3>
+          <section className="grid" key={id}>
+            <h3 className="mt-2 mb-1 font-semibold text-muted text-sm">
+              {name}
+            </h3>
             {references.map((reference) => (
               <ReferenceChoice
                 key={reference.id}
@@ -120,10 +125,9 @@ function CitationPicker({
       <label className="sr-only" htmlFor={searchId}>
         {COPY.citationSearch}
       </label>
-      <input
+      <TextInput
         ref={searchRef}
         id={searchId}
-        className="input-field"
         type="search"
         placeholder={COPY.citationSearch}
         value={search}
@@ -170,48 +174,46 @@ function CitationDetails({
   readonly remove: () => void;
   readonly replace: () => void;
 }): JSX.Element {
-  const [text, setText] = useState(citation.text);
-  const [edited, setEdited] = useState(false);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const text = draft ?? citation.text;
   const [invalid, setInvalid] = useState(false);
   const id = useId();
   const hint = `${id}-hint`;
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
-      if (edited === false) {
+      if (draft === undefined) {
         done(citation.ownText);
         return;
       }
-      if (text.trim() === "") {
+      if (draft.trim() === "") {
         done(null);
         return;
       }
-      const own = CITATION_TEXT.safeParse(text).data;
+      const own = CITATION_TEXT.safeParse(draft).data;
       if (own === undefined) {
         setInvalid(true);
       } else {
         done(own);
       }
     },
-    [citation.ownText, done, edited, text],
+    [citation.ownText, done, draft],
   );
   const change = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setInvalid(false);
-    setEdited(true);
-    setText(event.currentTarget.value);
+    setDraft(event.currentTarget.value);
   }, []);
   return (
-    <form className="citation-details" onSubmit={submit}>
+    <form className="wrap-anywhere grid min-w-0 gap-3" onSubmit={submit}>
       <p>
-        <WorksCitedText entry={citation.entry} />
+        <WorksCitedText entry={citation.entry} hanging={false} />
       </p>
       {citation.referenceId === null && (
-        <p className="citation-missing">{COPY.noLongerInZotero}</p>
+        <p className="bg-field/70 text-muted">{COPY.noLongerInZotero}</p>
       )}
       <div className="grid gap-1">
         <label htmlFor={id}>{COPY.citationText}</label>
-        <input
-          className="input-field"
+        <TextInput
           id={id}
           value={text}
           onChange={change}
@@ -221,28 +223,25 @@ function CitationDetails({
         <p id={hint} className="text-muted text-sm">
           {COPY.defaultCitationText(citation.defaultText)}
         </p>
-        {invalid === true && <p role="alert">{COPY.citationLength}</p>}
+        {invalid === true && <Alert boxed={false}>{COPY.citationLength}</Alert>}
       </div>
-      <div className="citation-actions">
+      <div className="flex flex-wrap items-center gap-2">
         <Button variant="danger" onClick={remove}>
           {COPY.remove}
         </Button>
         {citation.referenceId !== null && citation.href !== null && (
-          <a
-            className="button-quiet"
-            href={citation.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {COPY.openInZotero}
-          </a>
+          <Button asChild={true} variant="quiet">
+            <a href={citation.href} target="_blank" rel="noreferrer">
+              {COPY.openInZotero}
+            </a>
+          </Button>
         )}
         {citation.referenceId === null && (
           <Button variant="quiet" onClick={replace}>
             {COPY.replaceCitation}
           </Button>
         )}
-        <Button className="citation-done" type="submit">
+        <Button className="ms-auto" type="submit">
           {COPY.citationDone}
         </Button>
       </div>
@@ -274,8 +273,9 @@ function CitationSheet({
   }, []);
   return (
     <FormDialog
-      className="paragraph-context-sheet citation-sheet"
-      overlayClassName="paragraph-context-veil"
+      className="citation-sheet"
+      sheet={true}
+      lightShade={true}
       title={title}
       closeLabel={COPY.close}
       trigger={null}

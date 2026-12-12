@@ -22,11 +22,8 @@ interface MeasuredTarget {
 // Runs in the browser: the controls that are
 // targets. Left out are those WCAG 2.5.8 exempts or that are not targets:
 // - The inline exception: a link in a sentence, where the line of text sets
-//   its size. A link is an <a>, or a button Streamdown renders for a link in
-//   a reply (data-streamdown="link"). It is in a sentence when it is laid
-//   out inline and its nearest block ancestor is a paragraph, a list item or
-//   a table cell with other text in it, as in a reply's "Read more in [the
-//   manual]." or a link inside <strong>.
+//   its size. A link is in a sentence when it is inline and its nearest
+//   block ancestor is a paragraph, list item or table cell with other text.
 // - Disabled controls, such as a task list's read-only checkboxes, are not
 //   targets: touching them does nothing.
 // - Hidden inputs that mirror a picker value for form submission have no
@@ -46,10 +43,7 @@ function touchTargets(controls: Element[]): Element[] {
   }
 
   function isLink(control: Element): boolean {
-    return (
-      control.tagName === "A" ||
-      control.getAttribute("data-streamdown") === "link"
-    );
+    return control.tagName === "A";
   }
 
   function inSentence(control: Element): boolean {
@@ -81,7 +75,7 @@ function touchTargets(controls: Element[]): Element[] {
 }
 
 // Runs in the browser: the size of each touch target.
-// Streamdown code blocks use `content-visibility: auto`. Bring a control
+// Bring a control
 // whose layout the browser has deferred into view before measuring it.
 function measureEach(controls: readonly Element[]): Promise<MeasuredTarget[]> {
   // The control's name, roughly as a screen reader finds it.

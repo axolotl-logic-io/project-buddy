@@ -82,30 +82,27 @@ The user, or someone else, asks for many sign-in emails in a short time.
 
 ## use_case_private_data
 
-Two users each see only the quests open to them, their own and those they are an accepted member of, with their scrolls, imprints and performances, and only their own rites.
+Two users each see only the quests open to them, their own and those they are an accepted member of, with their scrolls and imprints.
 
 - **Prerequisites:** two signed-in accounts, each with a quest.
-- **Steps:** the second user tries to open and change the first user's quest, scrolls, imprints, performances and own rites, including by using their addresses directly.
-- **Outcome:** foreign data looks exactly like missing data. Reads reveal nothing and writes change nothing. Scrolls and choices include only built-in rites, their own rites and the quests open to the user: their own and those they are a member of ([`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)).
+- **Steps:** the second user tries to open and change the first user's quest, scrolls and imprints, including by using their addresses directly.
+- **Outcome:** foreign data looks exactly like missing data. Reads reveal nothing and writes change nothing. Scrolls and choices include only the quests open to the user: their own and those they are a member of ([`use_case_quest_member_access`](quest-members.md#use_case_quest_member_access)).
 - **Next:** [`use_case_view_quests`](quests.md#use_case_view_quests).
 
 ## use_case_set_name
 
-The user tells the site what to call them, so a rite reply that says `{user}` uses their name.
+The user tells the site what to call them.
 
 - **Prerequisites:** `use_case_sign_in_by_link`.
 - **Steps:**
   - On Profile, the user chooses Rename beside their name, types their name, such as "Mabel", and saves. A user with no saved name finds the field already open.
   - The page says it is saved, the field closes, and Profile's card shows their name, also after a reload.
-  - The user performs an own rite whose replies use `{user}` ([`use_case_customize_rite`](grimoire.md#use_case_customize_rite)).
-- **Outcome:** their name is saved trimmed. Rite replies replace `{user}` with that acting user’s name, or "the user" when unset. Another user’s saved name is never used. The field’s hint explains the placeholder.
+- **Outcome:** their name is saved trimmed. Other members see the saved name in Members.
 - **Variations:**
   - The user empties the field and saves: the form requires a name and keeps the previous saved name.
   - The user chooses Cancel: the field closes, their draft is dropped and the saved name stays.
   - A name with a line break, over 60 characters, or with `{` or `}` is refused: the field says why, keeps what the user typed, and nothing is saved.
   - Signed out, the page shows the sign-in page and nothing is saved.
-- **Next:**
-  - [`use_case_customize_rite`](grimoire.md#use_case_customize_rite): put `{user}` in an own rite’s replies.
 
 ## use_case_set_time_zone
 
@@ -117,19 +114,6 @@ The user changes the time zone whose midnight starts a new day in their quests.
 - **Variations:**
   - A time zone the site doesn't know is refused: the field says to choose one from the scroll, and the saved time zone stays.
   - An account made before time zones has UTC until the user changes it.
-
-## use_case_turn_on_rites
-
-The user turns on Rites, to find rites in the Grimoire and perform them on their scrolls.
-
-- **Prerequisites:** `use_case_sign_in_by_link`.
-- **Steps:** on Settings, under Features, the user checks Rites and chooses Save features.
-- **Outcome:** the page says the features are saved, and Settings shows Rites checked after a reload. The Grimoire appears under Places in the site panel and on Home, and its pages open ([`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page)). Each scroll section on a quest's Overview, and each scroll's page, offers Perform a rite, and the quest's active performance shows ([`use_case_perform_rite`](performances.md#use_case_perform_rite)). Another user's features are never changed.
-- **Variations:**
-  - A new account, and one made before Rites, has Rites off. With Rites off, neither Places nor Home links to the Grimoire, its pages and rite pages say the page can't be found, and quests offer no rite and show no performance, though other members' performances still add imprints to their scrolls. Unchecking Rites and saving turns it off again.
-- **Next:**
-  - [`use_case_grimoire_page`](grimoire.md#use_case_grimoire_page): find a rite.
-  - [`use_case_perform_rite`](performances.md#use_case_perform_rite): perform one on a scroll.
 
 ## use_case_sign_out
 
@@ -154,7 +138,7 @@ The user signs out of every browser and device at once, for example after signin
   - If JavaScript is available, the site asks them to confirm. The user confirms. Otherwise the button submits directly.
   - The site shows the sign-in page.
   - In the other browser, the user opens a page.
-- **Outcome:** this browser and every other one are signed out: the other browser shows the sign-in page when it next opens a page that requires sign-in, and a performance left open there says the user has been signed out when the user next sends a message ([`use_case_session_expired_in_performance`](access.md#use_case_session_expired_in_performance)). Every sign-in link sent before no longer signs them in, even within its 30 minutes. If the user cancels instead of confirming, nothing changes and the user stays signed in everywhere. A new link signs them in as usual.
+- **Outcome:** this browser and every other one are signed out: the other browser shows the sign-in page when it next opens a page that requires sign-in. Every sign-in link sent before no longer signs them in, even within its 30 minutes. If the user cancels instead of confirming, nothing changes and the user stays signed in everywhere. A new link signs them in as usual.
 - **Next:**
   - `use_case_sign_in_by_link`: sign in again where the user wants to be.
 

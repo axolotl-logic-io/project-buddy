@@ -6,16 +6,18 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { ListItems } from "@/components/list-items.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { pasteText } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 
 const QUEST_ID = questIdFixture();
 const LIST: List = {
@@ -25,6 +27,9 @@ const LIST: List = {
   type: "task",
   version: 3,
 };
+const status = page
+  .getByRole(...named("form", LIST_PAGE_COPY.searchIn(LIST.type, LIST.name)))
+  .getByRole("status");
 const COPY = LISTS_COPY.split(LIST.type);
 const SHOP = "Buy flour, yeast and salt";
 // Parts beyond the two a split starts with, by number.
@@ -47,7 +52,13 @@ function task(text: string, more: Partial<ListItem> = {}): ListItem {
 
 function list(contents: readonly ListItem[]): React.JSX.Element {
   return (
-    <ListItems questId={QUEST_ID} list={LIST} contents={contents} quests={[]} />
+    <EditableScroll
+      view="page"
+      questId={QUEST_ID}
+      list={LIST}
+      contents={contents}
+      moveQuests={[]}
+    />
   );
 }
 
@@ -75,10 +86,9 @@ describe("list split", () => {
 
   describe("use_case_split_list_item", () => {
     test("shows the task on Split, takes a part for each new task and saves them", async () => {
-      vi.mocked(changeListItemAction).mockResolvedValue({
-        kind: "saved",
-        undoVersion: LIST.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValue(
+        savedWithHistory(QUEST_ID, LIST.id, LIST.version + 1),
+      );
       const shop = task(SHOP);
       await render(list([shop]));
 
@@ -110,7 +120,7 @@ describe("list split", () => {
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(actions()).toHaveFocus();
       await expect
-        .element(page.getByRole("status"))
+        .element(status)
         .toHaveTextContent(`Task split into ${THIRD} tasks.`);
     });
 

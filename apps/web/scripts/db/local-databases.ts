@@ -150,7 +150,6 @@ async function serverDatabases(
   });
 }
 
-export type { ServerDatabase };
 export {
   databaseExists,
   dropDatabase,

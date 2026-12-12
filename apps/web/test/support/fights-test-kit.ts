@@ -1,3 +1,4 @@
+import type { EventCounts } from "@/experience/experience.ts";
 import { FIGHT_ID, FIGHTER_ID, type Fight } from "@/fights/fight.ts";
 import {
   type Monster,
@@ -20,9 +21,11 @@ function fixtureMonster(id: MonsterId): Monster {
   return monster;
 }
 
-function fixtureActivity(facts: ActivityFacts): Activity {
+type FixtureActivityFacts = ActivityFacts & { readonly counts: EventCounts };
+
+function fixtureActivity({ counts, ...facts }: FixtureActivityFacts): Activity {
   const user = userIdFixture();
-  return replayActivity(user, new Map([[user, facts]])).activity;
+  return replayActivity(user, new Map([[user, facts]]), counts).activity;
 }
 
 const SKELETON = fixtureMonster("skeleton");
@@ -47,6 +50,7 @@ function fixtureFight(startedAt: Date): Fight {
   };
 }
 
+export type { FixtureActivityFacts };
 export {
   BURNOUT_WISP,
   fixtureActivity,

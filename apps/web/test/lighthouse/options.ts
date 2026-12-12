@@ -8,9 +8,6 @@ const PAGE = z.enum([
   "home",
   "quests",
   "overview",
-  "grimoire",
-  "rite",
-  "activity-log",
   "badlands",
   "timer",
   "profile",
@@ -21,8 +18,6 @@ const ACTION = z.enum([
   "uncheck-task",
   "increment-tally",
   "quick-add-task",
-  "start-performance",
-  "send-performance-message",
   "start-timer",
   "start-quest",
 ]);

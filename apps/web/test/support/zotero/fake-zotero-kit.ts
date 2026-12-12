@@ -327,7 +327,7 @@ async function answerZoteroAuthorization(
   return new URL(location);
 }
 
-export type { FakeItemNow, FakeItemSeed, FakeTag };
+export type { FakeItemSeed };
 export {
   addZoteroCollection,
   addZoteroItem,

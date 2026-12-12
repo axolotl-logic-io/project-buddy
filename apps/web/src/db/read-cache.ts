@@ -102,5 +102,4 @@ function expireReads({ accounts = [], quests = [] }: Changed): void {
   }
 }
 
-export type { Changed };
 export { expireReads, keepRead };

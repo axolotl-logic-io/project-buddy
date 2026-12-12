@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import {
   type JSX,
   type ReactNode,
@@ -10,57 +11,75 @@ import {
   useRef,
   useState,
 } from "react";
-import { FolioDivider } from "@/components/folio-divider.tsx";
+import type { PinChanger } from "@/components/folio-list.ts";
+import { Notes } from "@/components/notes.tsx";
+import { PinnedListCard } from "@/components/pinned-list-card.tsx";
+import { ScrollEmpty, ScrollSection } from "@/components/scroll-heading.tsx";
 import { ActionsMenu, MenuAction } from "@/components/ui/actions-menu.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { Icon } from "@/components/ui/icon.tsx";
 import {
   ReorderableItem,
   ReorderableList,
   ReorderHandle,
-} from "@/components/ui/reorderable-list.tsx";
+} from "@/components/ui/placement.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import { formatCount } from "@/ui/copy/count.ts";
+import type { List } from "@/lists/list-store.ts";
+import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
-  type Burial,
   filtersOn,
-  type Mark,
-  type ReferenceChange,
   type ReferenceFilters,
   referencesInView,
   shownCheck,
   splitReferences,
 } from "@/zotero/reference-view.ts";
 import { plainText } from "@/zotero/works-cited.ts";
-import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
-import {
-  buryZoteroReferenceAction,
-  markZoteroReferenceAction,
-  moveZoteroReferenceAction,
-} from "@/zotero/zotero-actions.ts";
-import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
-import { ReferenceNotes } from "./zotero-notes.tsx";
+import type {
+  ReferenceChange,
+  WorksCitedEntry,
+  ZoteroReferenceId,
+} from "@/zotero/zotero.ts";
+import { changeZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
+import type {
+  ZoteroReference,
+  ZoteroReferenceSummary,
+} from "@/zotero/zotero-list-store.ts";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const FILTERS_COPY: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
+const REFERENCE_LIST = "zotero-references flex flex-col";
+const REFERENCE_ROW =
+  "flex items-start gap-2 px-2.5 py-2 not-first:border-line/30 not-first:border-t";
+const REFERENCE_BODY = "flex min-w-0 flex-1 flex-col gap-1";
+const WORKS_COLUMNS = "@container/works flex flex-col";
+const WORKS_LABEL =
+  "flex items-center gap-2 after:h-px after:flex-1 after:bg-line/40";
+const WORKS_ROW = `${REFERENCE_ROW} flex-wrap @works/works:flex-nowrap @works/works:gap-4`;
 
 // A Works Cited entry as MLA sets it: its titles in italics, wrapping
 // anywhere a long address needs to, and anything that follows its last
 // word, such as the numerals of its notes.
 function WorksCitedText({
   entry,
+  hanging = true,
   children,
 }: {
   readonly entry: WorksCitedEntry;
+  readonly hanging?: boolean;
   readonly children?: ReactNode;
 }): JSX.Element {
+  let layout = "block wrap-anywhere";
+  if (hanging === true) {
+    layout += " ps-bibliography indent-bibliography";
+  }
   return (
-    <span className="zotero-entry">
+    <span className={layout}>
       {entry.map((run, index) => {
         const key = `${index}-${run.text}`;
         if (run.italic) {
@@ -70,6 +89,101 @@ function WorksCitedText({
       })}
       {children}
     </span>
+  );
+}
+
+function ReferenceEntry({
+  entry,
+  numerals,
+  children,
+}: {
+  readonly entry: WorksCitedEntry;
+  readonly numerals?: readonly string[];
+  readonly children?: ReactNode;
+}): JSX.Element {
+  return (
+    <div className={REFERENCE_BODY}>
+      <WorksCitedText entry={entry}>
+        {numerals !== undefined && numerals.length > 0 && (
+          <sup
+            className="font-(family-name:--initial-font) text-(color:--rubric) ms-0.5 font-semibold text-xs"
+            aria-hidden="true"
+          >
+            {numerals.join(" ")}
+          </sup>
+        )}
+      </WorksCitedText>
+      {children}
+    </div>
+  );
+}
+
+function PinnedZoteroReferences({
+  list,
+  references,
+  href,
+  onPin,
+}: {
+  readonly list: List;
+  readonly references: readonly ZoteroReferenceSummary[];
+  readonly href: Route;
+  readonly onPin: PinChanger;
+}): JSX.Element {
+  const buriedId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useCallback((): void => {
+    setExpanded((shown) => !shown);
+  }, []);
+  const { open, buried } = splitReferences(references);
+  function rows(
+    label: string,
+    entries: readonly ZoteroReferenceSummary[],
+  ): JSX.Element {
+    return (
+      <ul aria-label={label} className={REFERENCE_LIST}>
+        {entries.map(({ id, entry }) => (
+          <li key={id} className={REFERENCE_ROW}>
+            <ReferenceEntry entry={entry} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <PinnedListCard
+      list={list}
+      href={href}
+      size={COPY.count(open.length)}
+      onPin={onPin}
+    >
+      {open.length > 0 && rows(list.name, open)}
+      {buried.length > 0 && (
+        <>
+          <div className="-mx-1.5 flex flex-wrap items-center gap-x-1 border-line/50 border-t text-sm [.pinned-head+&]:border-t-0">
+            <Button
+              variant="quiet"
+              className="group ms-auto gap-1 px-2 font-normal text-muted text-sm no-underline hover:text-foreground"
+              aria-expanded={expanded}
+              aria-controls={buriedId}
+              onClick={toggle}
+            >
+              <Icon
+                className="group-aria-expanded:rotate-90"
+                name="chevron-right"
+              />
+              {QUEST_OVERVIEW_COPY.pinned.buried(buried.length)}
+            </Button>
+          </div>
+          <div
+            id={buriedId}
+            className="border-line/30 border-t py-1"
+            hidden={expanded === false}
+          >
+            {rows(COPY.buried, buried)}
+          </div>
+        </>
+      )}
+    </PinnedListCard>
   );
 }
 
@@ -134,8 +248,7 @@ function ReferenceRow({
   numerals,
   notesOpen,
   arrived,
-  onMark,
-  onBury,
+  onEdit,
 }: {
   readonly questId: QuestId;
   readonly listId: ListId;
@@ -144,18 +257,17 @@ function ReferenceRow({
   readonly numerals: readonly string[];
   readonly notesOpen: boolean;
   readonly arrived: boolean;
-  readonly onMark: (mark: Mark) => void;
-  readonly onBury: (burial: Burial) => void;
+  readonly onEdit: (change: ReferenceChange) => void;
 }): JSX.Element {
   const text = plainText(reference.entry);
   const checked = shownCheck(reference);
   const moreRef = useRef<HTMLButtonElement>(null);
   const toggle = useCallback((): void => {
-    onMark({ id: reference.id, checked: !checked });
-  }, [checked, onMark, reference.id]);
+    onEdit({ kind: "mark", id: reference.id, checked: !checked });
+  }, [checked, onEdit, reference.id]);
   const bury = useCallback((): void => {
-    onBury({ id: reference.id, buried: !reference.buried });
-  }, [onBury, reference.buried, reference.id]);
+    onEdit({ kind: "bury", id: reference.id, buried: !reference.buried });
+  }, [onEdit, reference.buried, reference.id]);
   useEffect(() => {
     if (arrived) {
       moreRef.current?.focus();
@@ -174,7 +286,7 @@ function ReferenceRow({
   return (
     <ReorderableItem
       id={reference.id}
-      className="zotero-reference"
+      className={WORKS_ROW}
       data-pending={reference.pending !== undefined}
     >
       {checkmarks !== "hidden" && (
@@ -185,21 +297,14 @@ function ReferenceRow({
           label={COPY.check(text)}
         />
       )}
-      <div className="zotero-reference-body">
-        <WorksCitedText entry={reference.entry}>
-          {numerals.length > 0 && (
-            <sup className="zotero-note-ref" aria-hidden="true">
-              {numerals.join(" ")}
-            </sup>
-          )}
-        </WorksCitedText>
-        <span className="zotero-reference-meta">
+      <ReferenceEntry entry={reference.entry} numerals={numerals}>
+        <span className="flex flex-wrap gap-3 text-sm">
           {reference.pending !== undefined && (
-            <span className="zotero-reference-waiting">{COPY.waiting}</span>
+            <span className="text-muted text-sm italic">{COPY.waiting}</span>
           )}
           {reference.href !== undefined && (
             <a
-              className="zotero-reference-open"
+              className="text-muted underline underline-offset-2 hover:text-foreground"
               href={reference.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -209,7 +314,7 @@ function ReferenceRow({
             </a>
           )}
         </span>
-      </div>
+      </ReferenceEntry>
       <span className="editable-actions">
         <ReorderHandle id={reference.id} text={text} />
         <ActionsMenu label={COPY.actions(text)} triggerRef={moreRef}>
@@ -218,7 +323,7 @@ function ReferenceRow({
           </MenuAction>
         </ActionsMenu>
       </span>
-      <ReferenceNotes
+      <Notes
         place={{ questId, listId, referenceId: reference.id }}
         entry={text}
         notes={reference.notes}
@@ -259,72 +364,34 @@ function ZoteroReferences({
   readonly filters: ReferenceFilters;
   readonly onClearFilters: () => void;
 }): JSX.Element {
-  const buriedId = useId();
   const [problem, setProblem] = useState<string | undefined>();
-  const [arrived, setArrived] = useState<ZoteroReferenceId | undefined>();
-  const mark = useCallback(
-    (change: Mark): void => {
+  const [arrived, setArrived] = useState<string | undefined>();
+  const edit = useCallback(
+    (change: ReferenceChange, done?: (ok: boolean) => void): void => {
       setProblem(undefined);
+      if (change.kind === "bury") {
+        setArrived(change.id);
+      }
       startTransition(async () => {
-        showChange({ kind: "mark", ...change });
+        showChange(change);
         const result = await withUpdateFeedback(
-          () =>
-            markZoteroReferenceAction(
-              questId,
-              listId,
-              change.id,
-              change.checked,
-            ),
+          () => changeZoteroReferenceAction(questId, listId, change),
           (message) => ({ ok: false, message }),
         );
         if (!result.ok) {
           setProblem(result.message);
         }
-      });
-    },
-    [listId, questId, showChange],
-  );
-  const bury = useCallback(
-    (burial: Burial): void => {
-      setProblem(undefined);
-      setArrived(burial.id);
-      startTransition(async () => {
-        showChange({ kind: "bury", ...burial });
-        const result = await withUpdateFeedback(
-          () =>
-            buryZoteroReferenceAction(
-              questId,
-              listId,
-              burial.id,
-              burial.buried,
-            ),
-          (message) => ({ ok: false, message }),
-        );
-        if (!result.ok) {
-          setProblem(result.message);
-        }
+        done?.(result.ok);
       });
     },
     [listId, questId, showChange],
   );
   const move = useCallback(
-    (id: string, before: string | undefined): Promise<boolean> => {
-      setProblem(undefined);
-      return new Promise<boolean>((saved) => {
-        startTransition(async () => {
-          showChange({ kind: "move", id, before });
-          const result = await withUpdateFeedback(
-            () => moveZoteroReferenceAction(questId, listId, id, before),
-            (message) => ({ ok: false, message }),
-          );
-          if (!result.ok) {
-            setProblem(result.message);
-          }
-          saved(result.ok);
-        });
-      });
-    },
-    [listId, questId, showChange],
+    (id: string, before: string | undefined): Promise<boolean> =>
+      new Promise<boolean>((saved) => {
+        edit({ kind: "move", id, before }, saved);
+      }),
+    [edit],
   );
   const { searched, inView } = referencesInView(references, search, filters);
   // Moving a reference among some of them would leave the hidden ones out
@@ -347,8 +414,7 @@ function ZoteroReferences({
         numerals={numerals.get(reference.id) ?? []}
         notesOpen={notesOpen}
         arrived={reference.id === arrived}
-        onMark={mark}
-        onBury={bury}
+        onEdit={edit}
       />
     );
   }
@@ -360,16 +426,17 @@ function ZoteroReferences({
         onClear={onClearFilters}
       />
       {open.length > 0 && (
-        <div className="zotero-works">
-          <div className="zotero-works-heads" aria-hidden="true">
-            <span className="zotero-works-head">{ZOTERO_COPY.notes.works}</span>
-            <span className="zotero-works-head">
-              {ZOTERO_COPY.notes.heading}
-            </span>
+        <div className={WORKS_COLUMNS}>
+          <div
+            className="label-caps label-case font-(family-name:--label-font) text-(color:--label-ink) @max-works/works:sr-only grid grid-cols-works gap-4 px-2.5 pb-1 font-semibold text-sm tracking-(--label-tracking)"
+            aria-hidden="true"
+          >
+            <span className={WORKS_LABEL}>{ZOTERO_COPY.notes.works}</span>
+            <span className={WORKS_LABEL}>{ZOTERO_COPY.notes.heading}</span>
           </div>
           <ReorderableList
             label={label}
-            className="zotero-references"
+            className={REFERENCE_LIST}
             onMove={onMove}
           >
             {open.map(row)}
@@ -377,36 +444,23 @@ function ZoteroReferences({
         </div>
       )}
       {searched.length === 0 && search.trim() !== "" && (
-        <p className="list-page-empty">{COPY.noMatch(search.trim())}</p>
+        <ScrollEmpty>{COPY.noMatch(search.trim())}</ScrollEmpty>
       )}
       {inView.length === 0 && searched.length > 0 && (
-        <p className="list-page-empty">{FILTERS_COPY.noMatch}</p>
+        <ScrollEmpty>{FILTERS_COPY.noMatch}</ScrollEmpty>
       )}
       {buried.length > 0 && (
-        <>
-          <FolioDivider />
-          <section aria-labelledby={buriedId} className="list-page-done">
-            <h3 id={buriedId} className="list-page-done-head">
-              {COPY.buried}
-              <span className="list-section-size">
-                <span aria-hidden={true} className="list-section-dot" />{" "}
-                {formatCount(buried.length)}
-              </span>
-            </h3>
-            <div className="zotero-works">
-              <ReorderableList
-                label={COPY.buried}
-                className="zotero-references"
-              >
-                {buried.map(row)}
-              </ReorderableList>
-            </div>
-          </section>
-        </>
+        <ScrollSection title={COPY.buried} count={buried.length}>
+          <div className={WORKS_COLUMNS}>
+            <ReorderableList label={COPY.buried} className={REFERENCE_LIST}>
+              {buried.map(row)}
+            </ReorderableList>
+          </div>
+        </ScrollSection>
       )}
       {problem !== undefined && <Alert>{problem}</Alert>}
     </>
   );
 }
 
-export { WorksCitedText, ZoteroReferences };
+export { PinnedZoteroReferences, WorksCitedText, ZoteroReferences };

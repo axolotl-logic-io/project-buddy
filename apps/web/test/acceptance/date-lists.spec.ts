@@ -1,7 +1,7 @@
 // Issue #1311's scenarios, one test each, through the built site: a Dates
 // list keeps each date's day, shows its dates in day order with its past
 // ones under a Past fold, and takes new dates through the Add a date
-// dialog, Quick Add and a performance; Home's Coming up shows the dates of
+// dialog and Quick Add. Home's Coming Up shows the dates of
 // today and later. In each, the quest "Thesis" has a Dates list
 // "Deadlines". The Background's today is 30 November 2026; the site's
 // clock is real, so each day is counted from the quest's today as the
@@ -11,7 +11,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
 import { dayWords } from "@/components/date-words.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { PERFORMANCE_ID, type QuestId } from "@/ids.ts";
+import type { QuestId } from "@/ids.ts";
 import { readQuestToday } from "@/lists/date-store.ts";
 import type { ListId } from "@/lists/list.ts";
 import {
@@ -19,14 +19,12 @@ import {
   writeListContents,
 } from "@/lists/list-item-store.ts";
 import { type List, readLists, saveList } from "@/lists/list-store.ts";
-import { startPerformance } from "@/performances/performance-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { addDays, type LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
@@ -59,8 +57,6 @@ const DEFENSE = 92;
 const MANY_DATES = 30;
 const MONTHS_IN_A_YEAR = 12;
 const DESKTOP_WIDTH = 1280;
-// The Capture rite's replies, with the list's name.
-const CAPTURE_REPLY = /^(?:Added|Saved) to Deadlines\.$/u;
 
 interface Thesis {
   readonly owner: User;
@@ -490,43 +486,6 @@ test.describe("use_case_date_lists", () => {
     await expect
       .poll(() => datesOf(setup, setup.deadlines.id))
       .toStrictEqual([{ text: "Grant deadline", day: grant }]);
-  });
-
-  test("a performance message asks for its day", async ({
-    account,
-    page,
-    testData,
-  }) => {
-    const setup = await thesis(account, testData);
-    const { today } = setup;
-    await startPerformance(account.id, setup.questId, {
-      id: PERFORMANCE_ID.parse(crypto.randomUUID()),
-      listId: setup.deadlines.id,
-      riteId: "capture",
-    });
-    await logIn(page, account, `/quests/${setup.questId}`);
-    const performance = page.getByRole(...named("region", "Capture"));
-    const message = performance.getByRole(
-      ...named("textbox", PERFORMANCE_COPY.message),
-    );
-    await fill(message, "Book the venue");
-    await click(
-      performance.getByRole(...named("button", PERFORMANCE_COPY.send)),
-    );
-
-    const dialog = addDialog(page);
-    await expect(
-      dialog.getByRole(...named("textbox", DATES_COPY.dialog.text)),
-    ).toHaveValue("Book the venue");
-    const venue = addDays(today, VENUE);
-    await chooseDay(dialog, today, today, venue);
-    await click(dialog.getByRole(...named("button", DATES_COPY.dialog.add)));
-
-    await expect(dialog).toBeHidden();
-    await expect(performance.getByText(CAPTURE_REPLY)).toBeVisible();
-    await expect
-      .poll(() => datesOf(setup, setup.deadlines.id))
-      .toStrictEqual([{ text: "Book the venue", day: venue }]);
   });
 
   test("changing a list to Dates dates every item today", async ({

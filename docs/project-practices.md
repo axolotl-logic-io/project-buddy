@@ -79,6 +79,9 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 - Put new copy in its area module under `src/ui/copy/`. Give each section one `<SECTION>_COPY` export and import it directly.
 - Size touch targets with `--target-size` so appearance spacing changes cannot shrink them.
 - Keep all CSS imports and rules in cascade layers. Declare every custom property you read.
+- Reuse the building blocks in `src/components/ui/` for shared UI patterns. Define recurring variants and interaction styles in the building block with token-backed Tailwind utilities. Keep feature layout at the point of use.
+- Choose a `PageFrame` in the route layout to set the page width and gutters. Use `PageWorkspace` for shared content insets, and set feature-specific grids and docks inside the feature.
+- Use the theme contract for color, typography, spacing and other appearance values. Set semantic token values where the theme defines each appearance. The contract exposes those tokens to Tailwind.
 - Use `Notice` for static page state, `FormStatus` for routine feedback and `Alert` for errors that need immediate announcement. Put recovery actions such as Undo in the status box with its message. Keep field errors, hints, introductions and ordinary empty-state copy inline.
 - Keep notices and their actions available until navigation or the next action. Preserve focus if a submitted control disappears. When feedback replaces page content, use `NoticeSlot` to keep the content below it in place. Show the action result with the page update it produced.
 - Meet WCAG AA in every appearance. At 320 px, the page must fit without horizontal scrolling. Keep targets at least 24 px and aim for 44 px where possible. Keep the composer above the keyboard and make every control usable without hovering.
@@ -99,7 +102,7 @@ See [Project Buddy test practices](project-practices-tests.md) for local test ru
 - Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, UI integration tests for rendering and interaction, system tests for outcomes that depend on the built site and its router, acceptance tests for issue scenarios, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.
-- Use the real rites in tests and inject only the storage or reply fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
+- Inject only the storage fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
 - Add new pages to `PHONE_PAGES` in `test/component-integration/app/phone-pages-test-kit.tsx`.
 - Find UI elements by role, label or text and assert what the user sees or can do. Scope Playwright alert locators to the page notice or its text so they skip Next.js's route announcer.
 

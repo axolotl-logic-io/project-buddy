@@ -19,7 +19,6 @@ interface FocusLook {
   readonly outline: string;
   readonly shadows: readonly ShadowLayer[];
   readonly glow: ShadowLayer;
-  readonly contractGap: number;
 }
 
 // Splits a computed box-shadow into its layers. Each layer reads
@@ -57,7 +56,6 @@ function focusLook(node: Element): FocusLook {
     outline: style.outlineStyle,
     shadows: layers(style.boxShadow),
     glow,
-    contractGap: Number.parseFloat(style.getPropertyValue("--focus-offset")),
   };
 }
 

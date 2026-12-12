@@ -80,14 +80,7 @@ function sameText({ text }: { readonly text: string }, entry: string): boolean {
   return text.toLocaleLowerCase() === entry.toLocaleLowerCase();
 }
 
-export type {
-  ItemListType,
-  ListId,
-  ListSettings,
-  ListType,
-  NamedListSettings,
-  StartingList,
-};
+export type { ItemListType, ListId, ListType, NamedListSettings, StartingList };
 export {
   ITEM_LIST_TYPE,
   LIFE_STARTING_LISTS,

@@ -4,10 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { JSX } from "react";
 import { systemNowMs } from "@/clock.ts";
-import {
-  parseFollowedTimers,
-  useFollowedTimers,
-} from "@/components/timer/followed-timers.ts";
+import { useFollowedTimers } from "@/components/timer/followed-timers.ts";
 import {
   currentSprintWords,
   useSprintWords,
@@ -18,46 +15,48 @@ import {
   formatRemaining,
   type TimerSchedule,
   timerPath,
-  timerPhaseAt,
 } from "@/timer/schedule.ts";
-import { activeTimer } from "@/timer/sprints.ts";
+import type { FollowedTimer } from "@/timer/sprints.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
 function RunningHeaderTimer({
   account,
-  following,
+  history,
   schedule,
   clock,
 }: {
   readonly account: UserId;
-  readonly following: string;
+  readonly history: readonly FollowedTimer[];
   readonly schedule: TimerSchedule;
   readonly clock: () => number;
 }): JSX.Element | null {
   const path = usePathname();
-  const now = useTimerNow(schedule, clock);
-  const words = useSprintWords(account, following);
+  const timer = useTimerNow(schedule, clock);
+  const phase = timer?.phase;
+  const words = useSprintWords(account, history);
   const href = timerPath(schedule);
-  if (now === undefined) {
+  if (phase === undefined || phase.kind === "not-started") {
     return null;
   }
-  const phase = timerPhaseAt(schedule, now);
-  if (phase.kind === "not-started") {
-    return null;
-  }
-  const total = currentSprintWords(words, schedule, now);
+  const total = currentSprintWords(words, schedule, timer?.now);
   return (
-    <div className="header-timer">
-      <Link href={href} className="header-timer-link">
+    <div
+      data-header-timer=""
+      className="header-timer ms-1 me-(--trail-end) max-w-header-timer flex-none max-trail-compact:min-w-24 max-trail-compact:max-w-header-timer-phone"
+    >
+      <Link
+        href={href}
+        className="flex min-h-(--target-size) flex-wrap place-content-center items-center gap-x-1 rounded-control px-2 text-center text-foreground text-xs tabular-nums hover:bg-field max-trail-compact:grid max-trail-compact:place-items-center"
+      >
         <span className="sr-only">{TIMER_COPY.headerLabel} </span>
-        <span>
+        <span className="max-w-full truncate">
           {TIMER_COPY.phase(phase.kind)}
           {TIMER_COPY.headerSeparator}
           {formatRemaining(phase.remainingMs)}
         </span>
         {total !== undefined && (
-          <span>
-            <span aria-hidden="true" className="header-timer-separator">
+          <span className="max-w-full truncate">
+            <span aria-hidden="true" className="max-trail-compact:hidden">
               {TIMER_COPY.headerSeparator}
             </span>
             {TIMER_COPY.sprintWords(total)}
@@ -80,15 +79,14 @@ function HeaderTimer({
   readonly account: UserId;
   readonly clock?: () => number;
 }): JSX.Element | null {
-  const following = useFollowedTimers(account);
-  const schedule = activeTimer(parseFollowedTimers(following));
+  const { schedule, history } = useFollowedTimers(account);
   if (schedule === undefined) {
     return null;
   }
   return (
     <RunningHeaderTimer
       account={account}
-      following={following}
+      history={history}
       schedule={schedule}
       clock={clock}
     />

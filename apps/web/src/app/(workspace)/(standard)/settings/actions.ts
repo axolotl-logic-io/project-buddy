@@ -3,11 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { TIME_ZONE } from "@/accounts/time-zone.ts";
-import {
-  endEverySession,
-  saveRitesEnabled,
-  saveTimeZone,
-} from "@/accounts/users-store.ts";
+import { endEverySession, saveTimeZone } from "@/accounts/users-store.ts";
 import { requireUser } from "@/auth/current-user.ts";
 import { SESSION_COOKIE_NAME } from "@/auth/session-token.ts";
 import { SIGN_IN_PATH } from "@/routes.ts";
@@ -25,13 +21,7 @@ const UNKNOWN: SetTimeZoneState = {
   message: ACCOUNT_COPY.timeZoneUnknown,
 };
 
-// The features form's state: as first shown, or saved with the choices it
-// saved.
-type SetFeaturesState =
-  | { readonly kind: "idle" }
-  | { readonly kind: "saved"; readonly ritesEnabled: boolean };
-
-export type { SetFeaturesState, SetTimeZoneState };
+export type { SetTimeZoneState };
 
 // Saves the time zone whose midnight starts the signed-in user's quest
 // days, and those of the quests they own. The form names no user.
@@ -45,18 +35,6 @@ export async function setTimeZoneAction(
     return UNKNOWN;
   }
   return SAVED;
-}
-
-// Saves which features the signed-in user turned on. A feature whose box
-// the form leaves unchecked is off. The form names no user.
-export async function setFeaturesAction(
-  _state: SetFeaturesState,
-  formData: FormData,
-): Promise<Extract<SetFeaturesState, { readonly kind: "saved" }>> {
-  const user = await requireUser();
-  const ritesEnabled = formData.get("rites") === "on";
-  await saveRitesEnabled(user.id, ritesEnabled);
-  return { kind: "saved", ritesEnabled };
 }
 
 // Signs this browser out, keeping other sessions and sign-in links valid.

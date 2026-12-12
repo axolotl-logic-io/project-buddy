@@ -172,7 +172,7 @@ async function zoteroListOf(
   return zotero;
 }
 
-export type { ZoteroAccount, ZoteroQuest };
+export type { ZoteroQuest };
 export {
   bookBib,
   connectZotero,

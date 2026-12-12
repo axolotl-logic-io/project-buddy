@@ -1,5 +1,5 @@
 import { entryHolds } from "./works-cited.ts";
-import type { ZoteroReferenceId } from "./zotero.ts";
+import type { ReferenceChange } from "./zotero.ts";
 import type { ZoteroReference } from "./zotero-list-store.ts";
 
 // What one person's view of a Zotero Collection list leaves out. The
@@ -75,12 +75,14 @@ function referencesInView(
 }
 
 // The list and its Buried section, each in saved order.
-function splitReferences(references: readonly ZoteroReference[]): {
-  readonly open: readonly ZoteroReference[];
-  readonly buried: readonly ZoteroReference[];
+function splitReferences<Reference extends { readonly buried: boolean }>(
+  references: readonly Reference[],
+): {
+  readonly open: readonly Reference[];
+  readonly buried: readonly Reference[];
 } {
-  const open: ZoteroReference[] = [];
-  const buried: ZoteroReference[] = [];
+  const open: Reference[] = [];
+  const buried: Reference[] = [];
   for (const reference of references) {
     if (reference.buried) {
       buried.push(reference);
@@ -91,30 +93,9 @@ function splitReferences(references: readonly ZoteroReference[]): {
   return { open, buried };
 }
 
-interface Mark {
-  readonly id: ZoteroReferenceId;
-  readonly checked: boolean;
-}
-
-interface Burial {
-  readonly id: ZoteroReferenceId;
-  readonly buried: boolean;
-}
-
-// A reference moved to just before another, or to the end, by their ids.
-interface Move {
-  readonly id: string;
-  readonly before: string | undefined;
-}
-
-type ReferenceChange =
-  | ({ readonly kind: "mark" } & Mark)
-  | ({ readonly kind: "move" } & Move)
-  | ({ readonly kind: "bury" } & Burial);
-
 function withMove(
   references: readonly ZoteroReference[],
-  { id, before }: Move,
+  { id, before }: Extract<ReferenceChange, { kind: "move" }>,
 ): readonly ZoteroReference[] {
   const moved = references.find((reference) => reference.id === id);
   if (moved === undefined) {
@@ -136,34 +117,22 @@ function withReferenceChange(
   if (change.kind === "move") {
     return withMove(references, change);
   }
-  if (change.kind === "bury") {
-    return references.map((reference) => {
-      if (reference.id !== change.id) {
-        return reference;
-      }
-      return { ...reference, buried: change.buried };
-    });
-  }
-  return withMark(references, change);
-}
-
-function withMark(
-  references: readonly ZoteroReference[],
-  mark: Mark,
-): readonly ZoteroReference[] {
   return references.map((reference) => {
-    if (reference.id !== mark.id) {
+    if (reference.id !== change.id) {
       return reference;
     }
-    let pending: boolean | undefined = mark.checked;
-    if (mark.checked === reference.checked) {
+    if (change.kind === "bury") {
+      return { ...reference, buried: change.buried };
+    }
+    let pending: boolean | undefined = change.checked;
+    if (change.checked === reference.checked) {
       pending = undefined;
     }
     return { ...reference, pending };
   });
 }
 
-export type { Burial, Mark, ReferenceChange, ReferenceFilters };
+export type { ReferenceFilters };
 export {
   filtersOn,
   NO_FILTERS,

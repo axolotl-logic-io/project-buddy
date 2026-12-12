@@ -67,7 +67,10 @@ function TallyAmountForm({
     [onClose],
   );
   return (
-    <form className="tally-form" onSubmit={save}>
+    <form
+      className="flex flex-wrap items-end gap-2 [&>.field]:min-w-0 [&>.field]:flex-1 [&>.field]:basis-40"
+      onSubmit={save}
+    >
       <TextField
         ref={focusField}
         label={label}
@@ -80,7 +83,7 @@ function TallyAmountForm({
         error={problem}
         disabled={disabled}
       />
-      <span className="tally-form-actions">
+      <span className="flex flex-wrap gap-2">
         <Button type="submit" variant="secondary" disabled={disabled}>
           {submit}
         </Button>

@@ -22,13 +22,13 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("undo"), version: z.number().int().positive() }),
   z.object({ kind: z.literal("redo"), version: z.number().int().positive() }),
-  // A task made recurring with a cadence, or one-off with none.
+  // A text edit can also set a task's cadence. Omit it to keep the cadence.
   z.object({
-    kind: z.literal("recurring"),
+    kind: z.literal("edit"),
     id: LIST_ITEM_ID,
-    cadence: z.enum(CADENCES).nullable(),
+    text: z.string(),
+    cadence: z.enum(CADENCES).nullable().optional(),
   }),
-  z.object({ kind: z.literal("edit"), id: LIST_ITEM_ID, text: z.string() }),
   // A date's text and day changed together, as Change date saves them.
   z.object({
     kind: z.literal("date"),
@@ -67,5 +67,26 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
 
 type ListItemChange = z.infer<typeof LIST_ITEM_CHANGE>;
 
-export type { ListItemChange, ListItemId };
-export { LIST_ITEM_CHANGE, LIST_ITEM_DAY, LIST_ITEM_ID, SPLIT_PARTS };
+const LIST_CHANGE_REQUEST = z.object({
+  questId: QUEST_ID,
+  listId: LIST_ID,
+  change: LIST_ITEM_CHANGE,
+});
+type ListChangeRequest = z.infer<typeof LIST_CHANGE_REQUEST>;
+type ListHistoryRequest = Pick<ListChangeRequest, "questId" | "listId"> & {
+  readonly change: Extract<ListItemChange, { kind: "undo" | "redo" }>;
+};
+
+export type {
+  ListChangeRequest,
+  ListHistoryRequest,
+  ListItemChange,
+  ListItemId,
+};
+export {
+  LIST_CHANGE_REQUEST,
+  LIST_ITEM_CHANGE,
+  LIST_ITEM_DAY,
+  LIST_ITEM_ID,
+  SPLIT_PARTS,
+};

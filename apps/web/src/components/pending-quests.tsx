@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { type JSX, type ReactNode, useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import { SectionLabel } from "@/components/ui/section-label.tsx";
+import { TextLink } from "@/components/ui/typography.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import type { AnswerInvitation } from "@/quests/membership.ts";
@@ -39,12 +40,12 @@ function PendingRow({
     invited = PENDING_COPY.invitedBy(quest.invitedBy);
   }
   return (
-    <li className="quest-invitation">
-      <span className="quests-label">{PENDING_COPY.notice}</span>
-      <span className="quest-invitation-text">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line border-s-(--rubric) border-s-3 bg-field px-3 py-2 text-sm">
+      <SectionLabel>{PENDING_COPY.notice}</SectionLabel>
+      <span className="wrap-anywhere min-w-0 grow basis-48">
         {invited} <strong>{quest.name}</strong>
       </span>
-      <span className="quest-invitation-answer">
+      <span className="flex flex-wrap gap-2">
         <Button
           aria-label={PENDING_COPY.acceptLabel(quest.name)}
           aria-busy={busy}
@@ -116,7 +117,7 @@ function PendingQuests({
     [answer],
   );
   return (
-    <div className="quest-invitations">
+    <div className="flex min-w-0 flex-col gap-2">
       <p className="sr-only" ref={headingRef} tabIndex={-1}>
         {PENDING_COPY.label}
       </p>
@@ -127,12 +128,9 @@ function PendingQuests({
               answered.quest.name,
               QUEST_STATUS_COPY.labels[answered.quest.status],
             )}{" "}
-            <Link
-              className="text-link"
-              href={`/quests/${answered.quest.questId}`}
-            >
+            <TextLink href={`/quests/${answered.quest.questId}`}>
               {PENDING_COPY.open}
-            </Link>
+            </TextLink>
           </>
         )}
         {answered?.kind === "declined" &&

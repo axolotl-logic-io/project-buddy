@@ -4,7 +4,7 @@
 // Sync, with who in a quest may do what.
 
 import { eq } from "drizzle-orm";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { users } from "@/db/tables/users.ts";
@@ -13,6 +13,7 @@ import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroNoteId } from "@/zotero/zotero.ts";
 import {
   discardZoteroChanges,
+  markZoteroReference,
   saveZoteroNote,
   type ZoteroList,
   type ZoteroReference,
@@ -23,14 +24,21 @@ import {
   addInvitee,
   addMember,
 } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroNote,
   editZoteroItem,
   editZoteroNote,
+  failZoteroAfter,
+  holdZoteroItems,
   interfereWithZoteroNote,
+  recoverZotero,
+  releaseZoteroItems,
   zoteroItemNow,
+  zoteroItemsHeld,
   zoteroNoteWrites,
+  zoteroTagWrites,
 } from "../../support/zotero/fake-zotero-kit.ts";
 import {
   bookBib,
@@ -273,6 +281,207 @@ describe("use_case_note_zotero_reference", () => {
     expect((await zoteroListOf(owner, quest)).pending).toBe(0);
   });
 
+  test("a note added while Sync reads the collection waits for the next Sync", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+
+    await holdZoteroItems(origin, zoteroUserId);
+    const running = sync(quest);
+    await zoteroItemsHeld(origin, zoteroUserId);
+
+    await expect(
+      writeNote(owner, quest, { author: "Austen" }, "Added during Sync"),
+    ).resolves.toBe("saved");
+
+    await releaseZoteroItems(origin, zoteroUserId);
+
+    await expect(running).resolves.toBe("synced");
+
+    const after = await zoteroListOf(owner, quest);
+
+    expect(referenceBy(after, "Austen").notes).toMatchObject([
+      { text: "Added during Sync", waiting: true },
+    ]);
+    expect(after.pending).toBe(1);
+    await expect(noteWrites(quest)).resolves.toStrictEqual([]);
+
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(noteWrites(quest)).resolves.toMatchObject([
+      { parentItem: quest.itemKeys[0], note: "<p>Added during Sync</p>" },
+    ]);
+  });
+
+  test("changing a note back during Sync waits for the next Sync", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    await writeNote(owner, quest, { author: "Austen" }, "Original");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
+    const [original] = await notesOn(quest, "Austen");
+    requireTestCondition(
+      original !== undefined,
+      "The original note was synced",
+    );
+    const address = { author: "Austen", noteId: original.id };
+    await writeNote(owner, quest, address, "First edit");
+
+    await holdZoteroItems(origin, zoteroUserId);
+    const running = sync(quest);
+    await zoteroItemsHeld(origin, zoteroUserId);
+    try {
+      await expect(writeNote(owner, quest, address, "Original")).resolves.toBe(
+        "saved",
+      );
+    } finally {
+      await releaseZoteroItems(origin, zoteroUserId);
+    }
+
+    await expect(running).resolves.toBe("synced");
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
+      { id: original.id, text: "Original", waiting: true },
+    ]);
+
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
+      { id: original.id, text: "Original", waiting: false },
+    ]);
+
+    const writes = await noteWrites(quest);
+
+    expect(writes.map(({ note }) => note)).toStrictEqual([
+      "<p>Original</p>",
+      "<p>First edit</p>",
+      "<p>Original</p>",
+    ]);
+    expect(new Set(writes.map(({ noteKey }) => noteKey)).size).toBe(1);
+  });
+
+  test("retry after a partial sync sends only the waiting note", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    await writeNote(owner, quest, { author: "Austen" }, "Austen note");
+    await writeNote(owner, quest, { author: "Zola" }, "Zola note");
+    const before = await zoteroListOf(owner, quest);
+    await failZoteroAfter(origin, zoteroUserId, 1);
+
+    await expect(sync(quest)).resolves.toBe("zotero-unavailable");
+
+    const failed = await zoteroListOf(owner, quest);
+    const [sent] = await noteWrites(quest);
+
+    expect(failed.lastSync).toMatchObject({
+      kind: "failed",
+      notesSent: 1,
+      waiting: 1,
+    });
+    expect(failed.syncedAt).toStrictEqual(before.syncedAt);
+
+    const notes = failed.references.flatMap((reference) => reference.notes);
+    const confirmed = notes.find(({ waiting }) => !waiting);
+    requireTestCondition(confirmed !== undefined, "One note was confirmed");
+
+    expect(notes.map(({ waiting }) => waiting).sort()).toStrictEqual([
+      false,
+      true,
+    ]);
+    expect(sent?.note).toBe(`<p>${confirmed.text}</p>`);
+
+    await recoverZotero(origin, zoteroUserId);
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
+    const retried = await zoteroListOf(owner, quest);
+
+    expect(retried.lastSync).toMatchObject({
+      kind: "synced",
+      notesSent: 1,
+      waiting: 0,
+    });
+    await expect(sync(quest)).resolves.toBe("synced");
+    expect(
+      (await noteWrites(quest)).map(({ note }) => note).sort(),
+    ).toStrictEqual(["<p>Austen note</p>", "<p>Zola note</p>"]);
+  });
+
+  test("a failed local refresh keeps the checkmark and note Zotero accepted", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, tag: "Read" });
+    const { id: referenceId } = referenceBy(
+      await zoteroListOf(owner, quest),
+      "Austen",
+    );
+
+    await expect(
+      markZoteroReference(
+        owner.id,
+        {
+          questId: quest.questId,
+          listId: quest.listId,
+          referenceId,
+        },
+        true,
+      ),
+    ).resolves.toBe("saved");
+
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    await writeNote(owner, quest, { author: "Austen" }, "Accepted in Zotero");
+    const before = await zoteroListOf(owner, quest);
+
+    await holdZoteroItems(origin, zoteroUserId);
+    const running = sync(quest);
+    await zoteroItemsHeld(origin, zoteroUserId);
+    const db = getDb();
+    const transaction = db.transaction.bind(db);
+    const failedRefresh = vi
+      .spyOn(db, "transaction")
+      .mockImplementationOnce((work) =>
+        transaction(async (tx) => {
+          await work(tx);
+          throw new Error("Injected refresh transaction failure");
+        }),
+      );
+    try {
+      await Promise.all([
+        expect(running).rejects.toMatchObject({
+          cause: { message: "Injected refresh transaction failure" },
+        }),
+        releaseZoteroItems(origin, zoteroUserId),
+      ]);
+    } finally {
+      failedRefresh.mockRestore();
+    }
+    const failed = await zoteroListOf(owner, quest);
+
+    expect(failed.syncedAt).toStrictEqual(before.syncedAt);
+    expect(failed.lastSync).toMatchObject({
+      kind: "failed",
+      sent: 1,
+      notesSent: 1,
+      waiting: 0,
+    });
+    expect(referenceBy(failed, "Austen")).toMatchObject({
+      checked: true,
+      pending: undefined,
+    });
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
+      { text: "Accepted in Zotero", waiting: false },
+    ]);
+
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(noteWrites(quest)).resolves.toHaveLength(1);
+    await expect(zoteroTagWrites(origin, zoteroUserId)).resolves.toHaveLength(
+      1,
+    );
+  });
+
   test("a note edited in Zotero shows Zotero's text, and a waiting note deleted there is added again", async () => {
     const [owner, member] = await Promise.all([testUser(), testUser()]);
     await Promise.all([named(owner, "Autumn"), named(member, "Rowan")]);
@@ -324,6 +533,56 @@ describe("use_case_note_zotero_reference", () => {
 
     await expect(sync(quest)).resolves.toBe("synced");
     await expect(notesOn(quest, "Zola")).resolves.toStrictEqual([]);
+  });
+
+  test("replacing a note deleted after the read keeps its local identity", async () => {
+    const owner = await testUser();
+    const quest = await zoteroQuest(owner, { items: TWO_BOOKS, write: true });
+    const origin = fakeZoteroOrigin();
+    const { zoteroUserId } = quest.account;
+    await writeNote(owner, quest, { author: "Austen" }, "Original");
+
+    await expect(sync(quest)).resolves.toBe("synced");
+
+    const [original] = await notesOn(quest, "Austen");
+    const [created] = await noteWrites(quest);
+    requireTestCondition(
+      original !== undefined && created !== undefined,
+      "The original note was synced",
+    );
+
+    await writeNote(
+      owner,
+      quest,
+      { author: "Austen", noteId: original.id },
+      "Edited",
+    );
+    const request = globalThis.fetch;
+    const deletion = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) => {
+        if (
+          init?.method === "PATCH" &&
+          String(input).endsWith(`/items/${created.noteKey}`)
+        ) {
+          await editZoteroNote(origin, zoteroUserId, created.noteKey, {
+            remove: true,
+          });
+        }
+        return request(input, init);
+      });
+    try {
+      await expect(sync(quest)).resolves.toBe("synced");
+    } finally {
+      deletion.mockRestore();
+    }
+
+    await expect(notesOn(quest, "Austen")).resolves.toMatchObject([
+      { id: original.id, text: "Edited", waiting: false },
+    ]);
+    expect((await noteWrites(quest)).at(-1)?.noteKey).not.toBe(created.noteKey);
+    await expect(sync(quest)).resolves.toBe("synced");
+    await expect(noteWrites(quest)).resolves.toHaveLength(2);
   });
 
   test("drops new notes and restores edited ones on Discard", async () => {

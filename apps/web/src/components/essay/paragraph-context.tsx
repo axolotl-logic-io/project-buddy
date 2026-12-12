@@ -26,7 +26,12 @@ function ContextChoice({
     variant = "primary";
   }
   return (
-    <Button variant={variant} aria-pressed={selected} onClick={choose}>
+    <Button
+      className="justify-start text-start"
+      variant={variant}
+      aria-pressed={selected}
+      onClick={choose}
+    >
       {selected === true && <Icon name="check" />}
       {COPY.contextModes[choice]}
     </Button>
@@ -48,15 +53,15 @@ function ContextSheet({
 }): JSX.Element {
   return (
     <FormDialog
-      className="paragraph-context-sheet"
-      overlayClassName="paragraph-context-veil"
+      sheet={true}
+      lightShade={true}
       title={COPY.contextTitle}
       closeLabel={COPY.close}
       trigger={trigger}
       open={open}
       onOpenChange={onOpenChange}
     >
-      <div className="paragraph-context-choices">
+      <div className="grid gap-1.5">
         {CONTEXT_MODE.options.map((choice) => (
           <ContextChoice
             key={choice}
@@ -92,12 +97,14 @@ function ContextParagraph({
   return (
     <Button
       variant="quiet"
-      className="paragraph-context-preview"
+      className="wrap-anywhere block min-w-0 rounded-none border-0 border-line/50 border-s-2 px-3 py-1 text-start font-normal text-muted no-underline"
       disabled={busy}
       onClick={select}
     >
-      <span>{label}</span>
-      <span className="paragraph-context-text">{paragraphText(paragraph)}</span>
+      <span className="font-heading text-sm italic">{label}</span>
+      <span className="block whitespace-pre-wrap text-sm leading-relaxed">
+        {paragraphText(paragraph)}
+      </span>
     </Button>
   );
 }

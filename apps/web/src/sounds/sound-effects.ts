@@ -3,8 +3,12 @@
 // switches on or off, and this browser keeps their choices. A sound that
 // the browser refuses to play, or that fails to load, changes nothing else.
 // Only the browser imports this module's players.
-import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import {
+  createBrowserPreferences,
+  parsePreferenceJson,
+  useBrowserPreference,
+} from "@/browser-preferences.ts";
 import { circleAt, EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 
 // The kinds of sound the user switches on or off.
@@ -110,63 +114,15 @@ function experienceSound(
   return "large-gain";
 }
 
-// This browser's local storage, or null where it is blocked.
-function storageOrNull(): Storage | null {
-  try {
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
+const preferences = createBrowserPreferences(
+  (stored): SoundChoices =>
+    STORED_CHOICES.safeParse(parsePreferenceJson(stored)).data ??
+    DEFAULT_SOUND_CHOICES,
+  "stored",
+);
 
-function storedChoices(): string | null {
-  try {
-    return storageOrNull()?.getItem(STORAGE_KEY) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-// The choices as stored, or the defaults for anything missing or unreadable.
-function parseChoices(stored: string | null): SoundChoices {
-  if (stored === null) {
-    return DEFAULT_SOUND_CHOICES;
-  }
-  try {
-    return STORED_CHOICES.parse(JSON.parse(stored));
-  } catch {
-    return DEFAULT_SOUND_CHOICES;
-  }
-}
-
-function readSoundChoices(): SoundChoices {
-  return parseChoices(storedChoices());
-}
-
-// Everything in this tab that shows the choices, told when one changes.
-const listeners = new Set<() => void>();
-
-// Calls onChange when this tab or another changes the choices, and returns
-// the function that stops it.
-function subscribe(onChange: () => void): () => void {
-  listeners.add(onChange);
-  globalThis.addEventListener("storage", onChange);
-  return (): void => {
-    listeners.delete(onChange);
-    globalThis.removeEventListener("storage", onChange);
-  };
-}
-
-function nothingStored(): null {
-  return null;
-}
-
-// The choices this browser keeps, kept current as they change. The server
-// render and hydration see the defaults.
 function useSoundChoices(): SoundChoices {
-  return parseChoices(
-    useSyncExternalStore(subscribe, storedChoices, nothingStored),
-  );
+  return useBrowserPreference(preferences, STORAGE_KEY);
 }
 
 // Switches kind on or off for this browser. An unknown kind, or a browser
@@ -175,17 +131,13 @@ function chooseSound(kind: string, on: boolean): void {
   if (!SOUND_KIND.safeParse(kind).success) {
     return;
   }
-  try {
-    storageOrNull()?.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...readSoundChoices(), [kind]: on }),
-    );
-  } catch {
-    return;
-  }
-  for (const listener of listeners) {
-    listener();
-  }
+  preferences.write(
+    STORAGE_KEY,
+    JSON.stringify({
+      ...preferences.decode(preferences.snapshot(STORAGE_KEY)),
+      [kind]: on,
+    }),
+  );
 }
 
 function stayQuiet(): void {
@@ -199,7 +151,7 @@ function playSound(effect: SoundEffect | undefined): void {
     return;
   }
   const { file, kind, volume } = SOUNDS[effect];
-  if (!readSoundChoices()[kind]) {
+  if (!preferences.decode(preferences.snapshot(STORAGE_KEY))[kind]) {
     return;
   }
   try {
@@ -213,12 +165,10 @@ function playSound(effect: SoundEffect | undefined): void {
 
 export {
   chooseSound,
-  DEFAULT_SOUND_CHOICES,
   experienceSound,
   playSound,
   SOUND_KINDS,
   SOUNDS,
-  type SoundChoices,
   type SoundEffect,
   type SoundKind,
   useSoundChoices,

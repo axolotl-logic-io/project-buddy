@@ -10,6 +10,9 @@ import {
   useId,
   useState,
 } from "react";
+import { TextArea, TextInput } from "@/components/ui/field-control.tsx";
+import { FIELD_CONTROL } from "@/components/ui/field-control-classes.ts";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { COMBOBOX_COPY } from "@/ui/copy/combobox.ts";
@@ -27,8 +30,8 @@ interface FieldWords {
 // error shows.
 interface ControlWiring {
   readonly id: string;
-  readonly "aria-describedby"?: string;
-  readonly "aria-invalid"?: true;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
 }
 
 // A control's own attributes. className adds utilities to the field's look,
@@ -47,17 +50,17 @@ function useFieldIds({ hint, error }: FieldWords): {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const wiring: ControlWiring = { id };
   const describedBy: string[] = [];
   if (hint !== undefined) {
     describedBy.push(hintId);
   }
-  let wiring: ControlWiring = { id };
   if (error !== undefined) {
     describedBy.push(errorId);
-    wiring = { ...wiring, "aria-invalid": true };
+    wiring["aria-invalid"] = true;
   }
   if (describedBy.length > 0) {
-    wiring = { ...wiring, "aria-describedby": describedBy.join(" ") };
+    wiring["aria-describedby"] = describedBy.join(" ");
   }
   return { hintId, errorId, wiring };
 }
@@ -73,15 +76,11 @@ function FieldFrame({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <div className="field">
-      <Label.Root className="field-label" htmlFor={wiring.id}>
+    <div className="field flex flex-col gap-1.5">
+      <Label.Root className="font-medium text-sm" htmlFor={wiring.id}>
         {label}
       </Label.Root>
-      {hint !== undefined && (
-        <p className="field-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
+      {hint !== undefined && <FieldHint id={hintId}>{hint}</FieldHint>}
       {children}
       {error !== undefined && <Alert id={errorId}>{error}</Alert>}
     </div>
@@ -122,18 +121,13 @@ export function TextField({
   label,
   hint,
   error,
-  className = "",
   ...input
 }: FieldWords & ControlProps<"input">): JSX.Element {
   const words = { label, hint, error };
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <input
-        className={`input-field ${className}`}
-        {...input}
-        {...ids.wiring}
-      />
+      <TextInput {...input} {...ids.wiring} />
     </FieldFrame>
   );
 }
@@ -143,18 +137,13 @@ export function TextAreaField({
   label,
   hint,
   error,
-  className = "",
   ...textarea
 }: FieldWords & ControlProps<"textarea">): JSX.Element {
   const words = { label, hint, error };
   const ids = useFieldIds(words);
   return (
     <FieldFrame ids={ids} words={words}>
-      <textarea
-        className={`input-field ${className}`}
-        {...textarea}
-        {...ids.wiring}
-      />
+      <TextArea {...textarea} {...ids.wiring} />
     </FieldFrame>
   );
 }
@@ -172,6 +161,7 @@ export function SelectControl({
   filter,
   inputValue,
   onInputValueChange,
+  className = "",
   ...input
 }: SelectProps): JSX.Element {
   const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(
@@ -229,17 +219,25 @@ export function SelectControl({
       isItemEqualToValue={sameOption}
       onValueChange={choose}
     >
-      <Combobox.Input {...input} ref={setInput} />
+      <Combobox.Input
+        {...input}
+        className={`${FIELD_CONTROL} ${className}`}
+        ref={setInput}
+      />
       <Combobox.Portal container={popupContainer ?? undefined}>
         <Combobox.Positioner
-          className="combobox-positioner"
+          className="z-60 w-combobox"
+          data-combobox="positioner"
           sideOffset={4}
           positionMethod="fixed"
         >
-          <Combobox.Popup className="combobox-popup">
+          <Combobox.Popup
+            className="max-h-combobox-options overflow-y-auto rounded-control border border-line bg-surface p-1 text-foreground shadow-control"
+            data-combobox="popup"
+          >
             <Combobox.Empty
               aria-label={COMBOBOX_COPY.searchStatus}
-              className="combobox-empty"
+              className="not-empty:px-2 not-empty:py-1 not-empty:text-sm text-muted"
             >
               {COMBOBOX_COPY.noMatches}
             </Combobox.Empty>
@@ -249,13 +247,13 @@ export function SelectControl({
                   key={option.value}
                   value={option}
                   disabled={option.disabled}
-                  className="combobox-option"
+                  className="flex min-h-(--target-size) cursor-default flex-col justify-center rounded-control px-2 py-1 text-sm data-highlighted:bg-field data-selected:font-semibold data-disabled:text-muted"
                   aria-label={option.label}
                   aria-description={option.description}
                 >
                   <span>{option.label}</span>
                   {option.description !== undefined && (
-                    <span className="combobox-description">
+                    <span className="font-normal text-muted text-xs">
                       {option.description}
                     </span>
                   )}
@@ -283,7 +281,7 @@ export function SelectField({
     <FieldFrame ids={ids} words={words}>
       <div className="relative">
         <SelectControl
-          className={`input-field appearance-none pr-9 ${className}`}
+          className={`appearance-none pr-9 ${className}`}
           {...select}
           {...ids.wiring}
         />

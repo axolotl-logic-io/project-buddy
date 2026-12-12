@@ -195,9 +195,7 @@ describe("Timer preferences", () => {
   test("silences the Timer when Timer sounds are off in Timer preferences", async () => {
     const played = listenForSounds();
     await setViewport({ width: DESKTOP_WIDTH, height: HEIGHT });
-    const { returnToTabAt } = await renderTimer(SCHEDULE, T, {
-      signedIn: false,
-    });
+    const { returnToTabAt } = await renderTimer(SCHEDULE, T);
     await timerPreferences.open();
     const timerSounds = timerPreferences
       .dialog()

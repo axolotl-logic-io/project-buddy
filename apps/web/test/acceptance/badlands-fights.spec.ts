@@ -6,7 +6,6 @@ import { fighters } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { badlandsHref } from "@/fights/fight-view.ts";
 import type { Monster } from "@/fights/monsters.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -18,7 +17,6 @@ import {
   SKELETON,
   SNOOZE_IMP,
 } from "../support/fights-test-kit.ts";
-import { sitePanel } from "../support/parts/site-panel/playwright.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
@@ -33,7 +31,6 @@ import {
   daysAgo,
   type Life,
   life,
-  STRETCH,
   seedHits,
   seedWounds,
   stretchSquare,
@@ -57,11 +54,6 @@ function chooseFight(page: Page): Locator {
   return page.getByRole(
     ...named("button", FIGHTS_COPY.fightMonster(SKELETON.name)),
   );
-}
-
-async function openLog(page: Page): Promise<void> {
-  const panel = await sitePanel.open(page);
-  await click(panel.getByRole(...named("link", HEALTH_COPY.logLink)));
 }
 
 function tasksPath({ quest, tasksId }: Life): string {
@@ -124,12 +116,6 @@ test.describe("use_case_badlands_fight", () => {
     await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 1, 1));
     await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "97");
-    await openLog(page);
-    await expect(
-      page
-        .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name) }),
-    ).toContainText(STRETCH);
   });
 
   test("a recurring check-off hits the monster", async ({
@@ -249,43 +235,6 @@ test.describe("use_case_badlands_fight", () => {
     await checkOffBank(page, setup);
     await expect(hitPoints(page, SKELETON)).toHaveAttribute("value", "4");
   });
-
-  test("tonight counts only tasks in a fight", async ({
-    account,
-    page,
-    testData: data,
-  }) => {
-    const setup = await life(account, data);
-    await seedFight(account, BURNOUT_WISP.id, daysAgo(setup, 0, 1));
-    await logIn(page, account);
-    await openLog(page);
-    const tonight = page
-      .getByRole("row")
-      .filter({ hasText: ACTIVITY_LOG_COPY.tonight });
-    await expect(tonight).toContainText("Burnout Wisp bites at midnight");
-    await expect(tonight).toContainText("−2");
-  });
-});
-
-test.describe("use_case_activity_log", () => {
-  test("the Activity Log shows a recurring hit beside its healing", async ({
-    account,
-    page,
-    testData: data,
-  }) => {
-    const setup = await life(account, data);
-    await seedWounds(setup, WOUND_MISSES);
-    await seedFight(account, SNOOZE_IMP.id, daysAgo(setup, 0, 1));
-    await logIn(page, account);
-    await click(stretchSquare(page, setup));
-    await expect(health(page)).toHaveAttribute("value", "91");
-    await openLog(page);
-    const row = page
-      .getByRole("row")
-      .filter({ hasText: `Checked off ${STRETCH}` });
-    await expect(row).toContainText("hit the Snooze Imp");
-    await expect(row.getByRole(...named("cell", "+3"))).toHaveCount(2);
-  });
 });
 
 test.describe("use_case_slay_monster", () => {
@@ -304,11 +253,6 @@ test.describe("use_case_slay_monster", () => {
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
     await open(page, badlandsHref());
     await expect(chooseFight(page)).toBeVisible();
-    await open(page, "/");
-    await openLog(page);
-    await expect(
-      page.getByRole("row").filter({ hasText: "Slew the Snooze Imp" }),
-    ).toContainText("+7");
   });
 
   test("unchecking the last hit takes back the slaying", async ({
@@ -328,10 +272,6 @@ test.describe("use_case_slay_monster", () => {
     await expect(
       page.getByText("20 experience", { exact: true }),
     ).toBeVisible();
-    await openLog(page);
-    await expect(
-      page.getByRole("row").filter({ hasText: "Slew the Snooze Imp" }),
-    ).toHaveCount(0);
   });
 });
 
@@ -352,10 +292,6 @@ test.describe("use_case_defeated", () => {
     await click(stretchSquare(page, setup));
     await expect(health(page)).toHaveAttribute("value", "3");
     await expect(hitPoints(page, SNOOZE_IMP)).toHaveCount(0);
-    await openLog(page);
-    await expect(
-      page.getByRole("row").filter({ hasText: "Snooze Imp defeated you" }),
-    ).toBeVisible();
   });
 });
 
@@ -387,10 +323,13 @@ test.describe("use_case_flee", () => {
     const message = await boxOf(notice);
     expect(message.x).toBeGreaterThan(nextFight.x + nextFight.width);
     expect(message.y).toBeLessThan(nextFight.y + nextFight.height);
-    expect((await boxOf(dailies)).y).toBe(before.y);
+    const undo = page.getByRole(...named("button", LISTS_COPY.undo));
+    const undoBox = await boxOf(undo);
+    expect(undoBox.y).toBe(nextFight.y);
     await expect(
-      page.getByRole(...named("button", LISTS_COPY.undo)),
-    ).toBeVisible();
+      page.getByText("No change to health or experience.", { exact: true }),
+    ).toHaveCount(0);
+    expect((await boxOf(dailies)).y).toBe(before.y);
     // Place the saved Flee and the task before yesterday's midnight, then
     // refresh the page's reads without checking off the missed period.
     await getDb()
@@ -403,12 +342,6 @@ test.describe("use_case_flee", () => {
       .where(eq(listItems.id, setup.stretch.id));
     await checkOffBank(page, setup);
     await expect(health(page)).toHaveAttribute("value", "100");
-    await openLog(page);
-    await expect(
-      page
-        .getByRole("row")
-        .filter({ hasText: ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name) }),
-    ).toHaveCount(0);
   });
 
   test("fleeing can be undone", { tag: "@feedback-recovery" }, async ({

@@ -12,6 +12,8 @@ import { getDb } from "@/db/client.ts";
 import { events } from "@/db/tables/events.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import type { ListHistoryRequest } from "@/lists/list-item.ts";
+import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import {
   readListItems,
@@ -37,10 +39,13 @@ import {
 } from "@/streaks/streaks.ts";
 import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
+import { requireTestCondition } from "../../support/test-condition.ts";
 import { checkOffAt } from "../../support/test-database/check-off-test-kit.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { signIn } from "../test-database/session-test-kit.ts";
 
 interface Morning {
   readonly owner: User;
@@ -63,6 +68,7 @@ async function morningTasks(cadence: Cadence = "daily"): Promise<Morning> {
   await writeListContents(owner.id, quest.id, tasks.id, {
     kind: "add",
     text: "Stretch",
+    cadence,
   });
   await writeListContents(owner.id, quest.id, tasks.id, {
     kind: "add",
@@ -72,11 +78,6 @@ async function morningTasks(cadence: Cadence = "daily"): Promise<Morning> {
   if (stretch === undefined || water === undefined) {
     throw new Error("The tasks were not saved");
   }
-  await writeListContents(owner.id, quest.id, tasks.id, {
-    kind: "recurring",
-    id: stretch.id,
-    cadence,
-  });
   return { owner, quest, tasks, stretch, water };
 }
 
@@ -258,8 +259,9 @@ describe("use_case_recurring_tasks", () => {
   test("changing a task's cadence keeps it and its check-off", async () => {
     const { owner, quest, tasks, stretch } = await morning();
     await writeListContents(owner.id, quest.id, tasks.id, {
-      kind: "recurring",
+      kind: "edit",
       id: stretch.id,
+      text: stretch.text,
       cadence: "monthly",
     });
 
@@ -268,8 +270,9 @@ describe("use_case_recurring_tasks", () => {
     ).toMatchObject({ checkedOff: true, recurring: true, cadence: "monthly" });
 
     await writeListContents(owner.id, quest.id, tasks.id, {
-      kind: "recurring",
+      kind: "edit",
       id: stretch.id,
+      text: stretch.text,
       cadence: null,
     });
 
@@ -277,11 +280,99 @@ describe("use_case_recurring_tasks", () => {
       (await readListItemsNow(owner.id, quest.id, tasks.id))[0],
     ).toMatchObject({ checkedOff: true, recurring: false });
   });
+
+  test("a shared task edit saves text and cadence together with one undo", async () => {
+    const { owner, quest, tasks, stretch } = await morning();
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+    await signIn(member);
+    const target = { questId: quest.id, listId: tasks.id };
+    const edit = {
+      kind: "edit",
+      id: stretch.id,
+      text: "Stretch shoulders",
+      cadence: "weekly",
+    } as const;
+    const now = await testDatabaseTime();
+    const history = await readTaskHistory(owner.id, quest.id, now);
+
+    await expect(
+      changeListItemAction({ ...target, change: { ...edit, text: " " } }),
+    ).resolves.toMatchObject({ kind: "problem" });
+    await expect(
+      readListItemsNow(owner.id, quest.id, tasks.id),
+    ).resolves.toMatchObject([{ text: "Stretch", cadence: "daily" }, {}]);
+
+    let historyRequest: ListHistoryRequest | undefined;
+
+    await expect(
+      writeExpiresRead(
+        () => readStreakQuests(owner.id),
+        async () => {
+          const saved = await changeListItemAction({ ...target, change: edit });
+          requireTestCondition(saved.kind === "saved", "Edit was refused");
+          requireTestCondition(
+            saved.historyRequest !== undefined,
+            "Missing edit Undo",
+          );
+          ({ historyRequest } = saved);
+        },
+      ),
+    ).resolves.toBe(true);
+
+    requireTestCondition(historyRequest !== undefined, "Missing edit Undo");
+
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: edit.text, cadence: "weekly", done: true },
+    ]);
+
+    const undone = await changeListItemAction(historyRequest);
+    requireTestCondition(
+      undone.kind === "saved" && undone.historyRequest !== undefined,
+      "Missing edit Redo",
+    );
+
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: "Stretch", cadence: "daily", done: true },
+    ]);
+
+    await expect(
+      changeListItemAction(undone.historyRequest),
+    ).resolves.toMatchObject({ kind: "saved" });
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toMatchObject([
+      { text: edit.text, cadence: "weekly", done: true },
+    ]);
+
+    await expect(
+      changeListItemAction({
+        ...target,
+        change: { ...edit, cadence: null },
+      }),
+    ).resolves.toMatchObject({ kind: "saved" });
+    await expect(
+      readRecurringTasks(owner.id, quest.id, now),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      readListItemsNow(owner.id, quest.id, tasks.id),
+    ).resolves.toMatchObject([
+      { id: stretch.id, text: edit.text, recurring: false, checkedOff: true },
+      {},
+    ]);
+    await expect(
+      readTaskHistory(owner.id, quest.id, now),
+    ).resolves.toStrictEqual(history);
+  });
 });
 
 describe("use_case_daily_streaks", () => {
   test("the history gives each task's check-off dates, and today, in the owner's time zone", async () => {
-    const { owner, quest, tasks, stretch } = await morningTasks();
+    const { owner, quest, stretch } = await morningTasks();
     await addedAt(quest, ADDED);
     const task = { id: stretch.id, number: stretch.taskNumber ?? 0 };
     await checkOffAt(owner, quest, task, {
@@ -303,8 +394,6 @@ describe("use_case_daily_streaks", () => {
       readRecurringTasks(owner.id, quest.id, NOW),
     ).resolves.toStrictEqual([
       {
-        id: stretch.id,
-        listId: tasks.id,
         number: stretch.taskNumber,
         text: "Stretch",
         cadence: "daily",
@@ -429,7 +518,7 @@ describe("use_case_daily_streaks", () => {
 
 describe("use_case_home_streaks", () => {
   test("reads each Active quest open to the user with a recurring task for Home", async () => {
-    const { owner, quest, tasks, stretch } = await morning();
+    const { owner, quest, stretch } = await morning();
     const [member, stranger] = [await testUser(), await testUser()];
     await addMember(owner, quest.id, member);
     // A quest without a recurring task has no streaks to show.
@@ -444,7 +533,7 @@ describe("use_case_home_streaks", () => {
     expect(read).toStrictEqual({
       quest: { id: quest.id, name: "Morning" },
       history: matching.objectContaining({ timeZone: "UTC" }),
-      tasks: [matching.objectContaining({ id: stretch.id, listId: tasks.id })],
+      tasks: [matching.objectContaining({ number: stretch.taskNumber })],
     });
     await expect(readStreakQuests(stranger.id, now)).resolves.toStrictEqual([]);
   });
@@ -468,7 +557,7 @@ describe("use_case_home_streaks", () => {
       markTaskPeriod(
         owner.id,
         quest.id,
-        { localDate: earlier, number, done: true },
+        { date: earlier, number, done: true },
         NOW,
       ),
     ).resolves.toBe(true);
@@ -484,13 +573,80 @@ describe("use_case_home_streaks", () => {
       markTaskPeriod(
         owner.id,
         quest.id,
-        { localDate: yesterday, number, done: false },
+        { date: yesterday, number, done: false },
         NOW,
       ),
     ).resolves.toBe(true);
     await expect(checkOffDates(owner, quest, number)).resolves.toStrictEqual([
       earlier,
     ]);
+  });
+
+  test("a square shown as today remains on its selected date across the owner's midnight", async () => {
+    const { owner, quest, stretch } = await morningTasks();
+    await saveTimeZone(owner.id, TOKYO);
+    const before = new Date(TOKYO_MIDNIGHT.getTime() - 1);
+    const rendered = await readTaskHistory(owner.id, quest.id, before);
+    requireTestCondition(
+      rendered !== undefined && stretch.taskNumber !== null,
+      "Missing streak task",
+    );
+
+    await expect(
+      markTaskPeriod(
+        owner.id,
+        quest.id,
+        {
+          date: rendered.today,
+          number: stretch.taskNumber,
+          done: true,
+        },
+        TOKYO_MIDNIGHT,
+      ),
+    ).resolves.toBe(true);
+    await expect(streakAt(owner, quest, TOKYO_MIDNIGHT)).resolves.toMatchObject(
+      {
+        today: addDays(rendered.today, 1),
+        dates: [rendered.today],
+        done: false,
+      },
+    );
+  });
+
+  test("marking the current square checks off the task through the ordinary write", async () => {
+    const { owner, quest, stretch, tasks } = await morningTasks();
+    const now = await testDatabaseTime();
+    const today = localDate(now, "UTC");
+    requireTestCondition(stretch.taskNumber !== null, "Missing task number");
+
+    await expect(
+      markTaskPeriod(owner.id, quest.id, {
+        date: today,
+        number: stretch.taskNumber,
+        done: true,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      readListItemsNow(owner.id, quest.id, tasks.id),
+    ).resolves.toContainEqual(
+      matching.objectContaining({ id: stretch.id, checkedOff: true }),
+    );
+    await expect(
+      checkOffDates(owner, quest, stretch.taskNumber, now),
+    ).resolves.toStrictEqual([today]);
+
+    const [list] = await readLists(owner.id, quest.id);
+    requireTestCondition(list?.id === tasks.id, "Missing task scroll");
+
+    await expect(
+      writeListContents(owner.id, quest.id, list.id, {
+        kind: "undo",
+        version: list.version,
+      }),
+    ).resolves.toMatchObject({ result: "saved" });
+    await expect(
+      checkOffDates(owner, quest, stretch.taskNumber, now),
+    ).resolves.toBeUndefined();
   });
 
   test("a date before the task was added can be marked", async () => {
@@ -505,7 +661,7 @@ describe("use_case_home_streaks", () => {
       markTaskPeriod(
         owner.id,
         quest.id,
-        { localDate: earlier, number, done: true },
+        { date: earlier, number, done: true },
         NOW,
       ),
     ).resolves.toBe(true);
@@ -514,7 +670,7 @@ describe("use_case_home_streaks", () => {
     ]);
   });
 
-  test("a mark is refused for today, a date out of the table, a one-off task, a closed quest or a stranger", async () => {
+  test("a mark is refused for a future date, a date out of the table, a one-off task, a closed quest or a stranger", async () => {
     const { owner, quest, stretch, water } = await morningTasks();
     const stranger = await testUser();
     await addedAt(quest, ADDED);
@@ -527,15 +683,20 @@ describe("use_case_home_streaks", () => {
     );
     const today = localDate(NOW, "UTC");
     const yesterday = addDays(today, -1);
-    const mark = { localDate: yesterday, number, done: true };
+    const mark = { date: yesterday, number, done: true };
 
     await expect(
       Promise.all([
-        markTaskPeriod(owner.id, quest.id, { ...mark, localDate: today }, NOW),
         markTaskPeriod(
           owner.id,
           quest.id,
-          { ...mark, localDate: addDays(today, -STREAK_TABLE_PERIODS) },
+          { ...mark, date: addDays(today, 1) },
+          NOW,
+        ),
+        markTaskPeriod(
+          owner.id,
+          quest.id,
+          { ...mark, date: addDays(today, -STREAK_TABLE_PERIODS) },
           NOW,
         ),
         markTaskPeriod(
@@ -585,7 +746,7 @@ describe("use_case_home_streaks with weeks", () => {
       markTaskPeriod(
         owner.id,
         quest.id,
-        { localDate: addDays(lastWeek, THURSDAY), number, done: true },
+        { date: addDays(lastWeek, THURSDAY), number, done: true },
         now,
       ),
     ).resolves.toBe(true);
@@ -598,14 +759,14 @@ describe("use_case_home_streaks with weeks", () => {
         markTaskPeriod(
           owner.id,
           quest.id,
-          { localDate: today, number, done: false },
+          { date: addPeriods(today, "weekly", 1), number, done: false },
           now,
         ),
         markTaskPeriod(
           owner.id,
           quest.id,
           {
-            localDate: addPeriods(today, "weekly", -STREAK_TABLE_PERIODS),
+            date: addPeriods(today, "weekly", -STREAK_TABLE_PERIODS),
             number,
             done: true,
           },
@@ -618,7 +779,7 @@ describe("use_case_home_streaks with weeks", () => {
       markTaskPeriod(
         owner.id,
         quest.id,
-        { localDate: addDays(lastWeek, SUNDAY), number, done: false },
+        { date: addDays(lastWeek, SUNDAY), number, done: false },
         now,
       ),
     ).resolves.toBe(true);

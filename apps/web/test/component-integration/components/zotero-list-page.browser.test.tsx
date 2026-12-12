@@ -15,9 +15,7 @@ import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { plainText } from "@/zotero/works-cited.ts";
 import {
-  buryZoteroReferenceAction,
-  markZoteroReferenceAction,
-  moveZoteroReferenceAction,
+  changeZoteroReferenceAction,
   saveZoteroNoteAction,
   syncZoteroListAction,
 } from "@/zotero/zotero-actions.ts";
@@ -120,9 +118,7 @@ const NOTED: readonly ZoteroReference[] = [
 
 describe("Zotero Collection list page", () => {
   afterEach(() => {
-    vi.mocked(buryZoteroReferenceAction).mockReset();
-    vi.mocked(markZoteroReferenceAction).mockReset();
-    vi.mocked(moveZoteroReferenceAction).mockReset();
+    vi.mocked(changeZoteroReferenceAction).mockReset();
     vi.mocked(saveZoteroNoteAction).mockReset();
     vi.mocked(syncZoteroListAction).mockReset();
   });
@@ -179,7 +175,7 @@ describe("Zotero Collection list page", () => {
     });
 
     test("a quest member marks a reference but can't sync or change settings", async () => {
-      vi.mocked(markZoteroReferenceAction).mockResolvedValue({ ok: true });
+      vi.mocked(changeZoteroReferenceAction).mockResolvedValue({ ok: true });
       await renderPage(zoteroList(), false);
 
       await expect
@@ -193,18 +189,17 @@ describe("Zotero Collection list page", () => {
 
       await userEvent.click(checkmark(AUSTEN));
 
-      expect(markZoteroReferenceAction).toHaveBeenCalledWith(
-        QUEST_ID,
-        LIST,
-        AUSTEN.id,
-        false,
-      );
+      expect(changeZoteroReferenceAction).toHaveBeenCalledWith(QUEST_ID, LIST, {
+        kind: "mark",
+        id: AUSTEN.id,
+        checked: false,
+      });
     });
 
     test("a failed mark shows why", {
       tags: ["feedback-recovery"],
     }, async () => {
-      vi.mocked(markZoteroReferenceAction).mockResolvedValue({
+      vi.mocked(changeZoteroReferenceAction).mockResolvedValue({
         ok: false,
         message: ZOTERO_COPY.list.marksClosed,
       });
@@ -422,7 +417,7 @@ describe("Zotero Collection list page", () => {
     test("dragging a handle above another reference moves it there", {
       tags: ["visual-pointer"],
     }, async () => {
-      const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+      const move = holdAction(vi.mocked(changeZoteroReferenceAction));
       const view = await render(shown(worksCited));
       await userEvent.dragAndDrop(
         handleOf(carroll),
@@ -433,8 +428,7 @@ describe("Zotero Collection list page", () => {
       await expect(move.called).resolves.toStrictEqual([
         QUEST_ID,
         LIST,
-        carroll.id,
-        austen.id,
+        { kind: "move", id: carroll.id, before: austen.id },
       ]);
       await expect.element(references).toMatchTextContent(CARROLL_FIRST);
 
@@ -451,7 +445,7 @@ describe("Zotero Collection list page", () => {
     test("the down arrow moves a reference and leaves focus on its handle", {
       tags: ["keyboard-focus"],
     }, async () => {
-      const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+      const move = holdAction(vi.mocked(changeZoteroReferenceAction));
       const view = await render(shown(worksCited));
       handleOf(austen).element().focus();
       await userEvent.keyboard("{ArrowDown}");
@@ -459,8 +453,7 @@ describe("Zotero Collection list page", () => {
       await expect(move.called).resolves.toStrictEqual([
         QUEST_ID,
         LIST,
-        austen.id,
-        carroll.id,
+        { kind: "move", id: austen.id, before: carroll.id },
       ]);
       await expect.element(references).toMatchTextContent(AUSTEN_SECOND);
       await expect.element(handleOf(austen)).toHaveFocus();
@@ -478,7 +471,7 @@ describe("Zotero Collection list page", () => {
     test("a refused move puts the reference back and shows why", {
       tags: ["feedback-recovery"],
     }, async () => {
-      const move = holdAction(vi.mocked(moveZoteroReferenceAction));
+      const move = holdAction(vi.mocked(changeZoteroReferenceAction));
       await render(shown(worksCited));
       handleOf(carroll).element().focus();
       await userEvent.keyboard("{ArrowUp}");
@@ -540,7 +533,7 @@ describe("Zotero Collection list page", () => {
     test("burying a reference moves it under Buried, keeping focus on its actions", {
       tags: ["keyboard-focus"],
     }, async () => {
-      const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+      const bury = holdAction(vi.mocked(changeZoteroReferenceAction));
       const view = await render(shown([austen, bronte, carroll]));
       await userEvent.click(actionsOf(bronte));
       await userEvent.click(page.getByRole(...named("menuitem", COPY.bury)));
@@ -548,8 +541,7 @@ describe("Zotero Collection list page", () => {
       await expect(bury.called).resolves.toStrictEqual([
         QUEST_ID,
         LIST,
-        bronte.id,
-        true,
+        { kind: "bury", id: bronte.id, buried: true },
       ]);
       await expect
         .element(page.getByText("2 references", { exact: true }))
@@ -572,7 +564,7 @@ describe("Zotero Collection list page", () => {
     });
 
     test("unburying a reference puts it back in its place, without handles under Buried", async () => {
-      const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+      const bury = holdAction(vi.mocked(changeZoteroReferenceAction));
       const view = await render(
         shown([austen, { ...bronte, buried: true }, carroll]),
       );
@@ -587,8 +579,7 @@ describe("Zotero Collection list page", () => {
       await expect(bury.called).resolves.toStrictEqual([
         QUEST_ID,
         LIST,
-        bronte.id,
-        false,
+        { kind: "bury", id: bronte.id, buried: false },
       ]);
       await expect
         .element(page.getByText("3 references", { exact: true }))
@@ -606,7 +597,7 @@ describe("Zotero Collection list page", () => {
     test("a refused burial puts the reference back and shows why", {
       tags: ["feedback-recovery"],
     }, async () => {
-      const bury = holdAction(vi.mocked(buryZoteroReferenceAction));
+      const bury = holdAction(vi.mocked(changeZoteroReferenceAction));
       await render(shown([austen, bronte, carroll]));
       await userEvent.click(actionsOf(austen));
       await userEvent.click(page.getByRole(...named("menuitem", COPY.bury)));
@@ -720,7 +711,7 @@ describe("Zotero Collection list page", () => {
     });
 
     test("checking a reference under Hide checked hides it before the server answers", async () => {
-      const mark = holdAction(vi.mocked(markZoteroReferenceAction));
+      const mark = holdAction(vi.mocked(changeZoteroReferenceAction));
       await renderPage(zoteroList({ references: filtered }), false);
       await filterButton.click();
       await page
@@ -745,8 +736,7 @@ describe("Zotero Collection list page", () => {
       await expect(mark.called).resolves.toStrictEqual([
         QUEST_ID,
         LIST,
-        carroll.id,
-        true,
+        { kind: "mark", id: carroll.id, checked: true },
       ]);
       await expect.element(references).not.toBeInTheDocument();
       await expect.element(page.getByText(Filters.noMatch)).toBeVisible();

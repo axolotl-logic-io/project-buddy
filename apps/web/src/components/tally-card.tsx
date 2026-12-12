@@ -17,6 +17,17 @@ import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
 
 // How many heights a day's bar can have, past none.
 const BAR_LEVELS = 8;
+const BAR_HEIGHTS = [
+  "h-0",
+  "h-1/8",
+  "h-1/4",
+  "h-3/8",
+  "h-1/2",
+  "h-5/8",
+  "h-3/4",
+  "h-7/8",
+  "h-full",
+];
 
 // A day's bar height, from 0 to BAR_LEVELS, by its total's size against
 // the largest of the days shown.
@@ -83,7 +94,7 @@ function TallyCard({
   const todayTotal = days.at(-1)?.total ?? "0";
   const largest = Math.max(...days.map(({ total }) => Math.abs(Number(total))));
   let controls = (
-    <span className="tally-buttons">
+    <span className="flex flex-wrap gap-2">
       <Button variant="secondary" onClick={increment} disabled={busy}>
         {TALLIES_COPY.increment}
       </Button>
@@ -117,17 +128,26 @@ function TallyCard({
     );
   }
   return (
-    <div className="tally-card">
-      <span className="tally-today">
-        <span className="tally-today-value">{formatAmount(todayTotal)}</span>
-        <span className="tally-caption">{TALLIES_COPY.today}</span>
+    <div className="flex flex-col gap-3">
+      <span className="flex flex-wrap items-baseline gap-2">
+        <span className="wrap-anywhere font-semibold text-3xl tabular-nums leading-none">
+          {formatAmount(todayTotal)}
+        </span>
+        <span className="text-muted text-xs">{TALLIES_COPY.today}</span>
       </span>
-      <ol className="tally-bars" aria-label={TALLIES_COPY.recentDays}>
+      <ol
+        className="m-0 flex h-12 list-none items-end gap-1 p-0"
+        aria-label={TALLIES_COPY.recentDays}
+      >
         {days.map(({ date, total }) => (
-          <li key={date} className="tally-day" data-today={date === today}>
+          <li
+            key={date}
+            className="group/day flex h-full flex-1 flex-col justify-end"
+            data-today={date === today}
+          >
             <span
-              className="tally-bar"
-              data-level={barLevel(total, largest)}
+              className={`block min-h-0.5 rounded-t-bar bg-line/30 data-[sign=negative]:bg-danger not-data-zero:data-[sign=positive]:bg-primary group-data-[today=true]/day:outline-2 group-data-[today=true]/day:outline-primary group-data-[today=true]/day:outline-offset-1 ${BAR_HEIGHTS[barLevel(total, largest)] ?? "h-0"}`}
+              data-zero={Number(total) === 0 || undefined}
               data-sign={signOf(total)}
               aria-hidden="true"
             />
@@ -141,8 +161,8 @@ function TallyCard({
           </li>
         ))}
       </ol>
-      <span className="tally-total">
-        <span className="tally-caption">{TALLIES_COPY.total}</span>
+      <span className="flex items-baseline justify-between gap-2 border-line/40 border-t pt-2 tabular-nums">
+        <span className="text-muted text-xs">{TALLIES_COPY.total}</span>
         <strong>{formatAmount(tally.sum)}</strong>
       </span>
       {controls}

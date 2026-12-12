@@ -145,16 +145,8 @@ async function press(target: Locator | Page, key: string): Promise<void> {
   }
 }
 
-async function tab(page: Page, backwards = false): Promise<void> {
-  if (backwards) {
-    await press(page, "Shift+Tab");
-  } else {
-    await press(page, "Tab");
-  }
-}
-
 async function tabForward(page: Page): Promise<void> {
-  await tab(page);
+  await press(page, "Tab");
 }
 
 async function tap(target: Locator): Promise<void> {
@@ -271,7 +263,6 @@ export {
   scrollToBottom,
   select,
   settled,
-  tab,
   tabForward,
   tap,
   waitForCondition,

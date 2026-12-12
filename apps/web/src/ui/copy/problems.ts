@@ -1,6 +1,5 @@
-// The text of the error and not-found pages, and of a rite's failed reply. The
-// messages for error cases live in src/errors/app-error.ts, next to the errors
-// they describe.
+// The text of the error and not-found pages. Specific error messages live
+// in src/errors/app-error.ts.
 export const PROBLEMS_COPY = {
   errorHeading: "Something went wrong",
   // The error page's message for a failure it doesn't recognise, under the

@@ -15,13 +15,8 @@ import { continueSignInAction } from "@/app/login/link/actions.ts";
 import SignInLinkPage from "@/app/login/link/page.tsx";
 import { currentUser } from "@/auth/current-user.ts";
 import { readEmailOutboxDir } from "@/env.ts";
-import { newPerformanceId } from "@/ids.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
-import {
-  PERFORMANCE_MESSAGE,
-  sendMessage,
-  startPerformance,
-} from "@/performances/performance-store.ts";
 import { INVITATIONS_PER_HOUR } from "@/quests/membership.ts";
 import {
   answerInvitationAction,
@@ -64,7 +59,7 @@ import {
   emailedLoginToken,
   emailSentTo,
 } from "../test-database/sign-in-link-test-kit.ts";
-import { expectQuestNotFound } from "./missing-quest-test-kit.tsx";
+import { questShowsNotFound } from "./missing-quest-test-kit.tsx";
 import { emailedInvitationToken } from "./quest-members-test-kit.ts";
 
 vi.mock(import("next/headers"), async () => {
@@ -586,7 +581,7 @@ describe("use_case_remove_quest_member", () => {
 
     await expect(getQuest(member.id, first.id)).resolves.toBeUndefined();
 
-    await expectQuestNotFound(first.id);
+    await expect(questShowsNotFound(first.id)).resolves.toBe(true);
   });
 });
 
@@ -605,24 +600,13 @@ describe("how a quest is shared, wherever quests are listed", () => {
       list !== undefined,
       "The member cannot see the quest's starting lists",
     );
-    const performance = await startPerformance(member.id, first.id, {
-      id: newPerformanceId(),
-      listId: list.id,
-      riteId: "capture",
-    });
-    requireTestCondition(
-      performance !== undefined,
-      "The member could not start a performance",
-    );
-    await sendMessage(
-      member.id,
-      first.id,
-      PERFORMANCE_MESSAGE.parse({
-        id: crypto.randomUUID(),
-        performanceId: performance.id,
+
+    await expect(
+      writeListContents(member.id, first.id, list.id, {
+        kind: "add",
         text: "Sketch the shared quest",
       }),
-    );
+    ).resolves.toMatchObject({ result: "saved" });
 
     const [ownerQuests, memberQuests, [newest]] = await Promise.all([
       listQuests(owner.id),

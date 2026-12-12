@@ -8,14 +8,14 @@ import {
   readParagraphEditor,
   saveParagraph,
 } from "@/essays/essay-store.ts";
-import { type NodeId, outlineSummary } from "@/essays/outline.ts";
-import { saveList } from "@/lists/list-store.ts";
+import { outlineSummary } from "@/essays/outline.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
 import { testDatabaseTime } from "../../support/test-database/clock-test-kit.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { savedParagraph, testEssay } from "./essay-test-kit.ts";
 
 const INITIAL_WORDS = 3;
 const NEWER_WORDS = 4;
@@ -33,24 +33,13 @@ describe("paragraph editor", () => {
     ]);
     const quest = await testData(owner).quest();
     await addMember(owner, quest.id, member);
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "Floods and memory",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
+    const address = await testEssay(owner.id, quest.id, "Floods and memory");
 
-    const created = await saveParagraph(owner.id, address, {
-      text: "The river rose.",
-    });
-    requireTestCondition(
-      created.kind === "saved" && created.current !== undefined,
-      "Paragraph not created",
+    const { id, version } = savedParagraph(
+      await saveParagraph(owner.id, address, {
+        text: "The river rose.",
+      }),
     );
-    const { id, version } = created.current;
     function read(): ReturnType<typeof readParagraphEditor> {
       return readParagraphEditor(member.id, address, { id });
     }
@@ -114,7 +103,7 @@ describe("paragraph editor", () => {
     const ledger = await getDb()
       .select()
       .from(essayWordChanges)
-      .where(eq(essayWordChanges.essayId, essay.id))
+      .where(eq(essayWordChanges.essayId, address.essayId))
       .orderBy(essayWordChanges.id);
 
     expect(
@@ -125,35 +114,24 @@ describe("paragraph editor", () => {
       [NEWER_WORDS, FINAL_WORDS],
     ]);
     expect(
-      (await readEssayOutline(owner.id, quest.id, essay.id)).lastEdited,
+      (await readEssayOutline(owner.id, quest.id, address.essayId)).lastEdited,
     ).toBe(id);
     expect(
-      (await readEssayOutline(member.id, quest.id, essay.id)).lastEdited,
+      (await readEssayOutline(member.id, quest.id, address.essayId)).lastEdited,
     ).toBe(id);
   });
 
   test("splitting and joining move citation rows with their markers and keep the net word changes", async () => {
     const owner = await testUser();
     const quest = await testData(owner).quest();
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "River records",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const address = { questId: quest.id, essayId: essay.id };
+    const address = await testEssay(owner.id, quest.id, "River records");
     const citation = crypto.randomUUID();
     const marker = `\uFFFC${citation}\uFFFC`;
-    const created = await saveParagraph(owner.id, address, {
-      text: `The rain stopped. Roads were flooded. ${marker}`,
-    });
-    requireTestCondition(
-      created.kind === "saved" && created.current !== undefined,
-      "Paragraph not created",
+    const { id, version } = savedParagraph(
+      await saveParagraph(owner.id, address, {
+        text: `The rain stopped. Roads were flooded. ${marker}`,
+      }),
     );
-    const { id, version } = created.current;
     await getDb()
       .insert(essayCitations)
       .values({
@@ -176,7 +154,11 @@ describe("paragraph editor", () => {
 
     expect(split.current?.id).toBe(id);
 
-    const lastEdited = await readEssayOutline(owner.id, quest.id, essay.id);
+    const lastEdited = await readEssayOutline(
+      owner.id,
+      quest.id,
+      address.essayId,
+    );
 
     expect(lastEdited.lastEdited).toBe(id);
     expect(outlineSummary(lastEdited.nodes).words).toBe(SPLIT_WORDS);
@@ -247,7 +229,7 @@ describe("paragraph editor", () => {
     const ledger = await getDb()
       .select()
       .from(essayWordChanges)
-      .where(eq(essayWordChanges.essayId, essay.id));
+      .where(eq(essayWordChanges.essayId, address.essayId));
 
     expect(
       ledger.reduce((sum, row) => sum + row.wordsAfter - row.wordsBefore, 0),
@@ -257,18 +239,13 @@ describe("paragraph editor", () => {
   test("splitting a paragraph keeps its parts in order, in its place", async () => {
     const owner = await testUser();
     const quest = await testData(owner).quest();
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "Floods and memory",
-    });
-    requireTestCondition(
-      typeof essay === "object" && "id" in essay,
-      "Essay not created",
-    );
-    const essayId = essay.id;
-    const address = { questId: quest.id, essayId };
+    const address = await testEssay(owner.id, quest.id, "Floods and memory");
     async function outline(): Promise<string[]> {
-      const { nodes } = await readEssayOutline(owner.id, quest.id, essayId);
+      const { nodes } = await readEssayOutline(
+        owner.id,
+        quest.id,
+        address.essayId,
+      );
       return nodes.map((node) => {
         if (node.kind === "topic") {
           return `§ ${node.name}`;
@@ -276,35 +253,26 @@ describe("paragraph editor", () => {
         return node.content;
       });
     }
-    async function idOf(content: string): Promise<NodeId> {
-      const { nodes } = await readEssayOutline(owner.id, quest.id, essayId);
-      const node = nodes.find(
-        (each) => each.kind === "paragraph" && each.content === content,
-      );
-      requireTestCondition(node !== undefined, `No paragraph ${content}`);
-      return node.id;
-    }
     const topic = await changeOutline(owner.id, address, {
       kind: "add",
       node: { kind: "topic", name: "Floods" },
     });
     requireTestCondition(topic.kind === "saved", "Topic not added");
-    const [floods] = (await readEssayOutline(owner.id, quest.id, essayId))
-      .nodes;
+    const [floods] = (
+      await readEssayOutline(owner.id, quest.id, address.essayId)
+    ).nodes;
     requireTestCondition(floods !== undefined, "Topic not found");
-    await saveParagraph(owner.id, address, { text: "A.", inside: floods.id });
-    await saveParagraph(owner.id, address, {
-      text: "B.",
-      after: await idOf("A."),
-    });
-    await saveParagraph(owner.id, address, {
-      text: "C.",
-      after: await idOf("B."),
-    });
+    const first = savedParagraph(
+      await saveParagraph(owner.id, address, { text: "A.", inside: floods.id }),
+    );
+    const middle = savedParagraph(
+      await saveParagraph(owner.id, address, { text: "B.", after: first.id }),
+    );
+    await saveParagraph(owner.id, address, { text: "C.", after: middle.id });
 
     await saveParagraph(owner.id, address, {
-      id: await idOf("B."),
-      version: 0,
+      id: middle.id,
+      version: middle.version,
       text: "B1.\n\nB2.\n\nB3.\n\nB4.",
     });
 
@@ -320,7 +288,7 @@ describe("paragraph editor", () => {
 
     await saveParagraph(owner.id, address, {
       text: "N1.\n\nN2.\n\nN3.",
-      after: await idOf("A."),
+      after: first.id,
     });
     await saveParagraph(owner.id, address, { text: "E1.\n\nE2.\n\nE3." });
 

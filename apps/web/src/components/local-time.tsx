@@ -18,7 +18,7 @@ const TIME_CLASS = "font-body tabular-nums whitespace-nowrap";
 // about as wide as the local time: both have the same format and tabular
 // figures, so the line shifts on hydration by no more than the difference
 // between two words, such as "AM" and "PM", a few pixels at most. The
-// placeholder is settling (SETTLING_ATTRIBUTE in use-hydrated.ts).
+// placeholder is settling (data-settling).
 function LocalTime({
   dateTime,
   detail,

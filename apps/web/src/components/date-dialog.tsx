@@ -1,28 +1,21 @@
 "use client";
 
-import { Dialog } from "radix-ui";
-import {
-  type ChangeEvent,
-  type JSX,
-  type SubmitEvent,
-  type SyntheticEvent,
-  useCallback,
-  useState,
-} from "react";
-import { reportAsyncEventFailure } from "@/components/async-event.ts";
-import { DateCalendar } from "@/components/date-calendar.tsx";
-import { DateLeaf } from "@/components/date-leaf.tsx";
-import { dayWords } from "@/components/date-words.ts";
+import { type JSX, type SyntheticEvent, useCallback } from "react";
+import { chosenCalendarDay } from "@/components/date-calendar-focus.ts";
 import type { DateDialogPurpose, DateDraft } from "@/components/dated.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
+import { ImprintComposer } from "@/components/imprint-composer.tsx";
+import type { ImprintDraft, Refuse } from "@/components/imprint-draft.ts";
 import { editorFor } from "@/components/list-changes.ts";
-import { Button } from "@/components/ui/button.tsx";
-import { TextField } from "@/components/ui/field.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import type { LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 
 const COPY: typeof DATES_COPY.dialog = DATES_COPY.dialog;
+
+type SaveDate = (
+  draft: DateDraft,
+  refuse: (problem: string) => void,
+) => Promise<void>;
 
 // The dialog's forms are in other forms in React's tree, such as the add
 // box's, so their submits stop here instead of reaching them.
@@ -36,145 +29,23 @@ function focusChosenDay(event: Event): void {
   if (!(target instanceof HTMLElement)) {
     return;
   }
-  // The calendar's day that takes Tab.
-  const day = [
-    ...target.querySelectorAll<HTMLButtonElement>(".date-calendar-day"),
-  ].find(({ tabIndex }) => tabIndex === 0);
+  const day = chosenCalendarDay(target);
   if (day !== undefined) {
     event.preventDefault();
     day.focus();
   }
 }
 
-// The form in the dialog: the Text field, the calendar under its Date
-// label, the chosen day as a leaf and in words, then Cancel and the
-// purpose's button. A refused draft stays, with the reason.
-function DateForm({
-  purpose,
-  draft,
-  fixedText,
-  today,
-  check,
-  problem,
-  onSave,
-}: {
-  readonly purpose: DateDialogPurpose;
-  readonly draft: DateDraft;
-  readonly fixedText: boolean;
-  readonly today: LocalDate;
-  readonly check: ((draft: DateDraft) => string | undefined) | undefined;
-  readonly problem: string | undefined;
-  readonly onSave: (draft: DateDraft) => Promise<boolean>;
-}): JSX.Element {
-  const [text, setText] = useState<string>(draft.text);
-  const [day, setDay] = useState<LocalDate>(draft.day);
-  // Why the text was refused, under its field, and why the draft was,
-  // under the chosen day.
-  const [badText, setBadText] = useState<string | undefined>();
-  const [refused, setRefused] = useState<string | undefined>();
-  const [saving, setSaving] = useState<boolean>(false);
-  const [failed, setFailed] = useState<boolean>(false);
-  const write = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
-    setText(event.currentTarget.value);
-    setBadText(undefined);
-    setRefused(undefined);
-    setFailed(false);
-  }, []);
-  const choose = useCallback((chosen: LocalDate): void => {
-    setDay(chosen);
-    setRefused(undefined);
-    setFailed(false);
-  }, []);
-  const save = useCallback(
-    async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
-      event.preventDefault();
-      let saved = text;
-      if (!fixedText) {
-        const checked = editorFor("date").validate(text);
-        if ("problem" in checked) {
-          setBadText(checked.problem);
-          return;
-        }
-        saved = checked.text;
-      }
-      const taken = check?.({ text: saved, day });
-      if (taken !== undefined) {
-        setRefused(taken);
-        return;
-      }
-      setSaving(true);
-      setFailed(false);
-      const done = await onSave({ text: saved, day });
-      setSaving(false);
-      setFailed(!done);
-    },
-    [check, day, fixedText, onSave, text],
-  );
-  const words = dayWords(day, today);
-  let shown = refused;
-  if (failed) {
-    shown = problem;
-  }
-  let status = "";
-  if (saving) {
-    status = purpose.saving;
-  }
-  let textField = <p className="date-form-text">{text}</p>;
-  if (!fixedText) {
-    textField = (
-      <TextField
-        autoComplete="off"
-        label={COPY.text}
-        name="text"
-        value={text}
-        onChange={write}
-        error={badText}
-        maxLength={editorFor("date").maxLength}
-      />
-    );
-  }
-  const submitSave = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void => {
-      reportAsyncEventFailure(save(event));
-    },
-    [save],
-  );
-  return (
-    <form className="date-form" onSubmit={submitSave}>
-      {textField}
-      <DateCalendar
-        label={COPY.date}
-        chosen={day}
-        today={today}
-        onChoose={choose}
-      />
-      <p className="date-form-chosen">
-        <DateLeaf words={words} />
-        <span className="date-form-chosen-words">
-          <strong className="date-form-chosen-name">{words.name}</strong>
-          <span>{words.countdown}</span>
-        </span>
-      </p>
-      {shown !== undefined && <Alert>{shown}</Alert>}
-      <FormStatus icon="more">{status}</FormStatus>
-      <div className="date-form-foot">
-        <Dialog.Close asChild={true}>
-          <Button variant="secondary">{COPY.cancel}</Button>
-        </Dialog.Close>
-        <Button aria-busy={saving} disabled={saving} type="submit">
-          {purpose.submit}
-        </Button>
-      </div>
-    </form>
-  );
+function unchangedText(text: string): { readonly text: string } {
+  return { text };
 }
 
 // The modal dialog that adds a date or changes one's day, over the page,
 // which neither moves nor grows: its own panel scrolls on a short screen.
 // It opens on draft, with the chosen day in focus, and closes on Escape,
 // Cancel, its close button or a click beside it, changing nothing. onSave
-// saves a draft that check doesn't refuse, and resolves true once it is
-// saved, when the caller closes the dialog; problem is why a save failed.
+// saves a draft that check doesn't refuse. It closes the dialog on save
+// or supplies a reason to keep the draft open.
 // With fixedText, the draft's text shows but can't change, as when a list
 // item moves into a Dates list. onClosed places focus once the dialog has
 // closed.
@@ -186,7 +57,6 @@ function DateDialog({
   fixedText = false,
   today,
   check,
-  problem,
   onSave,
   onClosed,
 }: {
@@ -198,10 +68,32 @@ function DateDialog({
   readonly today: LocalDate;
   // Why a draft is refused before it is saved, if it can be.
   readonly check?: ((draft: DateDraft) => string | undefined) | undefined;
-  readonly problem: string | undefined;
-  readonly onSave: (draft: DateDraft) => Promise<boolean>;
+  readonly onSave: SaveDate;
   readonly onClosed?: ((event: Event) => void) | undefined;
 }): JSX.Element {
+  const save = useCallback(
+    async ({ text, day }: ImprintDraft, refuse: Refuse): Promise<boolean> => {
+      if (day === undefined) {
+        return false;
+      }
+      const problem = check?.({ text, day });
+      if (problem !== undefined) {
+        refuse(problem);
+        return false;
+      }
+      let saved = true;
+      await onSave({ text, day }, (message): void => {
+        saved = false;
+        refuse(message);
+      });
+      return saved;
+    },
+    [check, onSave],
+  );
+  let { validate } = editorFor("date");
+  if (fixedText === true) {
+    validate = unchangedText;
+  }
   return (
     <FormDialog
       title={purpose.title}
@@ -213,14 +105,22 @@ function DateDialog({
       onCloseAutoFocus={onClosed}
     >
       <div className="date-dialog" onSubmit={stopSubmit}>
-        <DateForm
-          purpose={purpose}
-          draft={draft}
-          fixedText={fixedText}
-          today={today}
-          check={check}
-          problem={problem}
-          onSave={onSave}
+        <ImprintComposer
+          initial={draft.text}
+          field={{ label: COPY.text }}
+          date={{
+            destination: "date",
+            today,
+            initialDay: draft.day,
+            fixedText,
+          }}
+          dialog={{
+            cancelLabel: COPY.cancel,
+            submitLabel: purpose.submit,
+            pending: purpose.saving,
+          }}
+          save={save}
+          validate={validate}
         />
       </div>
     </FormDialog>

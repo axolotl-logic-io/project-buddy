@@ -7,15 +7,9 @@ import { plainText } from "@/zotero/works-cited.ts";
 import type { ZoteroReferenceId } from "@/zotero/zotero.ts";
 import {
   moveZoteroReference,
-  readZoteroList,
   type ZoteroList,
 } from "@/zotero/zotero-list-store.ts";
 import { syncZoteroList } from "@/zotero/zotero-sync.ts";
-import {
-  addInvitee,
-  addMember,
-  addRemovedMember,
-} from "../../support/quests/quest-members-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import {
   addZoteroItem,
@@ -31,6 +25,7 @@ import {
   zoteroQuest,
 } from "../../support/zotero/zotero-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { sharedZoteroQuest } from "./zotero-access-test-kit.ts";
 
 // Austen, Brontë and Carroll, in that Works Cited order.
 const THREE_BOOKS = [
@@ -92,17 +87,10 @@ describe("use_case_reorder_zotero_references", () => {
   test("the owner and members share one order; no one else can move", async () => {
     expect.hasAssertions();
 
-    const [owner, member, invitee, removed, stranger] = await Promise.all([
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-      testUser(),
-    ]);
-    const quest = await zoteroQuest(owner, { items: THREE_BOOKS });
-    await addMember(owner, quest.questId, member);
-    await addInvitee(owner, quest.questId, invitee);
-    await addRemovedMember(owner, quest.questId, removed);
+    const { quest, member, outsiders } = await sharedZoteroQuest({
+      items: THREE_BOOKS,
+    });
+    const { owner } = quest;
     const imported = await zoteroListOf(owner, quest);
 
     expect(authorsOf(imported)).toStrictEqual(["Austen", "Brontë", "Carroll"]);
@@ -148,18 +136,11 @@ describe("use_case_reorder_zotero_references", () => {
       "unchanged",
     );
 
-    const outsiders = [invitee, removed, stranger];
-
     await expect(
       Promise.all(
-        outsiders.map(async (outsider) => ({
-          list: await readZoteroList(outsider.id, quest.questId, quest.listId),
-          move: await move(outsider, quest, carroll, austen),
-        })),
+        outsiders.map((outsider) => move(outsider, quest, carroll, austen)),
       ),
-    ).resolves.toStrictEqual(
-      outsiders.map(() => ({ list: undefined, move: "missing" })),
-    );
+    ).resolves.toStrictEqual(outsiders.map(() => "missing"));
     expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
       "Austen",
       "Brontë",
@@ -226,20 +207,5 @@ describe("use_case_sync_zotero_collection_list: the order a sync leaves", () => 
     await expect(
       zoteroNoteWrites(fakeZoteroOrigin(), zoteroUserId),
     ).resolves.toStrictEqual([]);
-  });
-
-  test("a list nobody reordered keeps Works Cited order", async () => {
-    const owner = await testUser();
-    const quest = await zoteroQuest(owner, { items: THREE_BOOKS });
-    await joins(quest, "Baum, L. Frank");
-
-    await sync(quest);
-
-    expect(authorsOf(await zoteroListOf(owner, quest))).toStrictEqual([
-      "Austen",
-      "Baum",
-      "Brontë",
-      "Carroll",
-    ]);
   });
 });

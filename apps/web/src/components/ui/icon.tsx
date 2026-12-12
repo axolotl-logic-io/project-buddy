@@ -34,11 +34,6 @@ const ICON_PATHS = {
   // A left-pointing arrow, back to where a page sits.
   "move-item": { stroke: "M2.5 8h8M8 5l3 3-3 3M13.5 2.5v11" },
   "arrow-left": { stroke: "M13 8H3M7 4 3 8l4 4" },
-  // An open book, for the manual's sections.
-  book: {
-    stroke:
-      "M8 4C6.5 3 4.5 2.75 2 3v9.5c2.5-.25 4.5 0 6 1 1.5-1 3.5-1.25 6-1V3c-2.5-.25-4.5 0-6 1zM8 4v9.5",
-  },
   // A downward chevron, for a list or a section that opens.
   "chevron-up": { stroke: "m4 10 4-4 4 4" },
   "chevron-down": { stroke: "m4 6 4 4 4-4" },
@@ -115,11 +110,6 @@ const ICON_PATHS = {
       "M5.5 1.75h5l-.75 1.25v3.25L12 8.75V10H4V8.75l2.25-2.5V3zM8 10v4.25",
     filled: true,
   },
-  // A lit candle, for performing a rite.
-  candle: {
-    stroke:
-      "M8 1.5c1.1 1.3 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.4-1.7 1.5-3zM6 8h4v6H6zM4 14h8",
-  },
   // A magnifying glass, for finding something.
   search: {
     stroke: "M7 2.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM10.5 10.5l3 3",
@@ -168,36 +158,52 @@ function isPlaceIcon(name: IconName): name is PlaceIconName {
 
 type IconName = keyof typeof ICON_PATHS | keyof typeof PLACE_ICONS;
 
+const ICON_SIZES = {
+  text: "size-4 in-button-icon:size-4.5",
+  banner: "size-3 sm:size-4",
+  panel: "size-7",
+  tile: "size-4.5",
+  choice: "size-6",
+};
+
 // A small line icon in the text colour around it, as tall as a line of that
 // text, so it lines up with the first line beside it however many lines
-// wrap (put the two in an .icon-line, src/app/roles/icons-notices-panels.css). It is
+// wrap. It is
 // decoration: the words beside it carry the meaning, so assistive
 // technology skips it. className adds layout utilities, such as a position
 // or a turn.
 function Icon({
   name,
   className = "",
+  line = "text",
+  size = "text",
 }: {
   readonly name: IconName;
   readonly className?: string;
+  readonly line?: "text" | "glyph";
+  readonly size?: keyof typeof ICON_SIZES;
 }): JSX.Element {
+  let box = "h-lh";
+  if (line === "glyph") {
+    box = "";
+  }
+  const glyph = ICON_SIZES[size];
+  let drawing: JSX.Element;
   if (isPlaceIcon(name)) {
     const LibraryIcon = PLACE_ICONS[name];
-    return (
-      <span className={`icon ${className}`}>
-        <LibraryIcon aria-hidden="true" focusable="false" />
-      </span>
+    drawing = (
+      <LibraryIcon aria-hidden="true" className={glyph} focusable="false" />
     );
-  }
-  const paths: IconPaths = ICON_PATHS[name];
-  let fill = "none";
-  if (paths.filled === true) {
-    fill = "currentColor";
-  }
-  return (
-    <span className={`icon ${className}`}>
+  } else {
+    const paths: IconPaths = ICON_PATHS[name];
+    let fill = "none";
+    if (paths.filled === true) {
+      fill = "currentColor";
+    }
+    drawing = (
       <svg
         aria-hidden="true"
+        className={glyph}
         fill={fill}
         stroke="currentColor"
         strokeLinecap="round"
@@ -207,6 +213,14 @@ function Icon({
       >
         <path d={paths.stroke} strokeLinejoin={paths.lineJoin} />
       </svg>
+    );
+  }
+  return (
+    <span
+      className={`icon flex shrink-0 items-center ${box} ${className}`}
+      data-icon=""
+    >
+      {drawing}
     </span>
   );
 }

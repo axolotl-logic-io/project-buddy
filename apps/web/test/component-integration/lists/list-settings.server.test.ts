@@ -4,23 +4,19 @@ import { saveListAction } from "@/lists/list-actions.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { type List, readLists } from "@/lists/list-store.ts";
-import { QUEST_NAME } from "@/quests/quest-name.ts";
-import { createQuest } from "@/quests/store.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { matching } from "../../support/matchers.mts";
 import { requireTestCondition } from "../../support/test-condition.ts";
+import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
+import { twoUsers } from "../test-database/two-users-test-kit.ts";
 
 describe("list settings", () => {
   test("use_case_set_up_list", async () => {
-    const [owner, stranger] = await Promise.all([testUser(), testUser()]);
-    const { id: questId } = await createQuest(
-      owner.id,
-      QUEST_NAME.parse("Workshop"),
-    );
-    await signIn(owner);
+    const { her: owner, herData: data, other: stranger } = await twoUsers();
+    const { id: questId } = await data.quest("Workshop");
     const fields = {
       questId,
       name: "Plans",
@@ -55,7 +51,7 @@ describe("list settings", () => {
 
     const edit = formOf({
       ...fields,
-      name: "Sketches",
+      name: "  Sketches  ",
       type: "plain",
       listId: added.id,
     });
@@ -79,10 +75,7 @@ describe("list settings", () => {
 
   test("use_case_list_types", async () => {
     const owner = await testUser();
-    const { id: questId } = await createQuest(
-      owner.id,
-      QUEST_NAME.parse("Garden"),
-    );
+    const { id: questId } = await testData(owner).quest("Garden");
     const [tasks, ideas] = await readLists(owner.id, questId);
     requireTestCondition(
       tasks !== undefined && ideas !== undefined,
@@ -199,37 +192,17 @@ describe("list settings", () => {
   });
 
   test("use_case_quest_lists", async () => {
-    const [owner, stranger] = await Promise.all([testUser(), testUser()]);
-    const { id: questId } = await createQuest(
-      owner.id,
-      QUEST_NAME.parse("Workshop"),
-    );
+    const { her: owner, herData: data, other: stranger } = await twoUsers();
+    const quest = await data.quest("Workshop");
+    const { id: questId } = quest;
     const [source, destination] = await readLists(owner.id, questId);
     requireTestCondition(
       source !== undefined && destination !== undefined,
       "The starting lists were not saved",
     );
-    await signIn(owner);
 
-    await changeListItemAction({
-      questId,
-      listId: source.id,
-      change: { kind: "add", text: "Second" },
-    });
-    await changeListItemAction({
-      questId,
-      listId: source.id,
-      change: { kind: "add", text: "First" },
-    });
-    const [second, first] = await readListItemsNow(
-      owner.id,
-      questId,
-      source.id,
-    );
-    requireTestCondition(
-      second !== undefined && first !== undefined,
-      "The list items were not saved",
-    );
+    const second = await data.task(quest, "Second");
+    const first = await data.task(quest, "First");
 
     await expect(
       changeListItemAction({

@@ -28,9 +28,6 @@ export const quests = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // Retired: no code reads or writes it. The next release drops it, once
-    // no live build reads it.
-    dailies: boolean("dailies").notNull().default(false),
     nextTaskNumber: integer("next_task_number").notNull().default(1),
     // Life: the one quest every user always has, for everyday tasks. It
     // stays Active.
@@ -38,9 +35,6 @@ export const quests = pgTable(
   },
   (table) => [
     index("quests_user_id_idx").on(table.userId),
-    uniqueIndex("quests_dailies_user_idx")
-      .on(table.userId)
-      .where(sql`${table.dailies}`),
     uniqueIndex("quests_life_user_idx")
       .on(table.userId)
       .where(sql`${table.life}`),

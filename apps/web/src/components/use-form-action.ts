@@ -13,6 +13,7 @@ import { updatingMessage } from "@/errors/action-error.ts";
 function useFormAction<State>(
   action: (previous: Awaited<State>, form: FormData) => Promise<State>,
   initial: Awaited<State>,
+  keepDraft = false,
 ): {
   readonly state: Awaited<State>;
   readonly nativeAction: (form: FormData) => void;
@@ -34,9 +35,11 @@ function useFormAction<State>(
     }> => {
       try {
         const state = await action(previous.state, data);
-        startTransition(() => {
-          requestFormReset(form);
-        });
+        if (!keepDraft) {
+          startTransition(() => {
+            requestFormReset(form);
+          });
+        }
         return { state };
       } catch (error) {
         const problem = updatingMessage(error);

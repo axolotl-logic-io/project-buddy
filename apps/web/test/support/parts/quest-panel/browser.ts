@@ -57,11 +57,4 @@ const questPanel: {
   readonly trigger: typeof trigger;
 } = { closeButton, dialog, frame, open, sidebar, tab, trigger };
 
-function controlInSlot(): boolean {
-  // The header slot is a portal target without an accessible role.
-  return (
-    document.querySelector(".header-panel-slot .quest-sidebar-expand") !== null
-  );
-}
-
-export { controlInSlot, questPanel };
+export { questPanel };

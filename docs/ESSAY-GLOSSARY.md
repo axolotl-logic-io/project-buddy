@@ -6,7 +6,7 @@ This glossary adds the Essay scroll type's terms to the [Project Buddy glossary]
 
 ### Essay
 
-A scroll whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The scroll's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection scrolls. Like a Zotero Collection scroll, an essay can't change to another scroll type, and it stays out of Quick Add, moves and performances.
+A scroll whose content is one piece of writing, kept as an [outline](#outline) of topics and paragraphs. The scroll's name is the essay's title. The quest owner and quest members write, cite and export it. An essay cites references from the quest's Zotero Collection scrolls. Like a Zotero Collection scroll, an essay can't change to another scroll type, and it stays out of Quick Add and moves.
 
 ### Outline
 

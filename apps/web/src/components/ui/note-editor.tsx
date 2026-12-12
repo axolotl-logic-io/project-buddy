@@ -2,6 +2,7 @@
 
 import {
   type ChangeEvent,
+  type ComponentProps,
   type JSX,
   type KeyboardEvent,
   useCallback,
@@ -12,11 +13,14 @@ import {
   useTransition,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
+import { TextArea } from "@/components/ui/field-control.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
 import { updatingMessage } from "@/errors/action-error.ts";
 import type { NoteSaveResult } from "@/notes/plain-note.ts";
 
 const NOTE_ROWS = 3;
+const ADD_NOTE_MARK = "+ ";
 
 // A plain-text note's field, with Save note and Cancel.
 function NoteEditor({
@@ -26,6 +30,7 @@ function NoteEditor({
   initial,
   label,
   onDone,
+  item,
 }: {
   readonly onSave: (text: string) => Promise<NoteSaveResult>;
   readonly copy: {
@@ -35,10 +40,11 @@ function NoteEditor({
     readonly cancel: string;
     readonly failed: string;
   };
-  readonly maxLength?: number;
+  readonly maxLength?: number | undefined;
   readonly initial: string;
   readonly label: string;
   readonly onDone: () => void;
+  readonly item?: boolean;
 }): JSX.Element {
   const hintId = useId();
   const problemId = useId();
@@ -91,10 +97,16 @@ function NoteEditor({
   if (saving) {
     saveLabel = copy.saving;
   }
+  let field = "min-h-20 text-sm";
+  if (item === true) {
+    field =
+      "min-h-24 max-h-half-viewport text-base supports-[field-sizing:content]:field-sizing-content";
+  }
   return (
-    <div className="zotero-note-editor">
-      <textarea
-        className="input-field zotero-note-field"
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <TextArea
+        className={`font-heading italic ${field}`}
+        data-note-field=""
         aria-label={label}
         aria-describedby={description}
         aria-invalid={problem !== undefined}
@@ -106,10 +118,8 @@ function NoteEditor({
         disabled={saving}
         ref={fieldRef}
       />
-      <p className="zotero-hint" id={hintId}>
-        {copy.hint}
-      </p>
-      <div className="zotero-note-actions">
+      <FieldHint id={hintId}>{copy.hint}</FieldHint>
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           onClick={save}
@@ -126,4 +136,36 @@ function NoteEditor({
   );
 }
 
-export { NoteEditor };
+// Adds a note from either a scroll item or a reference's margin.
+function AddNoteButton({
+  compact,
+  item,
+  children,
+  className = "",
+  ...props
+}: Omit<ComponentProps<"button">, "type"> & {
+  readonly compact?: boolean;
+  readonly item?: boolean;
+}): JSX.Element {
+  let size = "min-h-(--target-size) text-sm";
+  if (compact === true) {
+    size = "-mt-1 min-h-6 text-xs";
+  }
+  let placement = "text-muted";
+  if (item === true) {
+    placement =
+      "min-w-(--target-size) justify-self-start text-action-ink underline underline-offset-4";
+  }
+  return (
+    <button
+      {...props}
+      className={`cursor-pointer self-start border-header-gold border-s border-dashed bg-transparent ps-2.5 text-start hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 ${size} ${placement} ${className}`}
+      type="button"
+    >
+      <span aria-hidden={true}>{ADD_NOTE_MARK}</span>
+      {children}
+    </button>
+  );
+}
+
+export { AddNoteButton, NoteEditor };

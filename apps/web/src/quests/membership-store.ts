@@ -42,7 +42,6 @@ import { questInvitationEmail } from "@/email/quest-invitation-email.ts";
 import { sendEmail } from "@/email/send-email.ts";
 import { logEmailFailure } from "@/errors/error-log.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
-import { removeQuestFighter } from "@/health/health-store.ts";
 import { parseQuestId, parseUserId, type QuestId, type UserId } from "@/ids.ts";
 import { INVITATION_LINK_LIFETIME_DAYS } from "@/quests/membership.ts";
 import { keepQuestRead } from "@/quests/quest-reads.ts";
@@ -451,13 +450,6 @@ async function removeFromQuest(
         eq(questMembers.userId, request.person),
         questMemberOpenTo(user),
       );
-      const [existing] = await tx
-        .select({ userId: questMembers.userId })
-        .from(questMembers)
-        .where(member);
-      if (existing !== undefined) {
-        await removeQuestFighter(tx, request.person, request.questId);
-      }
       const members = await tx
         .delete(questMembers)
         .where(member)

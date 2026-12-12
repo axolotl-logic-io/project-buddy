@@ -17,6 +17,7 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { takeLeftQuest } from "@/components/left-quest.ts";
+import { ListChangeNotice } from "@/components/list-change-notice.tsx";
 import { useListChangeAction } from "@/components/list-changes.ts";
 import { NewQuest } from "@/components/new-quest.tsx";
 import {
@@ -25,16 +26,24 @@ import {
 } from "@/components/quest-status-controls.tsx";
 import { StatusFeedbackContext } from "@/components/quest-status-feedback-context.ts";
 import { Button } from "@/components/ui/button.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
+import {
+  FinderEmpty,
+  FinderLink,
+  FinderMeta,
+  FinderResultTitle,
+  FinderRow,
+  FinderTag,
+} from "@/components/ui/finder-results.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
+import { Seal } from "@/components/ui/seal.tsx";
+import { SectionLabel } from "@/components/ui/section-label.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import type { ListItemId } from "@/lists/list-item.ts";
 import type { FinderQuest } from "@/quests/quest-finder-entries.ts";
 import type { FoundTask } from "@/tasks/task-search-store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { formatCount } from "@/ui/copy/count.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import {
   QUEST_MEMBERS_COPY,
   QUEST_SHARING_COPY,
@@ -89,7 +98,12 @@ function Highlighted({
   while (at !== -1) {
     parts.push(<span key={`t${from}`}>{text.slice(from, at)}</span>);
     parts.push(
-      <mark key={`m${at}`}>{text.slice(at, at + needle.length)}</mark>,
+      <mark
+        className="rounded-bar bg-search-hit px-px text-inherit"
+        key={`m${at}`}
+      >
+        {text.slice(at, at + needle.length)}
+      </mark>,
     );
     from = at + needle.length;
     at = haystack.indexOf(needle, from);
@@ -102,13 +116,9 @@ function Highlighted({
 function QuestSeal({ entry }: { readonly entry: FinderQuest }): JSX.Element {
   let mark: JSX.Element | string = entry.seal;
   if (entry.quest.life) {
-    mark = <Icon name="sun" />;
+    mark = <Icon className="size-3.5" line="glyph" name="sun" />;
   }
-  return (
-    <span aria-hidden="true" className="quest-seal quest-seal-small">
-      {mark}
-    </span>
-  );
+  return <Seal compact={true}>{mark}</Seal>;
 }
 
 function SharingTag({
@@ -121,10 +131,10 @@ function SharingTag({
     return null;
   }
   return (
-    <span className="quest-finder-tag">
-      <Icon name="people" />
+    <FinderTag>
+      <Icon className="size-3" line="glyph" name="people" />
       {mark}
-    </span>
+    </FinderTag>
   );
 }
 
@@ -142,44 +152,36 @@ function QuestHit({
     meta.unshift(QUEST_STATUS_COPY.labels[quest.status]);
   }
   return (
-    <li className="quest-finder-hit">
+    <FinderRow compact={true}>
       <QuestSeal entry={entry} />
       <div className="min-w-0">
-        <div className="quest-finder-top">
-          <Link
-            className="quest-finder-name quest-finder-link"
-            href={`/quests/${quest.id}`}
-          >
+        <FinderResultTitle>
+          <FinderLink compact={true} href={`/quests/${quest.id}`}>
             <Highlighted search={search} text={quest.name} />
-          </Link>
+          </FinderLink>
           {isOwnLife(entry) && (
             <span
               aria-label={QUEST_FINDER_COPY.pinned}
-              className="quest-finder-pin"
+              className="inline-flex text-muted"
               role="img"
             >
-              <Icon name="pin" />
-            </span>
-          )}
-          {entry.runningRite !== undefined && (
-            <span className="quest-finder-live">
-              {QUEST_FINDER_COPY.running(entry.runningRite)}
+              <Icon className="size-3" line="glyph" name="pin" />
             </span>
           )}
           <SharingTag entry={entry} />
           {entry.resting === true && (
-            <span className="quests-label">{QUEST_FINDER_COPY.resting}</span>
+            <SectionLabel>{QUEST_FINDER_COPY.resting}</SectionLabel>
           )}
-        </div>
-        <p className="quest-finder-meta">{meta.join(" · ")}</p>
+        </FinderResultTitle>
+        <FinderMeta>{meta.join(" · ")}</FinderMeta>
       </div>
       <Icon className="text-muted" name="chevron-right" />
       {search === "" && quest.status !== "active" && (
-        <div className="quest-finder-restore">
+        <div className="relative z-10 col-start-2 col-end-4 justify-self-start">
           <QuestStatusControls quest={quest} />
         </div>
       )}
-    </li>
+    </FinderRow>
   );
 }
 
@@ -210,30 +212,38 @@ function TaskHit({
     }
   }
   return (
-    <li className="quest-finder-task" data-done={task.done}>
-      <label className="quest-finder-check" htmlFor={checkId}>
+    <li
+      className="group/task-hit grid min-w-0 grid-cols-control-row items-center gap-x-1 border-line/35 border-b pe-2 last:border-b-0"
+      data-done={task.done}
+    >
+      <label
+        className="col-span-2 grid cursor-pointer grid-cols-subgrid items-center"
+        htmlFor={checkId}
+      >
         <TaskCheck
           disabled={busy}
           checked={task.done}
           id={checkId}
           onChange={toggle}
         />
-        <span className="quest-finder-task-text">
+        <span className="wrap-anywhere min-w-0 pt-1 text-sm group-data-[done=true]/task-hit:text-muted group-data-[done=true]/task-hit:line-through">
           <Highlighted search={search} text={task.text} />
         </span>
       </label>
-      <p className="quest-finder-task-quest">
+      <p className="wrap-anywhere col-start-2 row-start-2 -mt-1.5 flex min-w-0 items-center gap-1.5 pb-2 text-muted text-xs">
         {repeatLabel !== undefined && (
           <span aria-label={repeatLabel} role="img">
-            <Icon name="repeat" />
+            <Icon className="size-3" line="glyph" name="repeat" />
           </span>
         )}
-        {task.quest.shared === true && <Icon name="people" />}
+        {task.quest.shared === true && (
+          <Icon className="size-3" line="glyph" name="people" />
+        )}
         {where}
       </p>
       <Link
         aria-label={QUEST_FINDER_COPY.openTaskLabel(task.quest.name)}
-        className="quest-finder-go"
+        className="col-start-3 row-span-2 row-start-1 flex min-h-(--target-size) items-center gap-1 rounded-control px-1 text-muted text-xs hover:text-foreground"
         href={`/quests/${task.quest.id}`}
       >
         {QUEST_FINDER_COPY.openTask}
@@ -252,11 +262,11 @@ function TaskHits({
 }): JSX.Element {
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const browsing = search === "";
   const [shown, showCheck] = useOptimistic(found, checked);
   const [earlierShown, setEarlierShown] = useState<boolean>(false);
-  const { runOn, historyAction, busy, status, problem } = useListChangeAction();
+  const action = useListChangeAction();
+  const { run, busy } = action;
   const onCheck = useCallback(
     (change: Check): void => {
       const task = found.find(({ id }) => id === change.id);
@@ -272,20 +282,18 @@ function TaskHits({
         headingRef.current?.focus({ preventScroll: true });
       }
       reportAsyncEventFailure(
-        runOn({ questId: task.quest.id, listId: task.listId }, check, {
-          savedStatus: LISTS_COPY.changed(check, "task"),
-          show: (): void => {
-            showCheck(change);
+        run(
+          { questId: task.quest.id, listId: task.listId, change: check },
+          {
+            show: (): void => {
+              showCheck(change);
+            },
           },
-        }),
+        ),
       );
     },
-    [browsing, busy, found, runOn, showCheck],
+    [browsing, busy, found, run, showCheck],
   );
-  const reverse = useCallback((): void => {
-    noticeRef.current?.focus({ preventScroll: true });
-    reportAsyncEventFailure(historyAction?.run());
-  }, [historyAction]);
   const toggleEarlier = useCallback((): void => {
     setEarlierShown((before) => !before);
   }, []);
@@ -312,32 +320,17 @@ function TaskHits({
   return (
     <section aria-labelledby={headingId}>
       <h2
-        className="quest-finder-group"
+        className="flex items-baseline gap-2 border-line border-b px-2 pb-1.5 [&_small]:font-body [&_small]:font-normal [&_small]:text-muted [&_small]:text-xs"
         id={headingId}
         ref={headingRef}
         tabIndex={-1}
       >
-        <span className="quests-label">{title}</span> <small>{counts}</small>
+        <SectionLabel>{title}</SectionLabel> <small>{counts}</small>
       </h2>
-      <NoticeSlot>
-        {problem !== undefined && <Alert>{problem}</Alert>}
-        <FormStatus
-          ref={noticeRef}
-          tabIndex={-1}
-          actions={
-            historyAction !== undefined && (
-              <Button disabled={busy} onClick={reverse} variant="secondary">
-                {LISTS_COPY[historyAction.kind]}
-              </Button>
-            )
-          }
-        >
-          {status}
-        </FormStatus>
-      </NoticeSlot>
-      {listed.length === 0 && <p className="quest-finder-empty">{empty}</p>}
+      <ListChangeNotice feedback={action} focusStatus={true} />
+      {listed.length === 0 && <FinderEmpty>{empty}</FinderEmpty>}
       {listed.length > 0 && (
-        <ul className="quest-finder-results">
+        <ul className="flex min-w-0 flex-col group-aria-busy/finder:opacity-70">
           {listed.map((task) => (
             <TaskHit
               busy={browsing && busy}
@@ -352,7 +345,7 @@ function TaskHits({
       {!browsing && earlier.length > 0 && (
         <button
           aria-expanded={earlierShown}
-          className="quest-finder-more"
+          className="min-h-(--target-size) px-2 text-finder-meta text-muted underline underline-offset-3 hover:text-foreground"
           onClick={toggleEarlier}
           type="button"
         >
@@ -397,21 +390,20 @@ function FinderResults({
     ...matches.filter((entry) => !isOwnLife(entry)),
   ];
   return (
-    <div aria-busy={busy} className="quest-finder-found">
-      {!browsing && (
-        <p className="section-heading">{QUEST_FINDER_COPY.searchResults}</p>
-      )}
-      <div className="quest-finder-groups">
+    <div aria-busy={busy} className="group/finder flex min-w-0 flex-col gap-4">
+      {!browsing && <Heading>{QUEST_FINDER_COPY.searchResults}</Heading>}
+      <div className="flex flex-wrap items-start gap-4 [&>section]:min-w-0 [&>section]:max-w-full [&>section]:grow [&>section]:basis-max-content">
         <section aria-labelledby={headingId}>
-          <h2 className="quest-finder-group" id={headingId}>
-            <span className="quests-label">
-              {QUEST_FINDER_COPY.questsHeading}
-            </span>{" "}
+          <h2
+            className="flex items-baseline gap-2 border-line border-b px-2 pb-1.5 [&_small]:font-body [&_small]:font-normal [&_small]:text-muted [&_small]:text-xs"
+            id={headingId}
+          >
+            <SectionLabel>{QUEST_FINDER_COPY.questsHeading}</SectionLabel>{" "}
             <small>{formatCount(hits.length)}</small>
           </h2>
-          {hits.length === 0 && <p className="quest-finder-empty">{empty}</p>}
+          {hits.length === 0 && <FinderEmpty>{empty}</FinderEmpty>}
           {hits.length > 0 && (
-            <ul className="quest-finder-results">
+            <ul className="flex min-w-0 flex-col group-aria-busy/finder:opacity-70">
               {hits.map((entry) => (
                 <QuestHit entry={entry} key={entry.quest.id} search={search} />
               ))}
@@ -453,7 +445,8 @@ function QuestFinder({
   readonly found: readonly FoundTask[];
 }): JSX.Element {
   const router = useRouter();
-  const [query, setQuery] = useState(search);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const query = draft ?? search;
   const [allQuests, setAllQuests] = useState<boolean>(initialAllQuests);
   const selectView = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
@@ -467,7 +460,7 @@ function QuestFinder({
       }
       globalThis.history.replaceState(null, "", url);
       setAllQuests(all);
-      setQuery("");
+      setDraft("");
     },
     [],
   );
@@ -495,17 +488,17 @@ function QuestFinder({
   return (
     <QuestStatusFeedback>
       <LeftQuestStatus />
-      <div className="quest-finder">
-        <div className="quest-finder-card card mx-auto flex w-full min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="mx-auto flex w-full min-w-0 max-w-finder flex-col gap-2">
           <FinderSearch
             label={QUEST_FINDER_COPY.searchLabel}
-            onValueChange={setQuery}
+            onValueChange={setDraft}
             placeholder={QUEST_FINDER_COPY.searchPlaceholder}
             value={query}
           />
           <div className="flex flex-wrap items-end gap-2">
             <fieldset
-              className="quest-finder-views"
+              className="flex flex-wrap gap-2"
               aria-label={QUEST_FINDER_COPY.viewsLabel}
             >
               <Button

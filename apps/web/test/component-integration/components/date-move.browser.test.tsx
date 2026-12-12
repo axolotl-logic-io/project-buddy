@@ -8,17 +8,20 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { dayWords } from "@/components/date-words.ts";
-import { ListItems } from "@/components/list-items.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { LIST_PAGE_COPY } from "@/ui/copy/list-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
+import { chooseOption } from "../../support/stable/combobox.browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 
 const QUEST_ID = questIdFixture();
 const TODAY = "2026-11-30";
@@ -66,11 +69,12 @@ function dayButton(day: string): ReturnType<typeof page.getByRole> {
 
 async function moveToDeadlines(): Promise<void> {
   await render(
-    <ListItems
+    <EditableScroll
+      view="page"
       questId={QUEST_ID}
       list={IDEAS}
       contents={[ABSTRACT]}
-      quests={[
+      moveQuests={[
         {
           id: QUEST_ID,
           name: "Thesis",
@@ -133,11 +137,17 @@ describe("date move", () => {
         },
       ]);
 
-      move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+      move.answer(savedWithHistory(QUEST_ID, IDEAS.id, IDEAS.version + 1));
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect
-        .element(page.getByRole("status"))
+        .element(
+          page
+            .getByRole(
+              ...named("form", LIST_PAGE_COPY.searchIn(IDEAS.type, IDEAS.name)),
+            )
+            .getByRole("status"),
+        )
         .toHaveTextContent(
           DATES_COPY.moved(
             ABSTRACT.text,
@@ -147,13 +157,47 @@ describe("date move", () => {
         );
     });
 
+    test("keeps the chosen day after a refusal and reports it only in the dialog", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await moveToDeadlines();
+      await dayButton("2026-12-03").click();
+      const submit = dialog.getByRole(
+        ...named("button", DATES_COPY.dialog.save),
+      );
+      const move = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+      const request = await move.called;
+      move.answer({ kind: "problem", text: "The scroll changed. Try again." });
+
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent("The scroll changed. Try again.");
+      expect(
+        page.getByRole("alert", { includeHidden: true }).elements(),
+      ).toHaveLength(1);
+
+      const retry = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+
+      await expect(retry.called).resolves.toStrictEqual(request);
+
+      retry.answer(savedWithHistory(QUEST_ID, IDEAS.id, IDEAS.version + 1));
+
+      await expect.element(dialog).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole(...named("button", LISTS_COPY.undo)))
+        .toBeVisible();
+    });
+
     test("moves a date from another Dates list at once, keeping its day", async () => {
       await render(
-        <ListItems
+        <EditableScroll
+          view="page"
           questId={QUEST_ID}
           list={DEADLINES}
           contents={[DATED]}
-          quests={[
+          moveQuests={[
             {
               id: QUEST_ID,
               name: "Thesis",
@@ -193,7 +237,9 @@ describe("date move", () => {
         },
       ]);
 
-      move.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+      move.answer(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
 
       await expect
         .element(
@@ -219,6 +265,115 @@ describe("date move", () => {
       expect(changeListItemAction).not.toHaveBeenCalled();
       await expect
         .element(page.getByRole("listitem").filter({ hasText: ABSTRACT.text }))
+        .toBeVisible();
+    });
+
+    test("keeps the move dialog and destination after refusal, then closes with Undo on retry", {
+      tags: ["feedback-recovery"],
+    }, async () => {
+      await render(
+        <EditableScroll
+          view="page"
+          questId={QUEST_ID}
+          list={DEADLINES}
+          contents={[DATED]}
+          moveQuests={[
+            {
+              id: QUEST_ID,
+              name: "Thesis",
+              active: true,
+              sharing: { kind: "private" },
+              nextTaskNumber: 1,
+              today: TODAY,
+              lists: [DEADLINES, BIRTHDAYS],
+            },
+          ]}
+          today={TODAY}
+        />,
+      );
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: DATED.text })
+        .getByRole(...named("button", LISTS_COPY.actions("date")))
+        .click();
+      await page
+        .getByRole(...named("menuitem", LISTS_COPY.move("date").menu))
+        .click();
+      await page
+        .getByRole(...named("button", LISTS_COPY.move("date").title))
+        .click();
+
+      const moveDialog = page.getByRole(
+        ...named("dialog", LISTS_COPY.move("date").title),
+      );
+      const destination = moveDialog.getByRole(
+        ...named("combobox", LISTS_COPY.fields.list),
+      );
+      await chooseOption(destination, BIRTHDAYS.name);
+      const submit = moveDialog.getByRole(
+        ...named("button", LISTS_COPY.move("date").title),
+      );
+      const first = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+
+      await expect(first.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: DEADLINES.id,
+          change: {
+            kind: "move",
+            id: DATED.id,
+            destination: BIRTHDAYS.id,
+            destinationQuest: QUEST_ID,
+          },
+        },
+      ]);
+
+      first.answer({ kind: "problem", text: "The scroll changed. Try again." });
+
+      await expect
+        .element(moveDialog.getByRole("alert"))
+        .toHaveTextContent("The scroll changed. Try again.");
+      await expect.element(destination).toHaveValue(BIRTHDAYS.name);
+      await expect.element(moveDialog).toBeVisible();
+
+      const retry = holdAction(vi.mocked(changeListItemAction));
+      await submit.click();
+
+      await expect(retry.called).resolves.toStrictEqual([
+        {
+          questId: QUEST_ID,
+          listId: DEADLINES.id,
+          change: {
+            kind: "move",
+            id: DATED.id,
+            destination: BIRTHDAYS.id,
+            destinationQuest: QUEST_ID,
+          },
+        },
+      ]);
+
+      retry.answer({
+        ...savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+        message: LISTS_COPY.movedHere(BIRTHDAYS.name),
+      });
+
+      await expect.element(moveDialog).not.toBeInTheDocument();
+      await expect.element(submit).not.toBeInTheDocument();
+      await expect
+        .element(
+          page
+            .getByRole(
+              ...named(
+                "form",
+                LIST_PAGE_COPY.searchIn(DEADLINES.type, DEADLINES.name),
+              ),
+            )
+            .getByRole("status"),
+        )
+        .toHaveTextContent(LISTS_COPY.movedHere(BIRTHDAYS.name));
+      await expect
+        .element(page.getByRole(...named("button", LISTS_COPY.undo)))
         .toBeVisible();
     });
   });

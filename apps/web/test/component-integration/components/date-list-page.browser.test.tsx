@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { dayWords } from "@/components/date-words.ts";
-import { ListPage } from "@/components/list-page.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { LIST_ITEM_ID } from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
@@ -29,6 +29,7 @@ import {
   setViewport,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const QUEST_ID = questIdFixture();
@@ -76,16 +77,18 @@ const DATES: readonly ListItem[] = [
   date("Thesis defense", "2027-03-02"),
 ];
 
-function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
+function deadlines(
+  contents: readonly ListItem[] = DATES,
+  list: List = DEADLINES,
+): JSX.Element {
   return (
-    <ListPage
+    <EditableScroll
+      view="page"
       questId={QUEST_ID}
-      list={DEADLINES}
+      list={list}
       contents={contents}
       moveQuests={[]}
-      history={undefined}
       tallies={undefined}
-      rites={undefined}
       today={TODAY}
     />
   );
@@ -243,6 +246,20 @@ describe("date list page", () => {
         .not.toBeInTheDocument();
       await expect.element(row("Grant deadline")).toBeVisible();
     });
+
+    test("changing a Dates scroll to plain clears its date search", async () => {
+      const view = await render(deadlines());
+      await searchBox.fill("deadline");
+      await view.rerender(
+        deadlines(
+          DATES.map((item) => ({ ...item, day: null })),
+          { ...DEADLINES, type: "plain" },
+        ),
+      );
+
+      await expect.element(page.getByRole("searchbox")).toHaveValue("");
+      await expect.element(row("Advisor check-in")).toBeVisible();
+    });
   });
 
   describe("use_case_date_lists: the Add a date dialog", () => {
@@ -308,7 +325,9 @@ describe("date list page", () => {
         change: { kind: "add", text: "Abstract due", day: "2026-12-03" },
       });
 
-      add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+      add.answer(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(searchBox).toHaveValue("");
@@ -331,10 +350,9 @@ describe("date list page", () => {
       await searchBox.fill("Lab meeting");
       await addButton.click();
       await dayButton("2026-11-20").click();
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        undoVersion: DEADLINES.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
       await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
 
       await expect.element(dialog).not.toBeInTheDocument();
@@ -437,10 +455,9 @@ describe("date list page", () => {
 
       await userEvent.keyboard("{ArrowRight}");
       await userEvent.keyboard("{Enter}");
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        undoVersion: DEADLINES.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
       await change
         .getByRole(...named("button", DATES_COPY.dialog.save))
         .click();

@@ -26,7 +26,7 @@ describe("icon", () => {
       await render(
         <div>
           {SYMBOLS.map(({ name, label }) => (
-            <button key={name} type="button" className="icon-line">
+            <button key={name} type="button" className="flex items-start gap-2">
               <Icon name={name} />
               {label}
             </button>

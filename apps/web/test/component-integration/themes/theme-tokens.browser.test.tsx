@@ -4,9 +4,8 @@
 // on its veil and translucent content over the darkest and lightest parts
 // of its texture. Its headings step down in size from the site's title
 // to body text. The values are read from
-// the page, through the real cascade, so a theme may lay out its CSS however
-// it likes (one file, one per appearance, values set per mode or through
-// --<mode>-* indirection). Which tokens exist is read from the contract
+// the page through the real cascade, so the test works with any stylesheet
+// layout. Which tokens exist is read from the contract
 // (theme-stylesheets.ts); a pair or size below that names a token the
 // contract no longer has fails saying so, so the list here is updated rather
 // than silently skipped.
@@ -50,14 +49,6 @@ const TEXT_SURFACES = [
   "sidebar-surface",
   "secondary-surface",
 ];
-const CODE_COLORS = [
-  "code-comment",
-  "code-keyword",
-  "code-string",
-  "code-function",
-  "code-constant",
-];
-
 function pairs(
   front: string,
   backs: readonly string[],
@@ -67,7 +58,7 @@ function pairs(
 }
 
 const PAIRS: readonly Pair[] = [
-  ...pairs("foreground", [...TEXT_SURFACES, "code-surface"], TEXT_CONTRAST),
+  ...pairs("foreground", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("muted", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("danger", TEXT_SURFACES, TEXT_CONTRAST),
   ...pairs("experience-ink", TEXT_SURFACES, TEXT_CONTRAST),
@@ -83,9 +74,6 @@ const PAIRS: readonly Pair[] = [
   ...pairs("on-accent", ["accent"], TEXT_CONTRAST),
   // The highlighted item of a menu stands out from the menu.
   ...pairs("accent", ["surface"], BOUNDARY_CONTRAST),
-  ...CODE_COLORS.flatMap((code) =>
-    pairs(code, ["code-surface"], TEXT_CONTRAST),
-  ),
   ...pairs("line", TEXT_SURFACES, BOUNDARY_CONTRAST),
   ...pairs("focus", TEXT_SURFACES, BOUNDARY_CONTRAST),
   ...pairs("label-ink", ["background", "field", "surface"], TEXT_CONTRAST),

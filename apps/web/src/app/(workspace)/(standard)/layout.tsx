@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from "react";
-import { PageWorkspace } from "@/components/page-workspace.tsx";
 import { PageFrame } from "@/components/ui/page-frame.tsx";
+import { PageWorkspace } from "@/components/ui/page-workspace.tsx";
 
 export default function RouteLayout({
   children,

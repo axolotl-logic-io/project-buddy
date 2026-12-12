@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MonsterArt } from "@/components/monster-art.tsx";
 import { FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import { circleAt, titleOf } from "@/experience/experience.ts";
@@ -162,14 +163,19 @@ function ExperienceFeedback({
       {children}
       <div
         aria-label={EXPERIENCE_COPY.heading}
-        className="experience-feedback"
+        className="pointer-events-none fixed inset-x-1.5 top-trail-feedback z-30 flex justify-end sm:inset-x-(--header-gutter) lg:quest-panel-open:end-quest-feedback"
         role="status"
       >
         {gain !== undefined && (
-          <FormStatus key={gain.revision} announce={false} icon="sparkle">
+          <FormStatus
+            key={gain.revision}
+            announce={false}
+            icon="sparkle"
+            layout="banner"
+          >
             {gain.experience > 0 && (
-              <span className="icon-line text-experience">
-                <Icon name="sparkle" />
+              <span className="flex items-start gap-0.5 text-experience sm:gap-2">
+                <Icon name="sparkle" size="banner" />
                 {EXPERIENCE_COPY.worth(gain.experience)}
               </span>
             )}
@@ -182,8 +188,8 @@ function ExperienceFeedback({
               </span>
             )}
             {gain.healing > 0 && (
-              <span className="icon-line text-heal">
-                <Icon name="heart" />
+              <span className="flex items-start gap-0.5 text-heal sm:gap-2">
+                <Icon name="heart" size="banner" />
                 {EXPERIENCE_COPY.healthRestored(gain.healing)}
               </span>
             )}
@@ -192,11 +198,10 @@ function ExperienceFeedback({
                 className="inline-flex items-center gap-1 text-health"
                 key={monster.id}
               >
-                <span
-                  aria-label={monster.name}
-                  className="monster-art"
-                  data-monster={monster.id}
-                  role="img"
+                <MonsterArt
+                  layout="feedback"
+                  label={monster.name}
+                  monster={monster}
                 />
                 {EXPERIENCE_COPY.damageDealt(amount)}
               </span>
@@ -206,11 +211,7 @@ function ExperienceFeedback({
                 className="inline-flex items-center gap-1 text-experience"
                 key={monster.id}
               >
-                <span
-                  aria-hidden="true"
-                  className="monster-art"
-                  data-monster={monster.id}
-                />
+                <MonsterArt layout="feedback" monster={monster} />
                 {EXPERIENCE_COPY.slew(monster.name)}
               </span>
             ))}

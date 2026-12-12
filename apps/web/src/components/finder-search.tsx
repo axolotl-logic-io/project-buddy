@@ -43,7 +43,7 @@ function focusOnSlash(
   fieldRef.current?.focus();
 }
 
-// A finder's search, as on Quests and the Grimoire: "/" reaches it from
+// The Quests finder's search: "/" reaches it from
 // anywhere but a field, Escape empties it, and Clear does once it holds a
 // search.
 function FinderSearch({
@@ -87,12 +87,13 @@ function FinderSearch({
     [onValueChange],
   );
   return (
-    <search className="quest-finder-search">
+    <search className="flex min-w-0 items-center gap-2.5 rounded-control border border-line bg-field ps-3 pe-1 text-muted focus-within:border-primary focus-within:text-foreground focus-within:ring-2 focus-within:ring-primary/25">
       <Icon name="search" />
       <input
         aria-label={label}
         aria-keyshortcuts={FINDER_COPY.searchKey}
         autoComplete="off"
+        className="min-h-(--target-size) min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none"
         onChange={type}
         onKeyDown={clearOnEscape}
         placeholder={placeholder}
@@ -100,11 +101,15 @@ function FinderSearch({
         type="search"
         value={value}
       />
-      {value === "" && <kbd>{FINDER_COPY.searchKey}</kbd>}
+      {value === "" && (
+        <kbd className="me-2 rounded-control border border-line px-1.5 font-mono text-muted text-xs">
+          {FINDER_COPY.searchKey}
+        </kbd>
+      )}
       {value !== "" && (
         <button
           aria-label={FINDER_COPY.clear}
-          className="quest-finder-clear"
+          className="grid size-(--target-size) shrink-0 place-items-center rounded-control text-muted hover:text-foreground"
           onClick={clear}
           type="button"
         >

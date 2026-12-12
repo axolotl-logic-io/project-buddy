@@ -4,7 +4,6 @@
   "private": true,
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@streamdown/code": "2.0.0",
     "@vercel/functions": "^3.11.3",
     "docx": "9.16.2",
     "drizzle-orm": "^0.45.4",
@@ -15,8 +14,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sharp": "^0.35.5",
-    "shiki": "4.5.0",
-    "streamdown": "2.7.0",
+    "tailwind-merge": "3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

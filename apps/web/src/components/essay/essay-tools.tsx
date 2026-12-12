@@ -16,17 +16,20 @@ function EssayTools({
 }): JSX.Element {
   const { count, days, today, wordsToExperience } = view;
   return (
-    <div className="essay-tools">
-      <p className="essay-tools-count">
+    <div className="grid min-w-0 gap-2">
+      <p className="font-heading font-semibold text-2xl tabular-nums [&>span]:font-normal [&>span]:text-sm [&>span]:italic">
         {ESSAY_COPY.wordCount(count)} <span>{ESSAY_COPY.wordUnit(count)}</span>
       </p>
-      <p className="essay-tools-progress">
+      <p className="text-muted">
         {ESSAY_COPY.writingProgress(
           signedWords(days.at(-1)?.total ?? 0),
           wordsToExperience,
         )}
       </p>
-      <table aria-label={ESSAY_COPY.dayTotals}>
+      <table
+        className="[&_td]:border-line/50 [&_td]:border-b [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-line/50 [&_th]:border-b [&_th]:px-2 [&_th]:py-1.5"
+        aria-label={ESSAY_COPY.dayTotals}
+      >
         <tbody>
           {days.toReversed().map(({ date, total }) => {
             let label = longWeekdayOf(date);
@@ -34,17 +37,27 @@ function EssayTools({
               label = ESSAY_COPY.today;
             }
             return (
-              <tr key={date} data-current={date === today}>
-                <th scope="row">
+              <tr
+                className="data-[current=true]:bg-period-current"
+                key={date}
+                data-current={date === today}
+              >
+                <th className="text-start font-normal" scope="row">
                   <time dateTime={date}>{label}</time>
                 </th>
-                <td>{signedWords(total)}</td>
+                <td className="text-end font-semibold tabular-nums">
+                  {signedWords(total)}
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <Button asChild={true} variant="secondary">
+      <Button
+        asChild={true}
+        className="mt-2 w-full justify-center"
+        variant="secondary"
+      >
         <Link href={essayExportPath(address)}>{ESSAY_COPY.export}</Link>
       </Button>
     </div>

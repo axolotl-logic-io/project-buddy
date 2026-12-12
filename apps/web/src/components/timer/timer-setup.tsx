@@ -9,6 +9,8 @@ import { useRememberedDurations } from "@/components/timer/remembered-durations.
 import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { SelectField } from "@/components/ui/field.tsx";
+import { FieldHint } from "@/components/ui/field-hint.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 import type { UserId } from "@/ids.ts";
 import {
@@ -187,9 +189,7 @@ function TimerSettings({
   return (
     <div className="flex flex-col gap-5" data-settling={settling}>
       {fields}
-      <div className="ornamented-divider" aria-hidden="true">
-        <span className="ornament" data-ornament="divider" />
-      </div>
+      <FolioDivider />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Button
@@ -199,9 +199,7 @@ function TimerSettings({
           >
             {TIMER_COPY.start}
           </Button>
-          <p className="field-hint" id={startHintId}>
-            {TIMER_COPY.startHint}
-          </p>
+          <FieldHint id={startHintId}>{TIMER_COPY.startHint}</FieldHint>
         </div>
         <div className="flex flex-col gap-2">
           <Button
@@ -212,9 +210,7 @@ function TimerSettings({
           >
             {TIMER_COPY.joinGlobal}
           </Button>
-          <p className="field-hint" id={globalHintId}>
-            {TIMER_COPY.joinGlobalHint}
-          </p>
+          <FieldHint id={globalHintId}>{TIMER_COPY.joinGlobalHint}</FieldHint>
         </div>
       </div>
     </div>

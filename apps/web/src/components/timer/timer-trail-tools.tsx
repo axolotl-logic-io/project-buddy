@@ -6,11 +6,10 @@ import { PanelLink } from "@/components/site-panel.tsx";
 import { SoundChoices } from "@/components/sound-choices.tsx";
 import { StreamUrlGenerator } from "@/components/timer/stream-url-generator.tsx";
 import { TimerPreferences } from "@/components/timer/timer-preferences.tsx";
-import { useTimerPresence } from "@/components/timer/use-timer-presence.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { PanelLabel, PanelRows } from "@/components/ui/panel-section.tsx";
 import type { SoundKind } from "@/sounds/sound-effects.ts";
-import type { TimerPresence } from "@/timer/presence.ts";
 import { TIMER_PATH, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 
@@ -34,18 +33,6 @@ const COPY_STATUS: Readonly<Record<CopyResult, string>> = {
   copied: TIMER_COPY.copied,
   failed: TIMER_COPY.copyFailed,
 };
-
-// What the trail says of the others following the schedule: nothing until
-// the first report answers.
-function othersText(presence: TimerPresence | undefined): string {
-  if (presence === undefined) {
-    return "";
-  }
-  if (presence.kind === "unavailable") {
-    return TIMER_COPY.othersUnavailable;
-  }
-  return TIMER_COPY.others(presence.others);
-}
 
 // Copies the page's link, as a row in a group of panel rows. The button
 // says for a moment whether it could, and a hidden status line says it to a
@@ -87,17 +74,6 @@ function CopyLink(): JSX.Element {
   );
 }
 
-// How many others follow schedule, which reports the schedule as the
-// page's presence.
-function OthersFollowing({
-  schedule,
-}: {
-  readonly schedule: TimerSchedule;
-}): JSX.Element {
-  const presence = useTimerPresence(schedule);
-  return <p className="timer-others">{othersText(presence)}</p>;
-}
-
 // The ways to share a schedule: its link, and a Stream URL for a streaming
 // app, in a group named Share. Like Sounds beside it, the group has a
 // legend, not a heading, so the panel's headings don't depend on the page's.
@@ -107,34 +83,24 @@ function ShareSchedule({
   readonly schedule: TimerSchedule;
 }): JSX.Element {
   return (
-    <fieldset className="panel-section">
-      <legend className="panel-label">{TIMER_COPY.share}</legend>
-      <div className="panel-rows">
+    <fieldset className="m-0 mt-3 flex min-w-0 flex-col border-0 p-0">
+      <PanelLabel as="legend">{TIMER_COPY.share}</PanelLabel>
+      <PanelRows>
         <CopyLink />
         <StreamUrlGenerator initialSchedule={schedule} trigger="row" />
-      </div>
-      <p className="panel-hint">{TIMER_COPY.shareHint}</p>
+      </PanelRows>
+      <p className="px-2 pt-1 text-muted text-sm">{TIMER_COPY.shareHint}</p>
     </fieldset>
   );
 }
 
-// Presence stays in the trail; sharing and the timer's sound live in the
-// right panel. Signed-out visitors have the same preferences and sharing
-// actions.
 function TimerTrailTools({
   schedule,
-  signedIn,
 }: {
   readonly schedule: TimerSchedule;
-  readonly signedIn: boolean;
 }): JSX.Element {
-  let others: JSX.Element | undefined;
-  if (signedIn) {
-    others = <OthersFollowing schedule={schedule} />;
-  }
   return (
-    <div className="timer-trail-tools">
-      {others}
+    <div className="ms-auto flex min-w-min items-center gap-3 self-center">
       <TimerPreferences>
         <PanelLink href={TIMER_PATH}>{TIMER_COPY.startNewTimer}</PanelLink>
         <ShareSchedule schedule={schedule} />

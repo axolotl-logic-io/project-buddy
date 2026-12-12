@@ -332,7 +332,6 @@ const FIGHTS_COPY = {
   experienceGained: (amount: number): string =>
     `+${formatCount(amount)} experience`,
   healthLost: (amount: number): string => `−${formatCount(amount)} health`,
-  noEffects: "No change to health or experience.",
   effects: "Effects",
   meter: (monster: Monster): string =>
     `${monster.name}’s ${meterUnit(monster)}`,

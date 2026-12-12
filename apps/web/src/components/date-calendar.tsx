@@ -121,16 +121,20 @@ function DateCalendar({
   const weeks = monthWeeks(month);
   const [firstWeek = []] = weeks;
   return (
-    <fieldset className="date-calendar">
-      <legend className="date-calendar-label">{label}</legend>
-      <div className="date-calendar-box">
-        <div className="date-calendar-head">
-          <h3 id={headingId} className="date-calendar-month" aria-live="polite">
+    <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
+      <legend className="p-0 font-medium text-sm">{label}</legend>
+      <div className="grid min-w-0 gap-1 rounded-control border border-line/50 p-1.5">
+        <div className="flex items-center gap-1 ps-1.5">
+          <h3
+            id={headingId}
+            className="me-auto font-heading font-semibold text-base"
+            aria-live="polite"
+          >
             {monthName(month)}
           </h3>
           <Button
             variant="quiet"
-            className="date-calendar-turn"
+            className="min-w-(--target-size) justify-center text-muted hover:text-foreground"
             aria-label={COPY.previousMonth}
             title={COPY.previousMonth}
             onClick={previous}
@@ -139,7 +143,7 @@ function DateCalendar({
           </Button>
           <Button
             variant="quiet"
-            className="date-calendar-turn"
+            className="min-w-(--target-size) justify-center text-muted hover:text-foreground"
             aria-label={COPY.nextMonth}
             title={COPY.nextMonth}
             onClick={next}
@@ -149,7 +153,7 @@ function DateCalendar({
         </div>
         <table
           ref={gridRef}
-          className="date-calendar-grid"
+          className="w-full table-fixed border-collapse"
           aria-labelledby={headingId}
           aria-describedby={keysId}
         >
@@ -160,7 +164,7 @@ function DateCalendar({
                   key={day}
                   scope="col"
                   abbr={weekdayOf(day)}
-                  className="date-calendar-weekday"
+                  className="pb-0.5 text-center font-semibold text-muted text-xs"
                 >
                   {weekdayOf(day).slice(0, 1)}
                 </th>
@@ -180,10 +184,10 @@ function DateCalendar({
                     tabIndex = 0;
                   }
                   return (
-                    <td key={day} className="date-calendar-cell">
+                    <td key={day} className="p-px text-center">
                       <button
                         type="button"
-                        className="date-calendar-day"
+                        className="min-h-(--target-size) w-full min-w-6 cursor-pointer rounded-control text-sm tabular-nums hover:bg-field focus-visible:outline-2 focus-visible:outline-focus aria-pressed:bg-primary aria-pressed:font-bold aria-pressed:text-on-primary aria-pressed:hover:bg-primary aria-[current=date]:inset-ring aria-[current=date]:inset-ring-accent aria-[current=date]:font-semibold data-[outside=true]:text-muted"
                         data-day={day}
                         data-outside={monthStart(day) !== month}
                         aria-label={dayWords(day, today).name}

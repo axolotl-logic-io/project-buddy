@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from "react";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { Panel } from "@/components/ui/panel.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 
 function SettingsSection({
   id,
@@ -14,17 +15,15 @@ function SettingsSection({
 }): JSX.Element {
   const headingId = `${id}-heading`;
   return (
-    <section
+    <Panel
+      as="section"
       id={id}
       aria-labelledby={headingId}
-      className={`panel flex flex-col ${spacing}`}
+      className={`flex flex-col ${spacing}`}
     >
-      <FrameCorners />
-      <h2 id={headingId} className="section-heading">
-        {heading}
-      </h2>
+      <Heading id={headingId}>{heading}</Heading>
       {children}
-    </section>
+    </Panel>
   );
 }
 

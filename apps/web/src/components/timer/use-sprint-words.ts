@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
-import { parseFollowedTimers } from "@/components/timer/followed-timers.ts";
 import { useSavedWords } from "@/essays/saved-words.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import { sprintStartMs, type TimerSchedule } from "@/timer/schedule.ts";
 import { readSprintWordsAction } from "@/timer/sprint-action.ts";
-import { type SprintWords, sameSchedule } from "@/timer/sprints.ts";
+import {
+  type FollowedTimer,
+  type SprintWords,
+  sameSchedule,
+} from "@/timer/sprints.ts";
 
 interface SprintRead {
   readonly account: UserId;
   readonly questId: QuestId | undefined;
-  readonly following: string;
+  readonly history: readonly FollowedTimer[];
   readonly saved: string;
   readonly day: number;
   readonly words: SprintWords | undefined;
@@ -17,7 +20,7 @@ interface SprintRead {
 
 function useSprintWords(
   account: UserId | undefined,
-  following: string,
+  history: readonly FollowedTimer[] | undefined,
   questId?: QuestId,
 ): SprintWords | undefined {
   const saved = useSavedWords();
@@ -28,7 +31,7 @@ function useSprintWords(
     read !== undefined &&
     read.account === account &&
     read.questId === questId &&
-    read.following === following;
+    read.history === history;
   if (matches) {
     ({ words } = read);
   }
@@ -46,24 +49,25 @@ function useSprintWords(
   useEffect(() => {
     if (
       account === undefined ||
-      following === "" ||
+      history === undefined ||
       (matches && read.saved === saved && read.day === day)
     ) {
       return;
     }
+    const timers = history;
     let active = true;
     async function refresh(user: UserId): Promise<void> {
       try {
         const answer = await readSprintWordsAction({
           account: user,
           questId,
-          timers: parseFollowedTimers(following),
+          timers,
         });
         if (active) {
           setRead({
             account: user,
             questId,
-            following,
+            history: timers,
             saved,
             day,
             words: answer,
@@ -77,7 +81,7 @@ function useSprintWords(
     return (): void => {
       active = false;
     };
-  }, [account, questId, following, saved, day, matches, read]);
+  }, [account, questId, history, saved, day, matches, read]);
   return words;
 }
 

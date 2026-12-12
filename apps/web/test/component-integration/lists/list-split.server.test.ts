@@ -4,10 +4,7 @@
 
 import { describe, expect, test } from "vitest";
 import { readExperience } from "@/experience/experience-store.ts";
-import {
-  readListItemsNow,
-  writeListContents,
-} from "@/lists/list-item-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
 import {
   addInvitee,
@@ -15,7 +12,10 @@ import {
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
+import {
+  testData,
+  writeAndReadList,
+} from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 
 describe("list split", () => {
@@ -33,31 +33,10 @@ describe("list split", () => {
     const [list] = await readLists(owner.id, quest.id);
     requireTestCondition(list !== undefined, "Missing list");
     const listId = list.id;
-    // In turn, so the list items keep this order.
-    await ["Mix", "Shop for flour and yeast", "Bake"].reduce(
-      async (previous, text) => {
-        await previous;
-        await writeListContents(owner.id, quest.id, listId, {
-          kind: "add",
-          text,
-        });
-      },
-      Promise.resolve(),
-    );
-    const [mix, shop, bake] = await readListItemsNow(
-      owner.id,
-      quest.id,
-      listId,
-    );
-    requireTestCondition(
-      mix !== undefined && shop !== undefined && bake !== undefined,
-      "Missing tasks",
-    );
-    await writeListContents(owner.id, quest.id, listId, {
-      kind: "recurring",
-      id: shop.id,
-      cadence: "weekly",
-    });
+    const data = testData(owner);
+    const mix = await data.task(quest, "Mix");
+    const shop = await data.task(quest, "Shop for flour and yeast", "weekly");
+    const bake = await data.task(quest, "Bake");
     const split = {
       kind: "split" as const,
       id: shop.id,
@@ -65,7 +44,7 @@ describe("list split", () => {
     };
     const outsiders = await Promise.all(
       [pending, removed].map((outsider) =>
-        writeListContents(outsider.id, quest.id, listId, split),
+        writeAndReadList(outsider.id, quest.id, listId, split),
       ),
     );
 
@@ -75,14 +54,14 @@ describe("list split", () => {
     ]);
     expect(
       (
-        await writeListContents(member.id, quest.id, listId, {
+        await writeAndReadList(member.id, quest.id, listId, {
           ...split,
           texts: ["Shop for flour", " "],
         })
       ).result,
     ).toBe("invalid-text");
 
-    const saved = await writeListContents(member.id, quest.id, listId, split);
+    const saved = await writeAndReadList(member.id, quest.id, listId, split);
 
     // The first part keeps the task, and the rest follow it with new numbers,
     // repeating as it does.
@@ -98,7 +77,7 @@ describe("list split", () => {
     const version = saved.list?.version;
     requireTestCondition(version !== undefined, "Missing change version");
 
-    const undone = await writeListContents(owner.id, quest.id, listId, {
+    const undone = await writeAndReadList(owner.id, quest.id, listId, {
       kind: "undo",
       version,
     });
@@ -111,7 +90,7 @@ describe("list split", () => {
 
     const redoVersion = undone.list?.version;
     requireTestCondition(redoVersion !== undefined, "Missing redo version");
-    const redone = await writeListContents(owner.id, quest.id, listId, {
+    const redone = await writeAndReadList(owner.id, quest.id, listId, {
       kind: "redo",
       version: redoVersion,
     });
@@ -126,13 +105,13 @@ describe("list split", () => {
     const [list] = await readLists(owner.id, quest.id);
     requireTestCondition(list !== undefined, "Missing list");
     const listId = list.id;
-    await writeListContents(owner.id, quest.id, listId, {
+    await writeAndReadList(owner.id, quest.id, listId, {
       kind: "add",
       text: "Wash and dry",
     });
     const [wash] = await readListItemsNow(owner.id, quest.id, listId);
     requireTestCondition(wash !== undefined, "Missing task");
-    const saved = await writeListContents(owner.id, quest.id, listId, {
+    const saved = await writeAndReadList(owner.id, quest.id, listId, {
       kind: "split",
       id: wash.id,
       texts: ["Wash", "Dry"],
@@ -143,7 +122,7 @@ describe("list split", () => {
       dry !== undefined && version !== undefined,
       "Missing split",
     );
-    await writeListContents(owner.id, quest.id, listId, {
+    await writeAndReadList(owner.id, quest.id, listId, {
       kind: "check",
       id: dry.id,
       checkedOff: true,
@@ -151,7 +130,7 @@ describe("list split", () => {
 
     expect(
       (
-        await writeListContents(owner.id, quest.id, listId, {
+        await writeAndReadList(owner.id, quest.id, listId, {
           kind: "undo",
           version,
         })

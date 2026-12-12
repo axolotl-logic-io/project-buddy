@@ -7,15 +7,15 @@ import { readLists } from "@/lists/list-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LIST_ITEM_PAGE_COPY } from "@/ui/copy/list-item-page.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUESTS_COPY } from "@/ui/copy/quests.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { test as base } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
-import { named } from "../support/stable/named.ts";
+import { containing, named } from "../support/stable/named.ts";
 import {
   click,
   fill,
@@ -162,9 +162,6 @@ test.describe("use_case_quest_lists", () => {
     await expect(menu.getByRole("menuitem")).toHaveText([
       LISTS_COPY.editListItem("task"),
       LISTS_COPY.split("task").title,
-      "Repeat daily",
-      "Repeat weekly",
-      "Repeat monthly",
       MOVE.menu,
       LISTS_COPY.removeListItem("task"),
     ]);
@@ -172,15 +169,15 @@ test.describe("use_case_quest_lists", () => {
     await expect(menu.getByText("Move to", { exact: false })).toHaveCount(0);
   });
 
-  test("edit opens the inline editor", async ({ account, page, pages }) => {
+  test("edit opens the task dialog", async ({ account, page, pages }) => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
     await click(
       menu.getByRole(...named("menuitem", LISTS_COPY.editListItem("task"))),
     );
     const editor = page
-      .getByRole(...named("list", LISTS_COPY.types.task))
-      .getByRole(...named("textbox", LISTS_COPY.editListItem("task")));
+      .getByRole(...named("dialog", LISTS_COPY.editListItem("task")))
+      .getByRole("textbox");
     await expect(editor).toHaveValue(PHRASEBOOK);
     await expect(editor).toBeFocused();
   });
@@ -214,10 +211,9 @@ test.describe("use_case_quest_lists", () => {
     ).toBeVisible();
     await open(page, pages.ideas);
     const ideas = page.getByRole(...named("list", "Ideas"));
-    await expect(ideas.getByRole("listitem")).toHaveText([
-      "Read more poetry",
-      PHRASEBOOK,
-    ]);
+    await expect(ideas.getByRole("listitem")).toHaveText(
+      ["Read more poetry", PHRASEBOOK].map(containing),
+    );
   });
 
   test("canceling with the button or Escape leaves the list item in place", async ({
@@ -249,12 +245,14 @@ test.describe("use_case_quest_lists", () => {
     );
     await expect(page).toHaveURL(pages.portugueseTasks);
     const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
-    await expect(tasks.getByRole("listitem")).toHaveText([
-      "Review flashcards",
-      "Listen to the podcast",
-      "Chapter 3 exercises",
-      PHRASEBOOK,
-    ]);
+    await expect(tasks.getByRole("listitem")).toHaveText(
+      [
+        "Review flashcards",
+        "Listen to the podcast",
+        "Chapter 3 exercises",
+        PHRASEBOOK,
+      ].map(containing),
+    );
     const menu = await openMenu(page);
     await expect(
       menu.getByText(LISTS_COPY.taskNumber(PHRASEBOOK_NUMBER), { exact: true }),
@@ -268,7 +266,16 @@ test.describe("use_case_quest_lists", () => {
   }) => {
     await logIn(page, account, pages.tasks);
     const menu = await openMenu(page);
-    await click(menu.getByRole(...named("menuitem", "Repeat weekly")));
+    const title = LISTS_COPY.editListItem("task");
+    await click(menu.getByRole(...named("menuitem", title)));
+    const dialog = page.getByRole(...named("dialog", title));
+    await click(dialog.getByRole(...named("button", "Repeat: One-off")));
+    await click(page.getByRole(...named("menuitemradio", "Repeat weekly")));
+    await click(dialog.getByRole(...named("button", LISTS_COPY.saveEdit)));
+    await expect(dialog).toBeHidden();
+    await expect(
+      task(page).getByRole(...named("img", CADENCE_COPY.repeats("weekly"))),
+    ).toBeVisible();
     await click(
       task(page).getByRole(...named("checkbox", LISTS_COPY.checkOff)),
     );
@@ -387,7 +394,13 @@ test.describe("use_case_move_list", () => {
     ).toHaveAttribute("href", pages.portuguese);
     await expect(
       page.getByRole(
-        ...named("link", LIST_ITEM_PAGE_COPY.link("Read more poetry", 0).label),
+        ...named(
+          "button",
+          EDITABLE_LIST_COPY.edit(
+            LISTS_COPY.editListItem("plain"),
+            "Read more poetry",
+          ),
+        ),
       ),
     ).toBeVisible();
     await open(page, pages.portuguese);

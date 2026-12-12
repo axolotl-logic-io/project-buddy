@@ -6,12 +6,11 @@ import type * as EssayActions from "@/essays/essay-actions.ts";
 import type * as EssayStore from "@/essays/essay-store.ts";
 import type * as EssayWordStore from "@/essays/essay-word-store.ts";
 import type * as ListItemStore from "@/lists/list-item-store.ts";
-import type * as PerformanceActions from "@/performances/performance-actions.ts";
 import type * as MembershipActions from "@/quests/membership-actions.ts";
 import type * as MembershipStore from "@/quests/membership-store.ts";
 import type * as QuestIndexStore from "@/quests/quest-index-store.ts";
-import type * as RiteActions from "@/rites/rite-actions.ts";
 import type * as StreakStore from "@/streaks/streak-store.ts";
+import { DEFAULT_THEME_ATTRIBUTES } from "@/themes/theme-choice.ts";
 import type * as SprintAction from "@/timer/sprint-action.ts";
 import type * as ZoteroActions from "@/zotero/zotero-actions.ts";
 import "./src/app/globals.css";
@@ -131,6 +130,10 @@ HTMLMediaElement.prototype.play = function playMuted(
 };
 
 beforeEach(({ onTestFailed }) => {
+  // Component tests skip RootLayout, which supplies these theme tokens.
+  for (const [name, value] of Object.entries(DEFAULT_THEME_ATTRIBUTES)) {
+    document.documentElement.setAttribute(name, value);
+  }
   keepRunnerPageStill();
   focusTestPage();
   localStorage.clear();
@@ -144,14 +147,6 @@ beforeEach(({ onTestFailed }) => {
 
 // The site panel's Quick Note dialog and a quest's Quick Notes tab reach these
 // from every signed-in page. Tests of those flows supply their own results.
-
-// A running timer reports its presence as it opens, so a test that runs
-// one supplies the answer.
-vi.mock(import("@/timer/presence-action.ts"), () => ({
-  reportTimerPresenceAction: vi.fn<
-    typeof import("@/timer/presence-action.ts").reportTimerPresenceAction
-  >(unmocked("reportTimerPresenceAction")),
-}));
 
 vi.mock(import("@/timer/sprint-action.ts"), () => ({
   readSprintWordsAction: vi.fn<typeof SprintAction.readSprintWordsAction>(
@@ -186,11 +181,18 @@ vi.mock(import("@/quests/membership-store.ts"), () => ({
   ),
 }));
 
-vi.mock(import("@/lists/list-store.ts"), () => ({
-  readLists: vi.fn<typeof import("@/lists/list-store.ts").readLists>(() =>
-    Promise.resolve([]),
-  ),
-}));
+vi.mock(import("@/lists/list-store.ts"), () => {
+  const readLists = vi.fn<typeof import("@/lists/list-store.ts").readLists>(
+    () => Promise.resolve([]),
+  );
+  return {
+    readLists,
+    readQuestList: vi.fn<typeof import("@/lists/list-store.ts").readQuestList>(
+      async (user, questId, listId) =>
+        (await readLists(user, questId)).find(({ id }) => id === listId),
+    ),
+  };
+});
 
 vi.mock(import("@/lists/list-pin-store.ts"), () => ({
   readListPins: vi.fn<typeof import("@/lists/list-pin-store.ts").readListPins>(
@@ -219,16 +221,7 @@ vi.mock(import("@/lists/list-actions.ts"), () => ({
   >(unmocked("saveListAction")),
 }));
 
-vi.mock(import("@/lists/rename-list-action.ts"), () => ({
-  renameListAction: vi.fn<
-    typeof import("@/lists/rename-list-action.ts").renameListAction
-  >(unmocked("renameListAction")),
-}));
-
 vi.mock(import("@/lists/list-item-store.ts"), () => ({
-  readListItem: vi.fn<typeof ListItemStore.readListItem>(
-    unmocked("readListItem"),
-  ),
   readListItems: vi.fn<typeof ListItemStore.readListItems>(() =>
     Promise.resolve([]),
   ),
@@ -241,60 +234,6 @@ vi.mock(import("@/lists/list-item-actions.ts"), () => ({
   changeListItemAction: vi.fn<
     typeof import("@/lists/list-item-actions.ts").changeListItemAction
   >(unmocked("changeListItemAction")),
-}));
-
-vi.mock(import("@/lists/list-item-note-store.ts"), () => ({
-  readListItemNotes: vi.fn<
-    typeof import("@/lists/list-item-note-store.ts").readListItemNotes
-  >(unmocked("readListItemNotes")),
-}));
-
-vi.mock(import("@/lists/list-item-note-actions.ts"), () => ({
-  changeListItemNoteAction: vi.fn<
-    typeof import("@/lists/list-item-note-actions.ts").changeListItemNoteAction
-  >(unmocked("changeListItemNoteAction")),
-}));
-
-vi.mock(import("@/performances/performance-store.ts"), () => ({
-  listPerformances: vi.fn<
-    typeof import("@/performances/performance-store.ts").listPerformances
-  >(() => Promise.resolve([])),
-  readPerformanceMessages: vi.fn<
-    typeof import("@/performances/performance-store.ts").readPerformanceMessages
-  >(() => Promise.resolve([])),
-}));
-
-vi.mock(import("@/rites/rite-store.ts"), () => ({
-  listRites: vi.fn<typeof import("@/rites/rite-store.ts").listRites>(() =>
-    Promise.resolve([]),
-  ),
-  readRite: vi.fn<typeof import("@/rites/rite-store.ts").readRite>(() =>
-    Promise.resolve(undefined),
-  ),
-}));
-
-vi.mock(import("@/performances/performance-actions.ts"), () => ({
-  startPerformanceAction: vi.fn<
-    typeof PerformanceActions.startPerformanceAction
-  >(unmocked("startPerformanceAction")),
-  stopPerformanceAction: vi.fn<typeof PerformanceActions.stopPerformanceAction>(
-    unmocked("stopPerformanceAction"),
-  ),
-  sendMessageAction: vi.fn<typeof PerformanceActions.sendMessageAction>(
-    unmocked("sendMessageAction"),
-  ),
-}));
-
-vi.mock(import("@/rites/rite-actions.ts"), () => ({
-  saveRiteAction: vi.fn<typeof RiteActions.saveRiteAction>(
-    unmocked("saveRiteAction"),
-  ),
-  copyRiteAction: vi.fn<typeof RiteActions.copyRiteAction>(
-    unmocked("copyRiteAction"),
-  ),
-  changeRiteAction: vi.fn<typeof RiteActions.changeRiteAction>(
-    unmocked("changeRiteAction"),
-  ),
 }));
 
 vi.mock(import("@/lists/quick-add-actions.ts"), () => ({
@@ -319,9 +258,6 @@ vi.mock(import("@/streaks/streak-add-store.ts"), () => ({
 
 vi.mock(import("@/streaks/streak-store.ts"), () => ({
   readTaskHistory: vi.fn<typeof StreakStore.readTaskHistory>(() =>
-    Promise.resolve(undefined),
-  ),
-  readTaskHistoryNow: vi.fn<typeof StreakStore.readTaskHistoryNow>(() =>
     Promise.resolve(undefined),
   ),
   readRecurringTasks: vi.fn<typeof StreakStore.readRecurringTasks>(() =>
@@ -383,12 +319,12 @@ vi.mock(import("@/tasks/task-search-store.ts"), () => ({
 // of those pages supply their own answers; by default a quest has no
 // Zotero Collection lists and the user hasn't connected Zotero.
 vi.mock(import("@/zotero/zotero-list-store.ts"), () => ({
-  readZoteroLists: vi.fn<
-    typeof import("@/zotero/zotero-list-store.ts").readZoteroLists
-  >(() => Promise.resolve([])),
   readZoteroList: vi.fn<
     typeof import("@/zotero/zotero-list-store.ts").readZoteroList
   >(() => Promise.resolve(undefined)),
+  readZoteroReferences: vi.fn<
+    typeof import("@/zotero/zotero-list-store.ts").readZoteroReferences
+  >(() => Promise.resolve([])),
 }));
 vi.mock(import("@/zotero/zotero-connection.ts"), () => ({
   readZoteroSetup: vi.fn<
@@ -396,9 +332,9 @@ vi.mock(import("@/zotero/zotero-connection.ts"), () => ({
   >(() => Promise.resolve({ kind: "not-connected" })),
 }));
 vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
-  buryZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.buryZoteroReferenceAction
-  >(unmocked("buryZoteroReferenceAction")),
+  changeZoteroReferenceAction: vi.fn<
+    typeof ZoteroActions.changeZoteroReferenceAction
+  >(unmocked("changeZoteroReferenceAction")),
   connectZoteroAction: vi.fn<typeof ZoteroActions.connectZoteroAction>(
     unmocked("connectZoteroAction"),
   ),
@@ -411,12 +347,6 @@ vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
   disconnectZoteroAction: vi.fn<typeof ZoteroActions.disconnectZoteroAction>(
     unmocked("disconnectZoteroAction"),
   ),
-  markZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.markZoteroReferenceAction
-  >(unmocked("markZoteroReferenceAction")),
-  moveZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.moveZoteroReferenceAction
-  >(unmocked("moveZoteroReferenceAction")),
   saveZoteroNoteAction: vi.fn<typeof ZoteroActions.saveZoteroNoteAction>(
     unmocked("saveZoteroNoteAction"),
   ),
@@ -434,6 +364,7 @@ vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
 vi.mock(import("@/essays/essay-store.ts"), () => ({
   readEssayExport: vi.fn<typeof EssayStore.readEssayExport>(),
   readEssayOutline: vi.fn<typeof EssayStore.readEssayOutline>(),
+  readEssaySummary: vi.fn<typeof EssayStore.readEssaySummary>(),
   readParagraphEditor: vi.fn<typeof EssayStore.readParagraphEditor>(),
 }));
 

@@ -1,6 +1,0 @@
-@layer roles {
-  /* The status gets the remaining width and can wrap below the buttons. */
-  .quick-add-foot {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-}

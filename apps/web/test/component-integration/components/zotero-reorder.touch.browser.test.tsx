@@ -12,7 +12,7 @@ import { ZoteroListPage } from "@/components/zotero/zotero-list-page.tsx";
 import { LIST_ID } from "@/lists/list.ts";
 import { REORDER_COPY } from "@/ui/copy/reorder.ts";
 import { ZOTERO_REFERENCE_ID } from "@/zotero/zotero.ts";
-import { moveZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
+import { changeZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
 import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import {
@@ -47,7 +47,7 @@ describe("Zotero reference order", () => {
   beforeEach(() => setViewport(NARROWEST_VIEWPORT));
 
   afterEach(() => {
-    vi.mocked(moveZoteroReferenceAction).mockReset();
+    vi.mocked(changeZoteroReferenceAction).mockReset();
   });
 
   test("a tapped handle takes focus, is big enough to press and doesn't scroll the page", {
@@ -99,7 +99,7 @@ describe("Zotero reference order", () => {
     await commands.tap(handle.selector);
 
     await expect.element(handle).toHaveFocus();
-    expect(moveZoteroReferenceAction).not.toHaveBeenCalled();
+    expect(changeZoteroReferenceAction).not.toHaveBeenCalled();
 
     const bounds = await boxOf(handle);
 

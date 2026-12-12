@@ -5,11 +5,9 @@ import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { pinList } from "@/lists/list-pin-store.ts";
-import { readLists, saveList } from "@/lists/list-store.ts";
+import { saveList } from "@/lists/list-store.ts";
 import { localDate } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
-import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { TALLIES_COPY } from "@/ui/copy/tallies.ts";
@@ -17,7 +15,6 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { named } from "../support/stable/named.ts";
 import {
-  check as checkControl,
   click,
   fill,
   measureVisibility,
@@ -31,8 +28,6 @@ const TASK = "Order seeds";
 const TALLY = "Waterings";
 const TALLY_LIST = "Tallies";
 const NEW_QUEST = "Lighthouse new quest";
-const RITE = "Lighthouse rite";
-const RITE_NAME = /^Lighthouse rite/u;
 const QUEST_PATH = /\/quests\/[^/?]+$/u;
 
 interface Action {
@@ -99,30 +94,6 @@ async function addTask(page: Page): Promise<Action> {
   );
 }
 
-function messageBox(page: Page): Locator {
-  return page.getByRole(...named("textbox", PERFORMANCE_COPY.message));
-}
-
-async function startPerformance(page: Page): Promise<Action> {
-  await click(button(page, QUEST_OVERVIEW_COPY.performRiteOn("Tasks")));
-  const dialog = page.getByRole(
-    ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
-  );
-  await checkControl(dialog.getByRole(...named("radio", RITE_NAME)));
-  return visible(button(dialog, PERFORMANCE_COPY.start), messageBox(page));
-}
-
-async function sendMessage(page: Page): Promise<Action> {
-  const start = await startPerformance(page);
-  await click(start.target);
-  await start.outcome();
-  await fill(messageBox(page), "Plant tomatoes");
-  return visible(
-    button(page, PERFORMANCE_COPY.send),
-    page.getByText("Noted.", { exact: true }),
-  );
-}
-
 function startTimer(page: Page): Action {
   return visible(
     button(page, TIMER_COPY.start),
@@ -166,8 +137,6 @@ const ACTIONS: Record<
   "uncheck-task": { page: "home", prepare: unmark },
   "increment-tally": { page: "overview", prepare: incrementTally },
   "quick-add-task": { page: "home", prepare: addTask },
-  "start-performance": { page: "overview", prepare: startPerformance },
-  "send-performance-message": { page: "overview", prepare: sendMessage },
   "start-timer": { page: "timer", prepare: startTimer },
   "start-quest": { page: "quests", prepare: startQuest },
 };
@@ -178,23 +147,16 @@ async function seedAction(
   owner: Parameters<typeof saveList>[0],
 ): Promise<string> {
   const quest = await testData.quest(QUEST);
-  const task = await testData.task(quest, TASK);
   const { [action]: target } = ACTIONS;
   if (action === "check-off-task" || action === "uncheck-task") {
-    const [list] = await readLists(owner, quest.id);
-    if (list === undefined) {
-      throw new Error("The quest has no Tasks list");
-    }
-    await writeListContents(owner, quest.id, list.id, {
-      kind: "recurring",
-      id: task.id,
-      cadence: "daily",
-    });
+    const task = await testData.task(quest, TASK, "daily");
     const yesterday = await testDatabaseTime(-1);
     await getDb()
       .update(listItems)
       .set({ createdAt: yesterday, recurringSince: yesterday })
       .where(eq(listItems.id, task.id));
+  } else {
+    await testData.task(quest, TASK);
   }
   if (action === "increment-tally") {
     const list = await saveList(owner, quest.id, {
@@ -216,10 +178,6 @@ async function seedAction(
     if ((await pinList(owner, quest.id, list.id, true)) !== "saved") {
       throw new Error("Could not pin the tally list");
     }
-    return `/quests/${quest.id}`;
-  }
-  if (target.page === "overview") {
-    await testData.rite(RITE);
     return `/quests/${quest.id}`;
   }
   if (target.page === "home") {

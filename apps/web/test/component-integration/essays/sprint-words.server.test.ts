@@ -3,14 +3,13 @@ import { saveTimeZone } from "@/accounts/users-store.ts";
 import { saveParagraph } from "@/essays/essay-store.ts";
 import { readSprintWords } from "@/essays/sprint-word-store.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { saveList } from "@/lists/list-store.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { changeFollowedTimer } from "@/timer/sprints.ts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
-import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
+import { savedParagraph, testEssay } from "./essay-test-kit.ts";
 
 const MIDNIGHT = Date.parse("2026-11-15T08:00:00Z");
 const MINUTE = 60_000;
@@ -44,33 +43,16 @@ describe("sprint words", () => {
     const quest = await testData(owner).quest("Rivers");
     const other = await testData(writer).quest("Mountains");
     await addMember(owner, quest.id, writer);
-    const essay = await saveList(owner.id, quest.id, {
-      type: "essay",
-      name: "Rivers Remembered",
-    });
-    const second = await saveList(writer.id, other.id, {
-      type: "essay",
-      name: "A Mountain",
-    });
-    requireTestCondition(
-      typeof essay === "object" &&
-        "id" in essay &&
-        typeof second === "object" &&
-        "id" in second,
-      "Essays were not created",
+    const address = await testEssay(owner.id, quest.id, "Rivers Remembered");
+    const otherEssay = await testEssay(writer.id, other.id, "A Mountain");
+    const { id, version } = savedParagraph(
+      await saveParagraph(
+        writer.id,
+        address,
+        { text: "one two three four five six" },
+        at(-1),
+      ),
     );
-    const address = { essayId: essay.id, questId: quest.id };
-    const first = await saveParagraph(
-      writer.id,
-      address,
-      { text: "one two three four five six" },
-      at(-1),
-    );
-    requireTestCondition(
-      first.kind === "saved" && first.current !== undefined,
-      "First paragraph was not saved",
-    );
-    const { id, version } = first.current;
     const before = changeFollowedTimer(
       [],
       BEFORE_MIDNIGHT,
@@ -115,12 +97,7 @@ describe("sprint words", () => {
       { text: "another person's words" },
       at(1),
     );
-    await saveParagraph(
-      writer.id,
-      { essayId: second.id, questId: other.id },
-      { text: "Elsewhere" },
-      at(2),
-    );
+    await saveParagraph(writer.id, otherEssay, { text: "Elsewhere" }, at(2));
     await saveParagraph(writer.id, address, { text: "new work" }, at(2));
     await saveParagraph(
       writer.id,

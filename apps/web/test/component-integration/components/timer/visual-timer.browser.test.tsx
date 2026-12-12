@@ -6,12 +6,12 @@ import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import InvalidTimerPage from "@/app/(workspace)/timer/[...invalid]/page.tsx";
 import TimerPage from "@/app/(workspace)/timer/[work]/[break]/[start]/page.tsx";
+import TimerLayout from "@/app/(workspace)/timer/layout.tsx";
 import { PageHeader } from "@/components/page-header.tsx";
 import { TimerDisplay } from "@/components/timer/timer-display.tsx";
+import { TimerPageBody } from "@/components/timer/timer-page-body.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
-import { TimerFrame } from "@/components/ui/page-frame.tsx";
 import { USER_ID } from "@/ids.ts";
-import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
@@ -37,6 +37,7 @@ import {
   T,
   timerIllustration,
 } from "../../../support/timer/timer-test-kit.tsx";
+import { inWorkspace } from "../../app/workspace-test-kit.tsx";
 import { applyTheme } from "../../themes/theme-test-kit.ts";
 
 vi.mock(
@@ -53,7 +54,6 @@ vi.mock(import("@/auth/current-user.ts"), () => ({
       name: "Wren",
       accountState: "signed_up",
       timeZone: "UTC",
-      ritesEnabled: false,
     }),
   ),
 }));
@@ -83,7 +83,6 @@ const NARROW_TIMER_VIEWPORT: ViewportSize = {
   height: LAPTOP_VIEWPORT.height,
 };
 const SHORT_TIMER_VIEWPORT: ViewportSize = { width: PHONE_PX, height: 440 };
-const OTHERS = 3;
 const PHONE_LAYOUTS = [
   { colorScheme: "light", width: NARROWEST_PX },
   { colorScheme: "light", width: PHONE_PX },
@@ -161,10 +160,6 @@ describe("visual Timer", () => {
   beforeEach(() => {
     sessionStorage.clear();
     pushTimerRoute.mockReset();
-    vi.mocked(reportTimerPresenceAction).mockResolvedValue({
-      kind: "count",
-      others: 0,
-    });
   });
 
   describe("Feature: Visual work and break timer", () => {
@@ -287,7 +282,6 @@ describe("visual Timer", () => {
 
       await expect.element(phaseHeading("Break")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("04:00");
-      expect(reportTimerPresenceAction).toHaveBeenLastCalledWith(FIFTY_TEN);
     });
 
     describe("use_case_timer_join_global", () => {
@@ -360,38 +354,6 @@ describe("visual Timer", () => {
       );
     });
 
-    test("continues through a timer presence failure", {
-      tags: ["feedback-recovery"],
-    }, async () => {
-      vi.mocked(reportTimerPresenceAction).mockRejectedValueOnce(
-        new Error("offline"),
-      );
-      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
-
-      await expect
-        .element(page.getByText(TIMER_COPY.othersUnavailable))
-        .toBeVisible();
-
-      await expect
-        .element(page.getByText(TIMER_COPY.others(0)))
-        .not.toBeInTheDocument();
-
-      returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
-
-      await expect.element(phaseHeading("Break")).toBeVisible();
-      await expect.element(countdown()).toHaveTextContent("10:00");
-
-      vi.mocked(reportTimerPresenceAction).mockResolvedValueOnce({
-        kind: "count",
-        others: OTHERS,
-      });
-      returnToTabAt(minutesAfter(FIFTY_TEN, WORK + 1));
-
-      await expect
-        .element(page.getByText(TIMER_COPY.others(OTHERS)))
-        .toBeVisible();
-    });
-
     test.each([
       { work: "50", break: "", start: "0" },
       { work: "fifty", break: "10", start: "0" },
@@ -445,18 +407,16 @@ describe("visual Timer", () => {
         await render(
           <div className="flex min-h-dvh flex-col">
             <PageHeader />
-            <main className="flex flex-1 flex-col">
-              <div className="workspace-frame">
-                <TimerFrame>
-                  <div className="workspace-content">
-                    <TimerDisplay
-                      clock={halfMinuteIntoWork}
-                      schedule={FIFTY_TEN}
-                    />
-                  </div>
-                </TimerFrame>
-              </div>
-            </main>
+            {inWorkspace(
+              <TimerLayout>
+                <TimerPageBody running={true}>
+                  <TimerDisplay
+                    clock={halfMinuteIntoWork}
+                    schedule={FIFTY_TEN}
+                  />
+                </TimerPageBody>
+              </TimerLayout>,
+            )}
           </div>,
         );
         const next = page.getByText(TIMER_COPY.next("break"), { exact: true });

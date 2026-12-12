@@ -1,10 +1,17 @@
 import type { JSX, ReactNode } from "react";
-import { TimerFrame } from "@/components/ui/page-frame.tsx";
+import { PageFrame } from "@/components/ui/page-frame.tsx";
 
 export default function TimerLayout({
   children,
 }: {
   readonly children: ReactNode;
 }): JSX.Element {
-  return <TimerFrame>{children}</TimerFrame>;
+  return (
+    <PageFrame
+      layout="flush"
+      className="page-frame-timer motion-safe:timer-panel-slides:transition-panel-gutter lg:timer-panel-open:pe-(--site-panel-width)"
+    >
+      {children}
+    </PageFrame>
+  );
 }

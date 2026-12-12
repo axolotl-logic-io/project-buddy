@@ -2,12 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { User } from "@/accounts/users-store.ts";
 import { changeQuestStatusAction } from "@/app/(workspace)/quests/status-actions.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { newPerformanceId } from "@/ids.ts";
 import { readLists } from "@/lists/list-store.ts";
-import {
-  listPerformances,
-  startPerformance,
-} from "@/performances/performance-store.ts";
 import type { QuestStatus, StatusActionState } from "@/quests/quest-status.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
@@ -17,7 +12,6 @@ import {
   addMember,
   addRemovedMember,
 } from "../../support/quests/quest-members-test-kit.ts";
-import { requireTestCondition } from "../../support/test-condition.ts";
 import { testData } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
 import { formOf } from "../test-database/form-test-kit.ts";
@@ -206,23 +200,12 @@ describe("quest status", () => {
   );
 
   test.each(["owner", "member"] as const)(
-    "use_case_change_quest_status: the %s changes status during an active performance",
+    "use_case_change_quest_status: the %s changes and restores a shared quest's status",
     async (role) => {
       const [owner, member] = await Promise.all([testUser(), testUser()]);
       const quest = await testData(owner).quest();
       await addMember(owner, quest.id, member);
       const users: Readonly<Record<typeof role, User>> = { owner, member };
-      const [list] = await readLists(owner.id, quest.id);
-      requireTestCondition(list !== undefined, "Missing list");
-      const performance = await startPerformance(owner.id, quest.id, {
-        id: newPerformanceId(),
-        listId: list.id,
-        riteId: "capture",
-      });
-      requireTestCondition(
-        performance !== undefined,
-        "The performance did not start",
-      );
       await signIn(users[role]);
 
       await expect(
@@ -243,9 +226,6 @@ describe("quest status", () => {
         kind: "saved",
         change: { revision: 3 },
       });
-      await expect(listPerformances(owner.id, quest.id)).resolves.toMatchObject(
-        [{ id: performance.id, endedAt: null }],
-      );
     },
   );
 });

@@ -13,14 +13,18 @@ function DateLeaf({
 }): JSX.Element {
   return (
     <span
-      className="date-leaf"
+      className="group/date-leaf flex w-10 shrink-0 flex-col overflow-hidden rounded-control border border-line bg-surface text-center"
       data-past={words.past}
       role="img"
       aria-label={label}
       aria-hidden={label === undefined || undefined}
     >
-      <span className="date-leaf-month">{words.month}</span>
-      <span className="date-leaf-day">{words.dayOfMonth}</span>
+      <span className="bg-primary font-bold text-month-label text-on-primary uppercase tracking-month-label group-data-[past=true]/date-leaf:bg-muted group-data-[past=true]/date-leaf:text-surface">
+        {words.month}
+      </span>
+      <span className="py-0.5 font-bold font-heading text-foreground text-lg leading-tight">
+        {words.dayOfMonth}
+      </span>
     </span>
   );
 }

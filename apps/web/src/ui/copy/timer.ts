@@ -6,14 +6,6 @@ import { MINUTES_PER_HOUR } from "@/timer/schedule.ts";
 import { pageTitle } from "@/ui/copy/site.ts";
 import { formatCount } from "./count.ts";
 
-// "1 other" or "3 others".
-function othersHere(others: number): string {
-  if (others === 1) {
-    return "1 other";
-  }
-  return `${formatCount(others)} others`;
-}
-
 // A duration in minutes as an option names it, with its hours when it is
 // whole hours.
 function minutesLabel(minutes: number): string {
@@ -78,9 +70,6 @@ export const TIMER_COPY = {
   thisSprint: (words: number): string => `${sprintWords(words)} this sprint`,
   // What a screen reader hears once, as each phase begins.
   phaseStarted: (kind: keyof typeof PHASES): string => `${PHASES[kind]} time.`,
-  // The count of others in the trail band.
-  others: (others: number): string => `${othersHere(others)} here`,
-  othersUnavailable: "Unknown others",
   startNewTimer: "Start new timer",
   // The Timer preferences group that holds Copy link and Make Stream URL.
   share: "Share",

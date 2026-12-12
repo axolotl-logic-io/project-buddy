@@ -510,5 +510,5 @@ function failureRates(lines: readonly ResultLine[]): TestRate[] {
     .toSorted((a, b) => b.rate - a.rate || a.test.localeCompare(b.test));
 }
 
-export type { Outcome, ResultLine, RunInfo, TestRate };
+export type { ResultLine, RunInfo, TestRate };
 export { failureRates, KILLED_EXIT, RESULT_LINE, readRun, TIMEOUT_EXIT };

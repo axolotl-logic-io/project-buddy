@@ -9,7 +9,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { readQuestToday } from "./date-store.ts";
 import { ITEM_LIST_TYPE, LIST_ID } from "./list.ts";
 import { LIST_ITEM_DAY } from "./list-item.ts";
-import { quickAdd } from "./list-item-store.ts";
+import { writeListContents } from "./list-item-store.ts";
 import { readLists } from "./list-store.ts";
 
 type QuickAddResult =
@@ -77,11 +77,12 @@ async function saveQuickAdd(request: unknown): Promise<QuickAddResult> {
     return { kind: "problem", text: QUICK_ADD_COPY.problem(checked.problem) };
   }
   const { questId, listId } = input;
-  const result = await quickAdd(
-    user.id,
-    { questId, listId },
-    { text: checked.text, day: input.day, checkedOff: input.checkedOff },
-  );
+  const { result } = await writeListContents(user.id, questId, listId, {
+    kind: "quick-add",
+    checkedOff: input.checkedOff,
+    text: checked.text,
+    day: input.day,
+  });
   if (result === "invalid-text") {
     return { kind: "problem", text: QUICK_ADD_COPY.tooLongForList };
   }

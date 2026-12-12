@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: false,
+  // The session gate needs to distinguish a segment prefetch from navigation.
+  skipProxyUrlNormalize: true,
   // `next dev` would otherwise write its Next.js rules into apps/web/AGENTS.md
   // whenever it detects an AI coding agent. The agent rules live in the root
   // AGENTS.md instead.

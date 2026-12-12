@@ -9,7 +9,6 @@ import type { Plugin, ViteUserConfig } from "vitest/config";
 // app's own imports: Vitest and @vitejs/plugin-react add theirs.
 const PREBUNDLED_DEPS: string[] = [
   "@base-ui/react/combobox",
-  "@streamdown/code",
   "@vercel/functions",
   "culori",
   "drizzle-orm",
@@ -32,8 +31,7 @@ const PREBUNDLED_DEPS: string[] = [
   "radix-ui",
   "react-dom/client",
   "react-dom/server",
-  "streamdown",
-  "shiki/langs",
+  "tailwind-merge",
   "vitest-browser-react",
   "zod",
 ];

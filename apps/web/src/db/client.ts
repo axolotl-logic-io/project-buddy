@@ -11,7 +11,6 @@ import { logAppError } from "../errors/error-log.ts";
 
 interface QueryRows<Row> {
   rows: Row[];
-  rowCount: number | null;
 }
 
 // The result fields callers share; driver metadata stays here.

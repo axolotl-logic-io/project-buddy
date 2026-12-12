@@ -7,6 +7,7 @@ import {
   LONGEST_MINUTES,
   msUntilNextSecond,
   parseTimerSchedule,
+  sprintStartMs,
   type TimerSchedule,
   timerPath,
   timerPhaseAt,
@@ -43,6 +44,7 @@ describe("a timer's phase", () => {
   test("starts with the whole work period", () => {
     expect(at(0)).toStrictEqual({
       kind: "work",
+      startMs: T,
       remainingMs: WORK * MS_PER_MINUTE,
       elapsedFraction: 0,
     });
@@ -51,6 +53,7 @@ describe("a timer's phase", () => {
   test("enters a full break at exactly the end of work", () => {
     expect(at(WORK)).toStrictEqual({
       kind: "break",
+      startMs: T + WORK * MS_PER_MINUTE,
       remainingMs: BREAK * MS_PER_MINUTE,
       elapsedFraction: 0,
     });
@@ -62,6 +65,7 @@ describe("a timer's phase", () => {
   test("enters a full work period at exactly the end of each cycle", () => {
     expect(at(CYCLE)).toStrictEqual({
       kind: "work",
+      startMs: T + CYCLE * MS_PER_MINUTE,
       remainingMs: WORK * MS_PER_MINUTE,
       elapsedFraction: 0,
     });
@@ -91,9 +95,13 @@ describe("a timer's phase", () => {
       kind: "break",
       remainingMs: (global.breakMinutes - PARTWAY) * MS_PER_MINUTE,
     });
-    expect(timerPhaseAt(global, T)).toStrictEqual(
-      timerPhaseAt(global, T + globalCycle * MS_PER_MINUTE),
-    );
+    expect(
+      at(globalCycle + global.workMinutes + PARTWAY, global),
+    ).toMatchObject({
+      kind: "break",
+      startMs: (globalCycle + global.workMinutes) * MS_PER_MINUTE,
+      remainingMs: (global.breakMinutes - PARTWAY) * MS_PER_MINUTE,
+    });
   });
 
   test("counts a start a little ahead of the clock as now, and one further ahead as not started", () => {
@@ -104,10 +112,33 @@ describe("a timer's phase", () => {
   });
 
   test("next shows a new second when its remaining time crosses one", () => {
-    expect(msUntilNextSecond(FIFTY_TEN, T)).toBe(MS_PER_SECOND);
-    expect(msUntilNextSecond(FIFTY_TEN, T + QUARTER_SECOND_MS)).toBe(
+    const startMs = T + QUARTER_SECOND_MS;
+    const schedule = { ...FIFTY_TEN, startMs };
+
+    expect(msUntilNextSecond(schedule, T)).toBe(MS_PER_SECOND);
+    expect(msUntilNextSecond(schedule, startMs)).toBe(MS_PER_SECOND);
+    expect(msUntilNextSecond(schedule, startMs + QUARTER_SECOND_MS)).toBe(
       MS_PER_SECOND - QUARTER_SECOND_MS,
     );
+  });
+});
+
+describe("a timer's period start", () => {
+  test("finds the current period and sprint across cycle boundaries", () => {
+    const workStart = T + 2 * CYCLE * MS_PER_MINUTE;
+    const breakStart = workStart + WORK * MS_PER_MINUTE;
+
+    expect(
+      timerPhaseAt(FIFTY_TEN, workStart + PARTWAY * MS_PER_MINUTE),
+    ).toMatchObject({ startMs: workStart });
+    expect(timerPhaseAt(FIFTY_TEN, breakStart)).toMatchObject({
+      startMs: breakStart,
+    });
+    expect(sprintStartMs(FIFTY_TEN, breakStart)).toBe(workStart);
+  });
+
+  test("does not count a sprint during the clock skew allowance", () => {
+    expect(sprintStartMs(FIFTY_TEN, T - HALF_MINUTE_MS)).toBeUndefined();
   });
 });
 
@@ -167,6 +198,7 @@ describe("a timer link", () => {
 
     expect(timerPhaseAt(longest, workMs)).toStrictEqual({
       kind: "break",
+      startMs: workMs,
       remainingMs: workMs,
       elapsedFraction: 0,
     });

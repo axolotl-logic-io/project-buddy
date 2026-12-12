@@ -1,18 +1,17 @@
 // The streaks of a quest's recurring tasks: the date of a moment in the
 // owner's time zone, the day, week or month that holds it, each task's
-// streak and its chain, the missed periods that end them, and Home's table.
+// streak, the missed periods that end them, and Home's table.
 
 import { describe, expect, test } from "vitest";
 import {
   addPeriods,
   type Cadence,
   localDate,
-  MAX_STREAK_LINKS,
   markRows,
   periodOf,
   sharedDates,
   sharedPeriods,
-  streakChains,
+  streakLengths,
   type TaskHistory,
   type TrackedTask,
   withMark,
@@ -24,8 +23,10 @@ const SKETCH = 2;
 const DAY_MS = 86_400_000;
 // Home's table's dates: a week, ending today.
 const WEEK = 7;
-// More days than a chain shows links for.
+// Longer than the periods visible on Home.
 const LONG_STREAK = 44;
+const FOUR_PRIOR_DAYS = 4;
+const TWO_PRIOR_PERIODS = 2;
 
 function history(
   checkOffs: Readonly<Record<number, readonly string[]>>,
@@ -78,63 +79,45 @@ describe("localDate", () => {
   });
 });
 
-describe("streakChains", () => {
+describe("streakLengths", () => {
   test("counts the days up to yesterday until today's check-off, then today too", () => {
     const checkOffs = history({
       [STRETCH]: ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19"],
     });
 
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
-    ).toStrictEqual({
-      cadence: "daily",
-      streak: 4,
-      doneNow: false,
-      links: 5,
-      earned: 4,
-    });
+      streakLengths(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
+    ).toBe(FOUR_PRIOR_DAYS);
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, true)]).get(STRETCH),
-    ).toStrictEqual({
-      cadence: "daily",
-      streak: 5,
-      doneNow: true,
-      links: 5,
-      earned: 4,
-    });
+      streakLengths(checkOffs, [tracked(STRETCH, true)]).get(STRETCH),
+    ).toBe(FOUR_PRIOR_DAYS + 1);
   });
 
   test("a day missed yesterday ends the streak", () => {
     const checkOffs = history({ [STRETCH]: daysBefore(2).slice(0, 1) });
 
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
-    ).toMatchObject({ streak: 0 });
+      streakLengths(checkOffs, [tracked(STRETCH, false)]).get(STRETCH),
+    ).toBe(0);
   });
 
   test("each task keeps its own streak", () => {
-    const chains = streakChains(
+    const lengths = streakLengths(
       history({ [STRETCH]: daysBefore(2), [SKETCH]: daysBefore(1) }),
       [tracked(STRETCH, true), tracked(SKETCH, false)],
     );
 
-    expect(chains.get(STRETCH)).toMatchObject({ streak: 3 });
-    expect(chains.get(SKETCH)).toMatchObject({ streak: 1 });
+    expect(lengths.get(STRETCH)).toBe(TWO_PRIOR_PERIODS + 1);
+    expect(lengths.get(SKETCH)).toBe(1);
   });
 
-  test("a long streak shows only its most recent links", () => {
-    const chain = streakChains(
+  test("a long streak counts every consecutive period", () => {
+    const chain = streakLengths(
       history({ [STRETCH]: daysBefore(LONG_STREAK) }),
       [tracked(STRETCH, true)],
     ).get(STRETCH);
 
-    expect(chain).toStrictEqual({
-      cadence: "daily",
-      streak: LONG_STREAK + 1,
-      doneNow: true,
-      links: MAX_STREAK_LINKS,
-      earned: MAX_STREAK_LINKS - 1,
-    });
+    expect(chain).toBe(LONG_STREAK + 1);
   });
 
   test("a weekly task counts weeks, with any day of each week", () => {
@@ -145,21 +128,15 @@ describe("streakChains", () => {
     });
 
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, false, ADDED, "weekly")]).get(
+      streakLengths(checkOffs, [tracked(STRETCH, false, ADDED, "weekly")]).get(
         STRETCH,
       ),
-    ).toStrictEqual({
-      cadence: "weekly",
-      streak: 2,
-      doneNow: false,
-      links: 3,
-      earned: 2,
-    });
+    ).toBe(2);
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, true, ADDED, "weekly")]).get(
+      streakLengths(checkOffs, [tracked(STRETCH, true, ADDED, "weekly")]).get(
         STRETCH,
       ),
-    ).toMatchObject({ streak: 3, doneNow: true });
+    ).toBe(TWO_PRIOR_PERIODS + 1);
   });
 
   test("a monthly task counts months, and a month without a check-off ends it", () => {
@@ -168,10 +145,10 @@ describe("streakChains", () => {
     });
 
     expect(
-      streakChains(checkOffs, [tracked(STRETCH, true, ADDED, "monthly")]).get(
+      streakLengths(checkOffs, [tracked(STRETCH, true, ADDED, "monthly")]).get(
         STRETCH,
       ),
-    ).toMatchObject({ cadence: "monthly", streak: 3, doneNow: true });
+    ).toBe(TWO_PRIOR_PERIODS + 1);
   });
 });
 

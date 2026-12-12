@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "react-doctor/unused-export": "warn",
+    "react-doctor/unused-file": "warn",
+    "react-doctor/unused-type": "warn"
+  }
+}

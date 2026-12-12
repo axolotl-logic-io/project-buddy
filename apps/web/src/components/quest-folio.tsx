@@ -11,19 +11,27 @@ import {
   useState,
 } from "react";
 import { AllListsTable } from "@/components/all-lists-table.tsx";
+import { EditableScroll } from "@/components/editable-scroll.tsx";
 import { EssayListSection } from "@/components/essay/essay-list-section.tsx";
-import { FolioDivider } from "@/components/folio-divider.tsx";
 import type { FolioList, PinChanger } from "@/components/folio-list.ts";
 import { NewListDialog } from "@/components/new-list-dialog.tsx";
 import type { NewListZotero } from "@/components/new-list-zotero.ts";
-import { QuestListSection } from "@/components/quest-list-section.tsx";
+import {
+  ScrollCount,
+  ScrollCountSeparator,
+} from "@/components/scroll-heading.tsx";
+import { FolioDivider } from "@/components/ui/folio-divider.tsx";
+import {
+  FolioSection,
+  FolioSectionHeading,
+} from "@/components/ui/folio-section.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
 import {
   ReorderableItem,
   ReorderableList,
-} from "@/components/ui/reorderable-list.tsx";
-import { ZoteroListSection } from "@/components/zotero/zotero-list-section.tsx";
+} from "@/components/ui/placement.tsx";
+import { PinnedZoteroReferences } from "@/components/zotero/zotero-references.tsx";
 import { withUpdateFeedback } from "@/errors/action-error.ts";
 import type { QuestId } from "@/ids.ts";
 import { LIST_ID, type ListId } from "@/lists/list.ts";
@@ -38,8 +46,7 @@ import {
   pinRows,
   withPinChange,
 } from "@/lists/list-pin-layout.ts";
-import type { Rite } from "@/rites/rite.ts";
-import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
+import type { LocalDate } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 
@@ -54,9 +61,7 @@ function PinnedLists({
   questId,
   pinned,
   moveQuests,
-  history,
   tallies,
-  rites,
   today,
   hasLists,
   onPin,
@@ -65,9 +70,7 @@ function PinnedLists({
   readonly questId: QuestId;
   readonly pinned: readonly (readonly FolioList[])[];
   readonly moveQuests: readonly MoveQuest[];
-  readonly history: TaskHistory | undefined;
   readonly tallies: TallyQuest | undefined;
-  readonly rites: readonly Rite[] | undefined;
   readonly today: LocalDate | undefined;
   // Whether the quest has any list to pin, which the hint needs.
   readonly hasLists: boolean;
@@ -81,31 +84,28 @@ function PinnedLists({
   const headingId = useId();
   const count = pinned.flat().length;
   return (
-    <section aria-labelledby={headingId} className="pinned">
-      <div className="folio-head">
-        <h3 className="folio-heading" id={headingId}>
-          {PINNED_COPY.title}
-          <span className="folio-heading-count">
-            {" "}
-            <span aria-hidden={true} className="list-section-dot" />{" "}
+    <FolioSection aria-labelledby={headingId}>
+      <div className="after:border-t-(length:--rule-width) flex flex-wrap items-baseline gap-x-2 after:min-w-4 after:flex-1 after:self-center after:border-line/45">
+        <FolioSectionHeading id={headingId}>
+          {PINNED_COPY.title}{" "}
+          <ScrollCount className="text-sm">
             {PINNED_COPY.count(count)}
-          </span>
-        </h3>
+          </ScrollCount>
+        </FolioSectionHeading>
         {count > 1 && (
-          <p className="folio-hint">
-            <span aria-hidden={true} className="list-section-dot" />{" "}
-            {PINNED_COPY.dragHint.before} <Icon name="grip" />{" "}
-            {PINNED_COPY.dragHint.after}
+          <p className="inline-flex items-baseline gap-1 font-body font-normal text-muted text-sm normal-case tracking-normal [&_.icon]:self-center">
+            <ScrollCountSeparator /> {PINNED_COPY.dragHint.before}{" "}
+            <Icon name="grip" /> {PINNED_COPY.dragHint.after}
           </p>
         )}
       </div>
       {count === 0 && hasLists && (
-        <p className="folio-empty">{PINNED_COPY.none}</p>
+        <p className="text-muted text-sm">{PINNED_COPY.none}</p>
       )}
-      <div className="pinned-columns">
+      <div className="@container">
         <ReorderableList
           label={PINNED_COPY.title}
-          className="pinned-lists"
+          className="@folio:tile-columns-two grid grid-cols-folio-tiles items-start gap-3"
           layout="tiles"
           onMove={onMove}
         >
@@ -123,23 +123,23 @@ function PinnedLists({
                 );
               } else if (zotero === undefined) {
                 card = (
-                  <QuestListSection
+                  <EditableScroll
+                    view="pinned"
                     questId={questId}
                     list={list}
                     contents={contents}
                     moveQuests={moveQuests}
                     href={href}
-                    history={history}
                     tallies={tallies}
-                    rites={rites}
                     today={today}
                     onPin={onPin}
                   />
                 );
               } else {
                 card = (
-                  <ZoteroListSection
-                    zotero={zotero}
+                  <PinnedZoteroReferences
+                    list={list}
+                    references={zotero}
                     href={href}
                     onPin={onPin}
                   />
@@ -149,7 +149,7 @@ function PinnedLists({
                 <ReorderableItem
                   key={list.id}
                   id={list.id}
-                  className="pinned-item"
+                  className="group/pinned-tile flex min-w-0 flex-col @folio:data-[tile-paired=false]:col-span-full data-drop-edge:after:pointer-events-none data-drop-edge:after:absolute data-[drop-edge=above]:after:inset-x-0 data-[drop-edge=below]:after:inset-x-0 data-[drop-edge=left]:after:inset-y-0 data-[drop-edge=right]:after:inset-y-0 data-[drop-edge=above]:after:top-0 data-[drop-edge=right]:after:right-0 data-[drop-edge=below]:after:bottom-0 data-[drop-edge=left]:after:left-0 data-drop-edge:after:z-10 data-[drop-edge=above]:after:h-1 data-[drop-edge=below]:after:h-1 data-[drop-edge=left]:after:w-1 data-[drop-edge=right]:after:w-1 data-drop-edge:after:rounded-control data-drop-edge:after:bg-primary"
                   tileLabel={list.name}
                   data-tile-paired={row.length === 2}
                 >
@@ -160,7 +160,7 @@ function PinnedLists({
           )}
         </ReorderableList>
       </div>
-    </section>
+    </FolioSection>
   );
 }
 
@@ -171,20 +171,16 @@ function QuestFolio({
   questId,
   lists,
   pins: savedPins,
-  history,
   moveQuests = NO_MOVE_QUESTS,
   tallies,
-  rites,
   newListZotero,
   today,
 }: {
   readonly questId: QuestId;
   readonly lists: readonly FolioList[];
   readonly pins: readonly ListPin[];
-  readonly history: TaskHistory | undefined;
   readonly moveQuests?: readonly MoveQuest[];
   readonly tallies: TallyQuest | undefined;
-  readonly rites: readonly Rite[] | undefined;
   // Zotero setup in New list, for the quest's owner alone.
   readonly newListZotero: NewListZotero | undefined;
   // The quest's today, which its dates are shown against.
@@ -284,9 +280,7 @@ function QuestFolio({
         questId={questId}
         pinned={pinnedRows}
         moveQuests={moveQuests}
-        history={history}
         tallies={tallies}
-        rites={rites}
         today={today}
         hasLists={lists.length > 0}
         onPin={pin}

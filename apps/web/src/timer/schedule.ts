@@ -101,12 +101,13 @@ const DEFAULT_DURATIONS: TimerDurations = {
   breakMinutes: DEFAULT_BREAK_MINUTES,
 };
 
-// Where a timer is at one instant: its phase, how long is left of it, and
-// how much of it has passed, from 0 up to but not including 1. A schedule
+// Where a timer is at one instant: when its phase began, how long is left,
+// and how much has passed, from 0 up to but not including 1. A schedule
 // that starts further ahead than START_CLOCK_SKEW_MS has no phase yet.
 type TimerPhase =
   | {
       readonly kind: "work" | "break";
+      readonly startMs: number;
       readonly remainingMs: number;
       readonly elapsedFraction: number;
     }
@@ -150,11 +151,6 @@ function parseTimerMinutes(input: string): number | undefined {
   return MINUTES.safeParse(digits).data;
 }
 
-// A schedule as a request holds it, or undefined unless it is one.
-function parseTimerScheduleValue(value: unknown): TimerSchedule | undefined {
-  return SCHEDULE.safeParse(value).data;
-}
-
 // The link that opens schedule.
 function timerPath({
   workMinutes,
@@ -162,6 +158,12 @@ function timerPath({
   startMs,
 }: TimerSchedule): Route {
   return `/timer/${workMinutes}/${breakMinutes}/${startMs}`;
+}
+
+function timeIntoCycle(schedule: TimerSchedule, elapsedMs: number): number {
+  const cycleMs =
+    (schedule.workMinutes + schedule.breakMinutes) * MS_PER_MINUTE;
+  return Math.max(elapsedMs, 0) % cycleMs;
 }
 
 // Where schedule is at nowMs. The work period runs from each cycle's start
@@ -174,10 +176,12 @@ function timerPhaseAt(schedule: TimerSchedule, nowMs: number): TimerPhase {
   if (elapsedMs < -START_CLOCK_SKEW_MS) {
     return { kind: "not-started" };
   }
-  const intoCycle = Math.max(elapsedMs, 0) % (workMs + breakMs);
+  const intoCycle = timeIntoCycle(schedule, elapsedMs);
+  const cycleStartMs = Math.max(schedule.startMs, nowMs) - intoCycle;
   if (intoCycle < workMs) {
     return {
       kind: "work",
+      startMs: cycleStartMs,
       remainingMs: workMs - intoCycle,
       elapsedFraction: intoCycle / workMs,
     };
@@ -185,30 +189,10 @@ function timerPhaseAt(schedule: TimerSchedule, nowMs: number): TimerPhase {
   const intoBreak = intoCycle - workMs;
   return {
     kind: "break",
+    startMs: cycleStartMs + workMs,
     remainingMs: breakMs - intoBreak,
     elapsedFraction: intoBreak / breakMs,
   };
-}
-
-// When the phase at nowMs began, in milliseconds since the epoch, or
-// undefined before the schedule has started. A schedule joined in its
-// clock skew allowance began at its start.
-function phaseStartMs(
-  schedule: TimerSchedule,
-  nowMs: number,
-): number | undefined {
-  const phase = timerPhaseAt(schedule, nowMs);
-  if (phase.kind === "not-started") {
-    return undefined;
-  }
-  const workMs = schedule.workMinutes * MS_PER_MINUTE;
-  const cycleMs = workMs + schedule.breakMinutes * MS_PER_MINUTE;
-  const elapsedMs = Math.max(nowMs - schedule.startMs, 0);
-  const cycleStartMs = schedule.startMs + elapsedMs - (elapsedMs % cycleMs);
-  if (phase.kind === "work") {
-    return cycleStartMs;
-  }
-  return cycleStartMs + workMs;
 }
 
 // The start of the work period at nowMs, or the preceding work period
@@ -220,21 +204,15 @@ function sprintStartMs(
   if (nowMs < schedule.startMs) {
     return undefined;
   }
-  const phase = timerPhaseAt(schedule, nowMs);
-  const start = phaseStartMs(schedule, nowMs);
-  if (phase.kind === "break" && start !== undefined) {
-    return start - schedule.workMinutes * MS_PER_MINUTE;
-  }
-  return start;
+  return nowMs - timeIntoCycle(schedule, nowMs - schedule.startMs);
 }
 
 // How long until the phase at nowMs next shows a different whole second.
 function msUntilNextSecond(schedule: TimerSchedule, nowMs: number): number {
-  const phase = timerPhaseAt(schedule, nowMs);
-  if (phase.kind === "not-started") {
-    return MS_PER_SECOND;
-  }
-  return phase.remainingMs % MS_PER_SECOND || MS_PER_SECOND;
+  // Every period is a whole number of minutes, so its seconds line up
+  // with the schedule's start. A future start keeps the one-second retry.
+  const elapsedMs = Math.max(nowMs - schedule.startMs, 0);
+  return MS_PER_SECOND - (elapsedMs % MS_PER_SECOND);
 }
 
 // The presets and any extra lengths for a period, shortest first.
@@ -279,8 +257,6 @@ export {
   parseTimerDurations,
   parseTimerMinutes,
   parseTimerSchedule,
-  parseTimerScheduleValue,
-  phaseStartMs,
   SCHEDULE,
   sprintStartMs,
   TIMER_PATH,

@@ -4,12 +4,12 @@ function frameCorners(box: Element): {
   readonly corners: Element;
   readonly each: ReadonlyMap<string, Element>;
 } {
-  const corners = box.querySelector(":scope > .frame-corners");
+  const corners = box.querySelector(":scope > [data-frame-corners]");
   if (corners === null) {
     throw new Error("The framed box has no corner ornaments");
   }
   const each = new Map(
-    [...corners.querySelectorAll(":scope > .frame-corner")].map((corner) => [
+    [...corners.querySelectorAll(":scope > [data-corner]")].map((corner) => [
       corner.getAttribute("data-corner") ?? "",
       corner,
     ]),

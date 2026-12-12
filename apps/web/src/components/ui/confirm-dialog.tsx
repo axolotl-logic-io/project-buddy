@@ -9,8 +9,9 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/button.tsx";
-import { FrameCorners } from "@/components/ui/frame-corners.tsx";
+import { DialogShade, DialogSurface } from "@/components/ui/dialog-surface.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 
 // The modal <dialog> the element is in, if any. A modal dialog sits in the
 // browser's top layer, above anything portalled to the body.
@@ -39,7 +40,6 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   onConfirm,
-  confirmFocusId,
   focusHandledOnConfirm,
   variant = "primary",
 }: {
@@ -49,7 +49,6 @@ export function ConfirmDialog({
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly onConfirm: () => void;
-  readonly confirmFocusId?: string;
   readonly focusHandledOnConfirm?: boolean;
   readonly variant?: "primary" | "danger";
 }): JSX.Element {
@@ -69,20 +68,12 @@ export function ConfirmDialog({
   }, [onConfirm]);
   const restoreFocus = useCallback(
     (event: Event): void => {
-      if (
-        confirmedRef.current &&
-        (confirmFocusId !== undefined || focusHandledOnConfirm === true)
-      ) {
+      if (confirmedRef.current && focusHandledOnConfirm === true) {
         event.preventDefault();
-        if (confirmFocusId !== undefined) {
-          document
-            .querySelector<HTMLElement>(`#${CSS.escape(confirmFocusId)}`)
-            ?.focus();
-        }
       }
       confirmedRef.current = false;
     },
-    [confirmFocusId, focusHandledOnConfirm],
+    [focusHandledOnConfirm],
   );
   return (
     <AlertDialog.Root open={open} onOpenChange={changeOpen}>
@@ -90,14 +81,10 @@ export function ConfirmDialog({
         {trigger}
       </AlertDialog.Trigger>
       <AlertDialog.Portal container={container}>
-        <AlertDialog.Overlay className="dialog-overlay" />
-        <AlertDialog.Content
-          className="dialog-panel"
-          onCloseAutoFocus={restoreFocus}
-        >
-          <FrameCorners />
-          <AlertDialog.Title className="section-heading">
-            {title}
+        <DialogShade confirm={true} />
+        <DialogSurface kind="confirm" onCloseAutoFocus={restoreFocus}>
+          <AlertDialog.Title asChild={true}>
+            <Heading>{title}</Heading>
           </AlertDialog.Title>
           <AlertDialog.Description className="text-muted">
             {description}
@@ -113,7 +100,7 @@ export function ConfirmDialog({
               </Button>
             </AlertDialog.Action>
           </div>
-        </AlertDialog.Content>
+        </DialogSurface>
       </AlertDialog.Portal>
     </AlertDialog.Root>
   );

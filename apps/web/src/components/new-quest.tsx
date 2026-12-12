@@ -7,20 +7,19 @@ import {
   type SubmitEvent,
   startTransition,
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
   useTransition,
 } from "react";
 import { startQuestAction } from "@/app/(workspace)/quests/actions.ts";
-import { FormDialog } from "@/components/form-dialog.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { focusDialogStepStart } from "@/components/ui/dialog-step-focus.ts";
 import {
   DialogChoice,
+  DialogChoices,
   DialogStepFoot,
-  DialogStepMarks,
+  DialogStepForm,
+  StepDialog,
 } from "@/components/ui/dialog-steps.tsx";
 import { TextAreaField, TextField } from "@/components/ui/field.tsx";
 import { Alert } from "@/components/ui/form-message.tsx";
@@ -64,19 +63,15 @@ function TemplateStep({
     [onNext],
   );
   return (
-    <form className="dialog-step-form" onSubmit={next}>
-      <div
-        className="dialog-choices quest-template-choices"
+    <DialogStepForm onSubmit={next}>
+      <DialogChoices
+        className="min-w-0 grid-cols-1 gap-2.5"
+        label={NEW_QUEST_COPY.templateLegend}
         role="radiogroup"
-        aria-labelledby={`${groupId}-legend`}
       >
-        <span className="sr-only" id={`${groupId}-legend`}>
-          {NEW_QUEST_COPY.templateLegend}
-        </span>
         {QUEST_TEMPLATES.map(({ id, name, summary, icon, lists }) => (
           <DialogChoice
             key={id}
-            className="quest-template-choice"
             group={groupId}
             value={id}
             checked={id === templateId}
@@ -90,7 +85,7 @@ function TemplateStep({
             onChoose={onChoose}
           />
         ))}
-      </div>
+      </DialogChoices>
       <DialogStepFoot>
         <Dialog.Close asChild={true}>
           <Button variant="quiet">{NEW_QUEST_COPY.cancel}</Button>
@@ -100,7 +95,7 @@ function TemplateStep({
           <Icon name="chevron-right" />
         </Button>
       </DialogStepFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -148,12 +143,7 @@ function NewQuestForm({
     [onStart],
   );
   return (
-    <form
-      className="dialog-step-form"
-      ref={formRef}
-      noValidate={true}
-      onSubmit={start}
-    >
+    <DialogStepForm ref={formRef} noValidate={true} onSubmit={start}>
       <TextField
         autoComplete="off"
         defaultValue={entered.name}
@@ -177,7 +167,7 @@ function NewQuestForm({
       <DialogStepFoot backLabel={NEW_QUEST_COPY.back} onBack={back}>
         <Button type="submit">{NEW_QUEST_COPY.start}</Button>
       </DialogStepFoot>
-    </form>
+    </DialogStepForm>
   );
 }
 
@@ -196,24 +186,7 @@ function NewQuest(): JSX.Element {
   const [detailsShown, setDetailsShown] = useState<boolean>(false);
   const [entered, setEntered] = useState<Entered>(NOTHING_ENTERED);
   const [problem, setProblem] = useState<string | undefined>();
-  const stepRef = useRef<HTMLDivElement>(null);
-  const movedRef = useRef<boolean>(false);
   const submissionRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (movedRef.current) {
-      movedRef.current = false;
-      focusDialogStepStart(stepRef.current);
-    }
-  });
-  const focusOnOpen = useCallback(
-    (event: Event): void => {
-      if (!detailsShown) {
-        event.preventDefault();
-        focusDialogStepStart(stepRef.current);
-      }
-    },
-    [detailsShown],
-  );
   const changeOpen = useCallback(
     (next: boolean): void => {
       if (next && starting) {
@@ -229,11 +202,9 @@ function NewQuest(): JSX.Element {
     [starting],
   );
   const toDetails = useCallback((): void => {
-    movedRef.current = true;
     setDetailsShown(true);
   }, []);
   const back = useCallback((draft: Entered): void => {
-    movedRef.current = true;
     setEntered(draft);
     setDetailsShown(false);
   }, []);
@@ -304,13 +275,16 @@ function NewQuest(): JSX.Element {
     );
   }
   return (
-    <FormDialog
+    <StepDialog
       key={refusals}
       title={title}
       closeLabel={NEW_QUEST_COPY.close}
       open={open}
       onOpenChange={changeOpen}
-      onOpenAutoFocus={focusOnOpen}
+      focusFirstStep={true}
+      current={current}
+      label={NEW_QUEST_COPY.steps}
+      steps={STEPS}
       trigger={
         <Button
           aria-busy={starting}
@@ -322,15 +296,8 @@ function NewQuest(): JSX.Element {
         </Button>
       }
     >
-      <div className="dialog-step-form" ref={stepRef}>
-        <DialogStepMarks
-          current={current}
-          label={NEW_QUEST_COPY.steps}
-          steps={STEPS}
-        />
-        {step}
-      </div>
-    </FormDialog>
+      {step}
+    </StepDialog>
   );
 }
 

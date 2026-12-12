@@ -1,26 +1,24 @@
 import { describe, expect, test } from "vitest";
 import { NO_EVENTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
-import { QUEST_ID } from "@/ids.ts";
 import { LIST_ID } from "@/lists/list.ts";
-import {
-  readListContents,
-  readListItemsNow,
-  writeListContents,
-} from "@/lists/list-item-store.ts";
-import { readLists, saveList } from "@/lists/list-store.ts";
+import { readListItemsNow } from "@/lists/list-item-store.ts";
+import { readLists, readQuestList, saveList } from "@/lists/list-store.ts";
 import { QUICK_ADD_MAX_LENGTH } from "@/lists/quick-add.ts";
 import { listQuickAddQuests, saveQuickAdd } from "@/lists/quick-add-actions.ts";
-import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
-import { createQuest } from "@/quests/store.ts";
+import type { Quest } from "@/quests/store.ts";
 import { addDays } from "@/streaks/streaks.ts";
 import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { matching } from "../../support/matchers.mts";
 import { addMember } from "../../support/quests/quest-members-test-kit.ts";
 import { requireTestCondition } from "../../support/test-condition.ts";
-import { testData } from "../../support/test-database/data-test-kit.ts";
+import {
+  testData,
+  writeAndReadList,
+} from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 const DAYS_UNTIL_DEADLINE = 7;
@@ -28,61 +26,62 @@ const DAYS_UNTIL_DEADLINE = 7;
 // A new user, signed in, with one quest of the name and its first list.
 async function ownerWithQuest(name: string): Promise<{
   readonly owner: Awaited<ReturnType<typeof testUser>>;
-  readonly quest: Awaited<ReturnType<typeof createQuest>>;
+  readonly quest: Quest;
   readonly listId: Awaited<ReturnType<typeof readLists>>[number]["id"];
 }> {
   const owner = await testUser();
-  const quest = await createQuest(owner.id, QUEST_NAME.parse(name));
+  const quest = await testData(owner).quest(name);
   const [list] = await readLists(owner.id, quest.id);
-  if (list === undefined) {
-    throw new Error("The starting lists were not saved");
-  }
+  requireTestCondition(list !== undefined, "The quest has no Tasks scroll");
   await signIn(owner);
   return { owner, quest, listId: list.id };
 }
 
 describe("Quick Add", () => {
-  test("use_case_quick_add", async () => {
-    const owner = await testUser();
-    await createQuest(owner.id, QUEST_NAME.parse("Pottery"));
-    await signIn(owner);
-    const [quest] = await listQuickAddQuests();
-    const [first, second] = quest?.lists ?? [];
-    requireTestCondition(
-      quest !== undefined && first !== undefined && second !== undefined,
-      "The starting lists were not offered",
-    );
-    const questId = QUEST_ID.parse(quest.id);
-    // The item takes the list's type: a plain item in Ideas, a task in Tasks.
-    const ideas = { questId: quest.id, listId: second.id };
+  test("a saved item expires the cached list for quest members", async () => {
+    const { owner, quest, listId } = await ownerWithQuest("Pottery");
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
 
     await expect(
-      saveQuickAdd({ ...ideas, text: "First thought" }),
-    ).resolves.toStrictEqual({
-      kind: "saved",
+      writeExpiresRead(
+        () => readListItemsNow(member.id, quest.id, listId),
+        () =>
+          saveQuickAdd({ questId: quest.id, listId, text: "Wedge the clay" }),
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      readListItemsNow(member.id, quest.id, listId),
+    ).resolves.toMatchObject([{ text: "Wedge the clay" }]);
+  });
+
+  test("use_case_quick_add", async () => {
+    const { owner, quest } = await ownerWithQuest("Pottery");
+    const [offered] = await listQuickAddQuests();
+    const ideas = offered?.lists.find(({ name }) => name === "Ideas");
+    requireTestCondition(ideas !== undefined, "Ideas was not offered");
+
+    expect(offered).toMatchObject({
+      id: quest.id,
+      lists: [
+        { name: "Tasks", type: "task" },
+        { name: "Ideas", type: "plain" },
+      ],
     });
+
     await expect(
-      saveQuickAdd({ questId: quest.id, listId: first.id, text: "Fire" }),
-    ).resolves.toStrictEqual({ kind: "saved" });
-    // A plain list takes one line only.
-    await expect(
-      saveQuickAdd({ ...ideas, text: "  Clay\nGlaze  " }),
+      saveQuickAdd({
+        questId: quest.id,
+        listId: ideas.id,
+        text: "Clay\nGlaze",
+      }),
     ).resolves.toStrictEqual({
       kind: "problem",
       text: QUICK_ADD_COPY.tooLongForList,
     });
     await expect(
-      readListItemsNow(owner.id, questId, LIST_ID.parse(second.id)),
-    ).resolves.toMatchObject([
-      {
-        text: "First thought",
-        taskNumber: null,
-        createdAt: matching.any(Date),
-      },
-    ]);
-    await expect(
-      readListItemsNow(owner.id, questId, LIST_ID.parse(first.id)),
-    ).resolves.toMatchObject([{ text: "Fire", taskNumber: 1 }]);
+      readListItemsNow(owner.id, quest.id, LIST_ID.parse(ideas.id)),
+    ).resolves.toStrictEqual([]);
   });
 
   test("use_case_quick_add: a task added checked off counts as checked off, and Undo unchecks it", async () => {
@@ -116,7 +115,12 @@ describe("Quick Add", () => {
     await expect(
       readListItemsNow(owner.id, quest.id, ideas.id),
     ).resolves.toMatchObject([
-      { text: "Try a celadon glaze", checkedOff: false },
+      {
+        text: "Try a celadon glaze",
+        taskNumber: null,
+        checkedOff: false,
+        createdAt: matching.any(Date),
+      },
     ]);
     expect((await readExperience(owner.id)).counts).toStrictEqual({
       ...NO_EVENTS,
@@ -125,11 +129,11 @@ describe("Quick Add", () => {
     });
 
     // The check-off is the list's last change, which Undo takes back.
-    const contents = await readListContents(owner.id, quest.id, listId);
+    const contents = await readQuestList(owner.id, quest.id, listId);
     requireTestCondition(contents !== undefined, "The list was not read");
 
     await expect(
-      writeListContents(owner.id, quest.id, listId, {
+      writeAndReadList(owner.id, quest.id, listId, {
         kind: "undo",
         version: contents.version,
       }),
@@ -252,7 +256,9 @@ describe("Quick Add", () => {
     ).resolves.toStrictEqual({ kind: "saved" });
     await expect(
       readListItemsNow(owner.id, quest.id, listId),
-    ).resolves.toMatchObject([{ text: "Buy glaze" }]);
+    ).resolves.toMatchObject([
+      { text: "Buy glaze", taskNumber: 1, checkedOff: false },
+    ]);
   });
 
   test("use_case_quick_add: a date in a Dates list keeps the day chosen, or today", async () => {

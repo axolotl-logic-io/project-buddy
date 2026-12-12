@@ -320,7 +320,7 @@ function shortfallDamage(
   return Math.ceil((attack * missing) / goal);
 }
 
-export type { DamageKinds, Monster, MonsterId, Weakness, WordShortfall };
+export type { DamageKinds, Monster, MonsterId, Weakness };
 export {
   ACTIVE_MONSTERS,
   canHit,

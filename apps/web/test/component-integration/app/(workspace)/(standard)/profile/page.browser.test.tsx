@@ -37,7 +37,6 @@ vi.mock(import("@/auth/current-user.ts"), () => ({
       sessionEpoch: 0,
       accountState: "signed_up",
       timeZone: "UTC",
-      ritesEnabled: false,
     }),
   ),
 }));

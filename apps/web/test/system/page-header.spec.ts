@@ -48,7 +48,7 @@ async function openQuests(page: Page): Promise<void> {
 async function openQuest(page: Page, name: string): Promise<void> {
   await click(page.getByRole(...named("button", QUEST_FINDER_COPY.allQuests)));
   await click(page.getByRole(...named("link", name)));
-  await whenHydrated(page.getByRole(...named("button", QUEST_COPY.rename)));
+  await whenHydrated(page.getByRole(...named("button", QUEST_COPY.settings)));
 }
 
 test.describe("use_case_new_quest", () => {

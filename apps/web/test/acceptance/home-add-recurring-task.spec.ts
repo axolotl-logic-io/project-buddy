@@ -3,10 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
 import type { ListId } from "@/lists/list.ts";
-import {
-  readListItemsNow,
-  writeListContents,
-} from "@/lists/list-item-store.ts";
+import { writeListContents } from "@/lists/list-item-store.ts";
 import { readLists, saveList } from "@/lists/list-store.ts";
 import { ensureLife } from "@/quests/store.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
@@ -58,17 +55,12 @@ async function makeRecurring(
   text: string,
   cadence: Cadence,
 ): Promise<void> {
-  await writeListContents(user.id, list.questId, list.id, {
+  const added = await writeListContents(user.id, list.questId, list.id, {
     kind: "add",
     text,
-  });
-  const added = (await readListItemsNow(user.id, list.questId, list.id)).at(-1);
-  requireTestCondition(added?.text === text, `No task named ${text}`);
-  await writeListContents(user.id, list.questId, list.id, {
-    kind: "recurring",
-    id: added.id,
     cadence,
   });
+  requireTestCondition(added.result === "saved", `Could not add task ${text}`);
 }
 
 interface Background {

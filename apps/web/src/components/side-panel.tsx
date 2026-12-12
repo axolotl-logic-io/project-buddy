@@ -16,9 +16,12 @@ import { createPortal } from "react-dom";
 import { slideFromNow } from "@/components/panel-slide.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
+import { Heading } from "@/components/ui/typography.tsx";
 import { useSettling } from "@/components/use-hydrated.ts";
 
 const PANEL_CONTROLS = "button, a[href], input, select, textarea, [tabindex]";
+const PANEL_TAB =
+  "absolute top-0 m-0 h-panel-tab-height w-panel-tab-width shrink-0 cursor-pointer justify-center rounded-none rounded-ee-box border-0 border-line border-e border-b bg-(--side-panel-surface) p-0 ps-(--line-width) text-foreground focus-visible:-outline-offset-(--focus-offset) hover:text-primary hover:no-underline data-[side=right]:rounded-ee-none data-[side=right]:rounded-es-box data-[side=right]:border-e-0 data-[side=right]:border-s data-[side=right]:ps-0 data-[side=right]:pe-(--line-width)";
 
 // Native dialogs can send the last Tab to the document body.
 function containDrawerFocus(event: KeyboardEvent<HTMLDialogElement>): void {
@@ -45,20 +48,6 @@ function containDrawerFocus(event: KeyboardEvent<HTMLDialogElement>): void {
   }
 }
 
-function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
-  const dialog = event.currentTarget;
-  if (event.target !== dialog || !dialog.matches(":modal")) {
-    return false;
-  }
-  const { left, right, top, bottom } = dialog.getBoundingClientRect();
-  return (
-    event.clientX < left ||
-    event.clientX > right ||
-    event.clientY < top ||
-    event.clientY > bottom
-  );
-}
-
 type IconName = Parameters<typeof Icon>[0]["name"];
 
 // A controlled side panel, which opens like a drawer: a tab at the screen's
@@ -74,6 +63,7 @@ function SidePanel({
   triggerClassName,
   triggerHost,
   side,
+  kind,
   title,
   headingIcon,
   label,
@@ -89,6 +79,7 @@ function SidePanel({
   readonly triggerClassName: string;
   readonly triggerHost?: HTMLElement | null;
   readonly side: "left" | "right";
+  readonly kind: "quest" | "site" | "timer";
   readonly title?: string;
   readonly headingIcon?: IconName | undefined;
   readonly label?: string;
@@ -102,6 +93,10 @@ function SidePanel({
   const panelId = useId();
   const closeId = `${panelId}-close`;
   const titleId = useId();
+  let closedBy: "any" | "closerequest" = "any";
+  if (wide) {
+    closedBy = "closerequest";
+  }
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const focusOnChangeRef = useRef<"trigger" | "close" | undefined>(undefined);
@@ -174,14 +169,6 @@ function SidePanel({
     },
     [collapse],
   );
-  const closeFromBackdrop = useCallback(
-    (event: MouseEvent<HTMLDialogElement>): void => {
-      if (onBackdrop(event)) {
-        collapse();
-      }
-    },
-    [collapse],
-  );
   const closeFromHeading = useCallback(
     (event: MouseEvent<HTMLLabelElement>): void => {
       // Native label activation can focus the close button during its slide
@@ -218,13 +205,14 @@ function SidePanel({
       aria-controls={panelId}
       aria-expanded={open}
       aria-label={openLabel}
-      className={`panel-toggle panel-edge-tab side-panel-trigger ${triggerClassName}`}
+      className={`${PANEL_TAB} has-[+.side-panel[open]]:invisible ${triggerClassName}`}
       data-side={side}
+      data-quest-panel-toggle={kind === "quest" || undefined}
       onClick={expand}
       title={openLabel}
       variant="quiet"
     >
-      <Icon name={icon} />
+      <Icon name={icon} size="panel" />
     </Button>
   );
   let control = trigger;
@@ -248,13 +236,14 @@ function SidePanel({
       <dialog
         aria-label={name}
         aria-labelledby={labelledBy}
-        className={`side-panel ${className}`}
-        closedby="closerequest"
+        className={`side-panel bg-(image:--panel-decoration) motion-safe:data-slides:panel-sliding motion-safe:data-slides:not-open:panel-closing fixed start-0 end-auto top-0 m-0 h-dvh max-h-none w-side-panel max-w-none overflow-visible border-line border-e bg-(--side-panel-surface) p-0 text-foreground shadow-raised backdrop:bg-transparent data-[side=right]:start-auto data-[side=right]:end-0 data-[side=right]:border-s data-[side=right]:border-e-0 motion-safe:data-slides:not-open:data-[side=left]:translate-x-panel-left motion-safe:data-slides:not-open:data-[side=right]:translate-x-panel-right motion-safe:data-slides:not-open:invisible motion-safe:data-slides:not-open:block [:root:has(&:modal)]:overflow-hidden ${className}`}
+        data-side-panel=""
+        data-side-panel-kind={kind}
+        closedby={closedBy}
         data-side={side}
         data-settling={settling}
         id={panelId}
         onCancel={cancel}
-        onClick={closeFromBackdrop}
         onClose={syncClosed}
         onKeyDown={containDrawerFocus}
         ref={dialogRef}
@@ -266,7 +255,7 @@ function SidePanel({
           aria-controls={panelId}
           aria-expanded={open}
           aria-label={closeLabel}
-          className="panel-toggle panel-edge-tab side-panel-close"
+          className={`${PANEL_TAB} start-full hover-capable:panel-heading-hover:text-primary hover-capable:panel-heading-hover:no-underline data-[side=right]:start-auto data-[side=right]:end-full`}
           data-side={side}
           id={closeId}
           onClick={collapse}
@@ -274,25 +263,37 @@ function SidePanel({
           title={closeLabel}
           variant="quiet"
         >
-          <Icon name={icon} />
+          <Icon name={icon} size="panel" />
         </Button>
-        <Body className="side-panel-body" aria-label={label}>
-          <div className="side-panel-heading">
+        <Body
+          className="flex h-full flex-col gap-1 overflow-y-auto overscroll-contain px-(--header-gutter) pb-3"
+          aria-label={label}
+          data-side-panel-body=""
+        >
+          <div
+            className="sticky top-0 z-10 -mx-(--header-gutter) flex min-h-panel-tab-height items-center gap-4 border-line border-b bg-(--side-panel-surface) px-(--header-gutter)"
+            data-side-panel-heading=""
+          >
             <label
               aria-hidden="true"
-              className="side-panel-heading-target"
+              className="absolute inset-0 -bottom-(--line-width) -z-1 cursor-pointer"
+              data-side-panel-heading-target=""
               htmlFor={closeId}
               onClick={closeFromHeading}
             >
               <span className="sr-only">{closeLabel}</span>
             </label>
             {title !== undefined && (
-              <h2 className="header-title" id={titleId}>
+              <Heading
+                className="pointer-events-none flex min-w-0 flex-1 items-center gap-2"
+                size="header"
+                id={titleId}
+              >
                 {headingIcon !== undefined && (
                   <Icon name={headingIcon} className="text-primary" />
                 )}
                 <span className="truncate">{title}</span>
-              </h2>
+              </Heading>
             )}
           </div>
           {children}

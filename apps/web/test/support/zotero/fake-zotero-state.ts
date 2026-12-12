@@ -365,5 +365,5 @@ function control(state: FakeState, path: string, body: unknown): unknown {
   return run(state, body);
 }
 
-export type { FakeCollection, FakeItem, FakeKey, FakeState, FakeTag, FakeUser };
+export type { FakeCollection, FakeItem, FakeKey, FakeState, FakeUser };
 export { control, fakeState, newKey, newToken, noteItem, userOf, wake };

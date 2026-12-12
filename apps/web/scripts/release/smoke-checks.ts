@@ -12,7 +12,6 @@ type SmokeFetch = (url: string, init: RequestInit) => Promise<Response>;
 
 const OK = 200;
 const TEMPORARY_REDIRECT = 307;
-const UNAUTHORIZED = 401;
 const REQUEST_TIMEOUT_MS = 30_000;
 const NON_PAGE_CONTENT =
   /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>/giu;
@@ -113,10 +112,6 @@ function checkHome(
   return Promise.resolve(`redirected to ${location}, expected /login`);
 }
 
-function checkSignedOutApi(response: Response): Promise<string | undefined> {
-  return Promise.resolve(statusProblem(response, UNAUTHORIZED));
-}
-
 const CHECKS: readonly SmokeCheck[] = [
   { name: "GET /login", path: "/login", init: {}, check: checkLogin },
   ...["ivory-vellum", "soot-brass", "espresso-leather"].map((material) => ({
@@ -133,12 +128,6 @@ const CHECKS: readonly SmokeCheck[] = [
       checkSignUpPage(response, SIGNUP_COPY.intro, SIGNUP_COPY.signInLink),
   },
   { name: "GET /", path: "/", init: {}, check: checkHome },
-  {
-    name: "GET /api/v1/me",
-    path: "/api/v1/me",
-    init: {},
-    check: checkSignedOutApi,
-  },
 ];
 
 function describeError(error: unknown): string {

@@ -91,7 +91,6 @@ function checkSuiteEnvironment(): void {
   }
 }
 
-export type { Suite };
 export {
   applySuiteEnvironment,
   checkSuiteEnvironment,

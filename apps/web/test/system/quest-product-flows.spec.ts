@@ -3,9 +3,10 @@ import type { User } from "@/accounts/users-store.ts";
 import type { QuestId } from "@/ids.ts";
 import { pinList } from "@/lists/list-pin-store.ts";
 import { saveList } from "@/lists/list-store.ts";
+import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
+import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { LINK_PAGE_COPY } from "@/ui/copy/login.ts";
-import { PERFORMANCE_COPY } from "@/ui/copy/performances.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
 import { QUEST_STATUS_COPY } from "@/ui/copy/quest-status.ts";
@@ -16,7 +17,6 @@ import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { named } from "../support/stable/named.ts";
 import {
-  check,
   click,
   fill,
   open,
@@ -26,7 +26,6 @@ import {
 import { requireTestCondition } from "../support/test-condition.ts";
 import { signInLinkIn, waitForEmailsTo } from "./outbox.ts";
 
-const RITE_CHOICE = /^Garden rite/u;
 const MEMBERS_LINK = /^Members /u;
 
 // The name link of the quest Overview's pinned Tasks list.
@@ -80,47 +79,6 @@ test.describe("quest workflows", () => {
     await expect(heading).toBeVisible();
     await revisit(joinedPage, "reload");
     await expect(heading).toBeVisible();
-  });
-
-  test("use_case_send_message", async ({ account, page, testData }) => {
-    const quest = await testData.quest("Garden");
-    const rite = await testData.rite("Garden rite");
-    const message = "Order sunflower seeds";
-    await logIn(page, account, `/quests/${quest.id}`);
-    const perform = page.getByRole(
-      ...named("button", QUEST_OVERVIEW_COPY.performRiteOn("Tasks")),
-    );
-    await click(perform);
-    const dialog = page.getByRole(
-      ...named("dialog", QUEST_OVERVIEW_COPY.performRite),
-    );
-    await check(dialog.getByRole(...named("radio", RITE_CHOICE)));
-    await click(dialog.getByRole(...named("button", PERFORMANCE_COPY.start)));
-    const performance = page.getByRole(...named("region", rite.name));
-    await fill(
-      performance.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
-      message,
-    );
-    const send = performance.getByRole(
-      ...named("button", PERFORMANCE_COPY.send),
-    );
-    await click(send);
-    await expect(
-      performance.getByText("Noted.", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      performance.getByRole(...named("button", PERFORMANCE_COPY.stop)),
-    ).toBeEnabled();
-    await revisit(page, "reload");
-
-    await expect(performance.getByText(message, { exact: true })).toHaveCount(
-      1,
-    );
-    await expect(performance.getByText("Noted.", { exact: true })).toHaveCount(
-      1,
-    );
-    const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
-    await expect(tasks.getByText(message, { exact: true })).toHaveCount(1);
   });
 
   test("use_case_quick_add", async ({ account, page, testData }) => {
@@ -184,6 +142,56 @@ test.describe("quest workflows", () => {
     await revisit(page, "reload");
     await expect(moved).toHaveCount(1);
     await expect(taskRow).toHaveCount(0);
+  });
+
+  test("use_case_recurring_tasks", async ({ account, page, testData }) => {
+    const quest = await testData.quest("Garden");
+    const task = await testData.task(quest, "Water the beans");
+    await logIn(page, account, `/quests/${quest.id}`);
+
+    const title = LISTS_COPY.editListItem("task");
+    const editor = page.getByRole(...named("dialog", title));
+    await click(
+      page.getByRole(
+        ...named("button", EDITABLE_LIST_COPY.edit(title, task.text)),
+      ),
+    );
+    const updated = "Water the garden";
+    await fill(editor.getByRole("textbox"), updated);
+    await click(editor.getByRole(...named("button", "Repeat: One-off")));
+    await click(page.getByRole(...named("menuitemradio", "Repeat weekly")));
+    await click(editor.getByRole(...named("button", LISTS_COPY.saveEdit)));
+    await expect(editor).toBeHidden();
+
+    const tasks = page.getByRole(...named("list", LISTS_COPY.types.task));
+    const row = tasks.getByRole("listitem").filter({ hasText: updated });
+    const repeat = row.getByRole(
+      ...named("img", CADENCE_COPY.repeats("weekly")),
+    );
+    await expect(repeat).toBeVisible();
+    await revisit(page, "reload");
+    await expect(repeat).toBeVisible();
+    await expect(tasks.getByText(task.text, { exact: true })).toHaveCount(0);
+
+    await click(
+      row.getByRole(
+        ...named("button", EDITABLE_LIST_COPY.edit(title, updated)),
+      ),
+    );
+    await expect(editor.getByRole("textbox")).toHaveValue(updated);
+    await click(editor.getByRole(...named("button", "Repeat: Weekly")));
+    await expect(
+      page.getByRole(...named("menuitemradio", "Repeat weekly")),
+    ).toBeChecked();
+    await click(page.getByRole(...named("menuitemradio", "One-off")));
+    await click(editor.getByRole(...named("button", LISTS_COPY.saveEdit)));
+    await expect(editor).toBeHidden();
+    await expect(row).toBeVisible();
+    await expect(repeat).toHaveCount(0);
+
+    const pinned = page.getByRole(...named("region", LISTS_COPY.types.task));
+    await click(pinned.getByRole(...named("button", LISTS_COPY.undo)));
+    await expect(repeat).toBeVisible();
   });
 
   test("use_case_quest_panel", async ({ account, page, testData }) => {

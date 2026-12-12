@@ -1,6 +1,0 @@
-@layer roles {
-  .content-card {
-    background-color: var(--card-paper);
-    @apply rounded-box border border-line/50 p-3.5;
-  }
-}
