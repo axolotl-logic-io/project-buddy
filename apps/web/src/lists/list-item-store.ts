@@ -14,7 +14,7 @@ import {
   recordEvents,
   takeBackEvents,
 } from "@/experience/experience-store.ts";
-import type { QuestId, UserId } from "@/ids.ts";
+import { QUEST_ID, type QuestId, type UserId } from "@/ids.ts";
 import { keepQuestReadToday } from "@/quests/quest-reads.ts";
 import type { Cadence } from "@/streaks/streaks.ts";
 import {
@@ -125,6 +125,10 @@ async function readListItem(
 
 type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
 type ForwardChange = Exclude<ListItemChange, { kind: "undo" | "redo" }>;
+type RefusedChange = Exclude<ChangeResult, "saved">;
+type StoredChange =
+  | RefusedChange
+  | { readonly after?: Row | undefined; readonly added?: Row[] };
 
 // The list's items, with each counted checked off as the columns say, in
 // their saved order; a Dates list's dates in day order before that.
@@ -219,65 +223,59 @@ async function takeTaskNumbers(
   return Array.from({ length: count }, (_, offset) => first + offset);
 }
 
-async function applyChange(
+async function addItem(
   write: ListWrite,
   rows: readonly Row[],
-  change: ForwardChange,
-  index: number,
-): Promise<ChangeResult> {
+  {
+    text: draft,
+    cadence,
+    day: requestedDay,
+  }: Extract<ForwardChange, { kind: "add" }>,
+): Promise<StoredChange> {
   const { tx, user, questId, listId, type } = write;
-  if (change.kind === "add") {
-    const text = listItemText(type).safeParse(change.text).data;
-    if (text === undefined) {
-      return "invalid-text";
-    }
-    const { cadence } = change;
-    if (cadence !== undefined && rows.some((item) => sameText(item, text))) {
-      return "unchanged";
-    }
-    let taskNumber: number | null = null;
-    if (type === "task") {
-      [taskNumber = null] = await takeTaskNumbers(write, 1);
-    }
-    // A Dates list keeps its dates in day order, and those on one day in
-    // the order they were added.
-    let position = Math.max(-1, ...rows.map((each) => each.position)) + 1;
-    if (write.atTop && type !== "date") {
-      position = (rows[0]?.position ?? 1) - 1;
-    }
-    let day: string | ReturnType<typeof questTodayOf> | null = null;
-    if (type === "date") {
-      day = change.day ?? questTodayOf(questId);
-    }
-    let recurringSince: ReturnType<typeof sql> | null = null;
-    if (cadence !== undefined) {
-      recurringSince = sql`now()`;
-    }
-    const [added] = await tx
-      .insert(listItems)
-      .values({
-        questId,
-        listId,
-        text,
-        taskNumber,
-        position,
-        day,
-        cadence,
-        recurring: cadence !== undefined,
-        recurringSince,
-      })
-      .returning({ id: listItems.id });
-    if (added === undefined) {
-      throw new Error("Inserting a list item returned no list item");
-    }
-    await recordEvents(tx, { user, questId }, "adding", [added.id]);
-    return "saved";
+  const text = listItemText(type).safeParse(draft).data;
+  if (text === undefined) {
+    return "invalid-text";
   }
-  const row = rows[index];
-  if (row === undefined) {
-    return "missing";
+  if (cadence !== undefined && rows.some((item) => sameText(item, text))) {
+    return "unchanged";
   }
-  return applyExisting(write, { rows, row }, change);
+  let taskNumber: number | null = null;
+  if (type === "task") {
+    [taskNumber = null] = await takeTaskNumbers(write, 1);
+  }
+  // Dates on the same day stay in the order they were added.
+  let position = Math.max(-1, ...rows.map((each) => each.position)) + 1;
+  if (write.atTop && type !== "date") {
+    position = (rows[0]?.position ?? 1) - 1;
+  }
+  let day: string | ReturnType<typeof questTodayOf> | null = null;
+  if (type === "date") {
+    day = requestedDay ?? questTodayOf(questId);
+  }
+  let recurringSince: ReturnType<typeof sql> | null = null;
+  if (cadence !== undefined) {
+    recurringSince = sql`now()`;
+  }
+  const [after] = await tx
+    .insert(listItems)
+    .values({
+      questId,
+      listId,
+      text,
+      taskNumber,
+      position,
+      day,
+      cadence,
+      recurring: cadence !== undefined,
+      recurringSince,
+    })
+    .returning();
+  if (after === undefined) {
+    throw new Error("Inserting a list item returned no list item");
+  }
+  await recordEvents(tx, { user, questId }, "adding", [after.id]);
+  return { after };
 }
 
 // The row's text becomes the first of texts, and the rest become new list
@@ -287,7 +285,7 @@ async function split(
   write: ListWrite,
   row: Row,
   texts: readonly string[],
-): Promise<"saved" | "invalid-text"> {
+): Promise<StoredChange> {
   const { tx, user, questId, listId, type } = write;
   const parts = listItemText(type).array().safeParse(texts).data;
   const [first, ...rest] = parts ?? [];
@@ -326,14 +324,17 @@ async function split(
         day: row.day,
       })),
     )
-    .returning({ id: listItems.id });
+    .returning();
   await recordEvents(
     tx,
     { user, questId },
     "adding",
     added.map(({ id }) => id),
   );
-  return "saved";
+  return {
+    after: { ...row, text: first },
+    added: added.sort((a, b) => a.position - b.position),
+  };
 }
 
 function checkOffCadence(row: Row): Cadence | undefined {
@@ -347,7 +348,7 @@ async function applyExisting(
   write: ListWrite,
   { rows, row }: { readonly rows: readonly Row[]; readonly row: Row },
   change: Exclude<ForwardChange, { kind: "add" }>,
-): Promise<ChangeResult> {
+): Promise<StoredChange> {
   const { tx, user, questId, listId } = write;
   const target = and(eq(listItems.id, row.id), listItemOpenTo(user));
   switch (change.kind) {
@@ -371,11 +372,11 @@ async function applyExisting(
         update.day = change.day;
       }
       await tx.update(listItems).set(update).where(target);
-      return "saved";
+      return { after: { ...row, ...update } };
     }
     case "split":
       return split(write, row, change.texts);
-    case "check":
+    case "check": {
       if (write.type !== "task" || change.checkedOff === row.checkedOff) {
         return "unchanged";
       }
@@ -390,14 +391,16 @@ async function applyExisting(
           String(row.taskNumber),
         ]);
       }
-      await tx
+      const [after] = await tx
         .update(listItems)
         .set({
           checkedOff: change.checkedOff,
           checkedOffOn: checkedOffOn(change),
         })
-        .where(target);
-      return "saved";
+        .where(target)
+        .returning();
+      return { after };
+    }
     case "recurring": {
       const recurring = change.cadence !== null;
       const cadence = change.cadence ?? row.cadence;
@@ -412,15 +415,16 @@ async function applyExisting(
       if (recurring) {
         recurringSince = sql`now()`;
       }
-      await tx
+      const [after] = await tx
         .update(listItems)
         .set({ recurring, cadence, recurringSince })
-        .where(target);
-      return "saved";
+        .where(target)
+        .returning(LIST_ITEM_COLUMNS);
+      return { after };
     }
     case "remove":
       await tx.delete(listItems).where(target);
-      return "saved";
+      return {};
     case "move":
       return moveItem(write, row, change);
     case "place": {
@@ -433,11 +437,13 @@ async function applyExisting(
       if (typeof position === "string") {
         return position;
       }
-      await tx
+      const placed = await tx
         .update(listItems)
         .set({ position })
-        .where(and(eq(listItems.listId, listId), listItemOpenTo(user)));
-      return "saved";
+        .where(and(eq(listItems.listId, listId), listItemOpenTo(user)))
+        .returning({ id: listItems.id, position: listItems.position });
+      const after = placed.find(({ id }) => id === row.id);
+      return { after: { ...row, ...after } };
     }
     default: {
       const exhaustive: never = change;
@@ -450,7 +456,7 @@ async function moveItem(
   write: ListWrite,
   row: Row,
   change: Extract<ForwardChange, { kind: "move" }>,
-): Promise<ChangeResult> {
+): Promise<StoredChange> {
   const { tx, user, questId, listId, type: from } = write;
   const destinationQuest = change.destinationQuest ?? questId;
   if (change.destination === listId) {
@@ -503,7 +509,8 @@ async function moveItem(
       day = questTodayOf(destinationQuest);
     }
   }
-  await tx
+  const target = and(eq(listItems.id, row.id), listItemOpenTo(user));
+  let [after] = await tx
     .update(listItems)
     .set({
       ...relocated,
@@ -512,16 +519,17 @@ async function moveItem(
       listId: change.destination,
       position: (last?.position ?? -1) + 1,
     })
-    .where(and(eq(listItems.id, row.id), listItemOpenTo(user)));
+    .where(target)
+    .returning();
   if (across && to === "task" && from !== "task") {
     await retype(tx, { user, questId: destinationQuest }, [row], { from, to });
+    [after] = await tx.select().from(listItems).where(target);
   }
-  return "saved";
+  return { after };
 }
 
 async function captureCheckOff(
   tx: Transaction,
-  questId: QuestId,
   row: Row | undefined,
   change: ForwardChange,
 ): Promise<Inverse["checkOff"]> {
@@ -530,7 +538,11 @@ async function captureCheckOff(
     row !== undefined &&
     row.taskNumber !== null
   ) {
-    const event = await latestCheckOff(tx, questId, row.taskNumber);
+    const event = await latestCheckOff(
+      tx,
+      QUEST_ID.parse(row.questId),
+      row.taskNumber,
+    );
     if (event !== undefined) {
       return CHECK_OFF.parse(event);
     }
@@ -538,105 +550,57 @@ async function captureCheckOff(
   return undefined;
 }
 
-async function captureBeforeChange(
-  write: ListWrite,
-  rows: readonly Row[],
-  change: ForwardChange,
-): Promise<{
-  readonly index: number;
-  readonly before: Row | undefined;
-  readonly neighbour: string | undefined;
-  readonly checkOff: Inverse["checkOff"];
-}> {
-  let index = -1;
-  let neighbour: string | undefined;
-  if (change.kind !== "add") {
-    index = rows.findIndex(({ id }) => id === change.id);
-    if (index >= 0) {
-      neighbour = rows[index + 1]?.id;
-    }
-  }
-  const before = rows[index];
-  // Check-off and move can change the event that undo needs to restore.
-  const checkOff = await captureCheckOff(
-    write.tx,
-    write.questId,
-    before,
-    change,
-  );
-  return { index, before, neighbour, checkOff };
-}
+type AppliedChange =
+  | RefusedChange
+  | { readonly inverse: Inverse; readonly after: Row | undefined };
 
-async function inverseFor(
+async function applyWithInverse(
   write: ListWrite,
   rows: readonly Row[],
   change: ForwardChange,
-): Promise<{ readonly result: ChangeResult; readonly inverse?: Inverse }> {
-  const { tx, user, questId, listId } = write;
-  const { index, before, neighbour, checkOff } = await captureBeforeChange(
-    write,
-    rows,
-    change,
-  );
-  let original = before;
-  if (before !== undefined && change.kind === "move") {
-    [original] = await tx
-      .select()
-      .from(listItems)
-      .where(and(eq(listItems.id, before.id), listItemOpenTo(user)));
-  }
+): Promise<AppliedChange> {
+  const { tx, user } = write;
+  let stored: StoredChange;
+  let before: Row | undefined;
+  let neighbour: string | undefined;
   let notes: Awaited<ReturnType<typeof notesForItemUndo>> | undefined;
-  if (before !== undefined && change.kind === "remove") {
-    notes = await notesForItemUndo(tx, before.id);
-  }
-  const result = await applyChange(write, rows, change, index);
-  if (result !== "saved") {
-    return { result };
-  }
-  let destination = listId;
-  let destinationQuest = questId;
-  if (change.kind === "move") {
-    ({ destination } = change);
-    destinationQuest = change.destinationQuest ?? questId;
-  }
-  const saved = await listRows(
-    tx,
-    user,
-    { questId: destinationQuest, listId: destination },
-    LIST_ITEM_COLUMNS,
-  );
-  const previous = new Set(rows.map(({ id }) => id));
-  const added = saved.filter(({ id }) => !previous.has(id));
-  let after = saved.find(({ id }) => id === before?.id);
+  let checkOff: Inverse["checkOff"];
   if (change.kind === "add") {
-    [after] = added;
+    stored = await addItem(write, rows, change);
+  } else {
+    const index = rows.findIndex(({ id }) => id === change.id);
+    const row = rows[index];
+    if (row === undefined) {
+      return "missing";
+    }
+    before = row;
+    neighbour = rows[index + 1]?.id;
+    checkOff = await captureCheckOff(tx, row, change);
+    if (change.kind === "move") {
+      [before] = await tx
+        .select()
+        .from(listItems)
+        .where(and(eq(listItems.id, row.id), listItemOpenTo(user)));
+    }
+    if (change.kind === "remove") {
+      notes = await notesForItemUndo(tx, row.id);
+    }
+    stored = await applyExisting(write, { rows, row }, change);
   }
-  let parts: Row[] | undefined;
-  if (change.kind === "split") {
-    parts = added;
+  if (typeof stored === "string") {
+    return stored;
   }
-  if (after !== undefined && change.kind === "move") {
-    [after] = await tx
-      .select()
-      .from(listItems)
-      .where(and(eq(listItems.id, after.id), listItemOpenTo(user)));
-  }
-  const checkOffAfter = await captureCheckOff(
-    tx,
-    destinationQuest,
-    after,
-    change,
-  );
+  const { after, added } = stored;
   return {
-    result,
+    after,
     inverse: LIST_INVERSE.parse({
       kind: change.kind,
-      before: original,
+      before,
       after,
-      added: parts,
+      added,
       neighbour,
       checkOff,
-      checkOffAfter,
+      checkOffAfter: await captureCheckOff(tx, after, change),
       notes,
     }),
   };
@@ -654,6 +618,7 @@ async function changeWithin(
     affected,
     affectedAccounts,
     atTop = false,
+    checkAdded,
   }: {
     readonly questId: QuestId;
     readonly listId: ListId;
@@ -661,6 +626,7 @@ async function changeWithin(
     readonly affected?: Set<QuestId>;
     readonly affectedAccounts?: Set<UserId>;
     readonly atTop?: boolean;
+    readonly checkAdded?: boolean;
   },
   change: ListItemChange,
 ): Promise<ChangeResult> {
@@ -726,22 +692,30 @@ async function changeWithin(
     { questId, listId, lock: true },
     LIST_ITEM_COLUMNS,
   );
-  const { result, inverse } = await inverseFor(
-    {
-      tx,
-      user,
-      questId,
-      listId,
-      atTop,
-      type,
-    },
-    rows,
-    change,
-  );
-  if (inverse !== undefined) {
-    await saveListInverse(tx, user, listId, inverse);
+  const write: ListWrite = { tx, user, questId, listId, atTop, type };
+  const applied = await applyWithInverse(write, rows, change);
+  if (typeof applied === "string") {
+    return applied;
   }
-  return result;
+  await saveListInverse(tx, user, listId, applied.inverse);
+  const added = applied.after;
+  if (
+    checkAdded === true &&
+    change.kind === "add" &&
+    type === "task" &&
+    added !== undefined
+  ) {
+    // Undo reverses the check-off first, as it does for a manual check.
+    const checked = await applyWithInverse(write, [added], {
+      kind: "check",
+      id: LIST_ITEM_ID.parse(added.id),
+      checkedOff: true,
+    });
+    if (typeof checked !== "string") {
+      await saveListInverse(tx, user, listId, checked.inverse);
+    }
+  }
+  return "saved";
 }
 
 interface ListContents extends List {
@@ -853,55 +827,26 @@ async function quickAdd(
     readonly checkedOff?: boolean | undefined;
   },
 ): Promise<ChangeResult> {
-  const within = { ...target, activeOnly: true, atTop: true };
+  const within = {
+    ...target,
+    activeOnly: true,
+    atTop: true,
+    checkAdded: checkedOff === true,
+  };
   const result = await withAppErrors("quickAdd", () =>
     inTransaction(async (tx) => {
       if (!(await lockAccountForWrite(tx, user))) {
         return "missing";
       }
-      const added = await changeWithin(tx, user, within, {
+      return changeWithin(tx, user, within, {
         kind: "add",
         text,
         day,
       });
-      if (added !== "saved" || checkedOff !== true) {
-        return added;
-      }
-      const task = await newestTask(tx, user, target);
-      if (task !== undefined) {
-        await changeWithin(tx, user, within, {
-          kind: "check",
-          id: task,
-          checkedOff: true,
-        });
-      }
-      return added;
     }),
   );
   expireReads({ accounts: [user], quests: [target.questId] });
   return result;
-}
-
-// The list's task with the quest's last task number taken, if it is in the
-// list: the task just added, while the transaction holds the quest's lock.
-async function newestTask(
-  tx: Transaction,
-  user: UserId,
-  { questId, listId }: { readonly questId: QuestId; readonly listId: ListId },
-): Promise<ReturnType<typeof LIST_ITEM_ID.parse> | undefined> {
-  const [task] = await tx
-    .select({ id: listItems.id })
-    .from(listItems)
-    .innerJoin(quests, eq(quests.id, listItems.questId))
-    .where(
-      and(
-        eq(listItems.questId, questId),
-        eq(listItems.listId, listId),
-        sql`${listItems.taskNumber} = ${quests.nextTaskNumber} - 1`,
-        listItemOpenTo(user),
-      ),
-    );
-  return LIST_ITEM_ID.safeParse(task?.id).data;
 }
 
 export type { ListItem };

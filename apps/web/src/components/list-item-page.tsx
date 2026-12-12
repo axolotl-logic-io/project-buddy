@@ -6,6 +6,7 @@ import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import type { DatedRow } from "@/components/dated.ts";
 import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
+import { itemStreaks } from "@/components/list-filters.ts";
 import { useListHandoff } from "@/components/list-handoff.ts";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
@@ -21,12 +22,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import { type ListAddress, listPath } from "@/lists/list-path.ts";
 import type { List } from "@/lists/list-store.ts";
-import {
-  type LocalDate,
-  type StreakChain,
-  streakChains,
-  type TaskHistory,
-} from "@/streaks/streaks.ts";
+import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { LIST_ITEM_PAGE_COPY as COPY } from "@/ui/copy/list-item-page.ts";
 
@@ -114,18 +110,7 @@ function ListItemPage({
       change: dates.change,
     };
   }
-  let chain: StreakChain | undefined;
-  if (history !== undefined && item.recurring && item.taskNumber !== null) {
-    chain = streakChains(history, [
-      {
-        number: item.taskNumber,
-        text: item.text,
-        cadence: item.cadence,
-        done: item.checkedOff,
-        createdAt: item.createdAt,
-      },
-    ]).get(item.taskNumber);
-  }
+  const chain = itemStreaks([item], history).get(item.taskNumber ?? 0);
   return (
     <PageWorkspace inset="quest" className="list-item-page">
       <BackLink

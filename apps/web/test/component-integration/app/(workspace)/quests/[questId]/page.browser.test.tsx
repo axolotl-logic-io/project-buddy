@@ -556,7 +556,9 @@ describe("quest Overview", () => {
           await expect
             .element(modal.getByRole(...named("button", LISTS_COPY.close)))
             .toBeDisabled();
+
           await userEvent.keyboard("{Escape}");
+
           await expect.element(modal).toBeVisible();
         } finally {
           save.answer({ kind: "problem", text: LISTS_COPY.unavailable });
@@ -573,6 +575,7 @@ describe("quest Overview", () => {
         await expect.element(text).not.toHaveAttribute("readonly");
 
         await saveButton.click();
+
         await expect.element(modal).not.toBeInTheDocument();
         await expect.element(trigger).toHaveFocus();
         await expect

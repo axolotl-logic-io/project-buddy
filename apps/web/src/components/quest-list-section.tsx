@@ -15,7 +15,7 @@ import type { DatedRow } from "@/components/dated.ts";
 import type { PinChanger } from "@/components/folio-list.ts";
 import { keepFocus } from "@/components/keep-focus.ts";
 import { useListChanges, useTallyCards } from "@/components/list-changes.ts";
-import { shownItems } from "@/components/list-filters.ts";
+import { itemStreaks, shownItems } from "@/components/list-filters.ts";
 import { ListItemDialog } from "@/components/list-item-dialog.tsx";
 import { ListChangeNotices, ListItemRow } from "@/components/list-items.tsx";
 import { useItemMove } from "@/components/move-item-dialog.tsx";
@@ -39,11 +39,7 @@ import type { ListItem } from "@/lists/list-item-store.ts";
 import type { MoveQuest } from "@/lists/list-move-choices.ts";
 import type { List } from "@/lists/list-store.ts";
 import type { Rite } from "@/rites/rite.ts";
-import {
-  type LocalDate,
-  streakChains,
-  type TaskHistory,
-} from "@/streaks/streaks.ts";
+import type { LocalDate, TaskHistory } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -67,11 +63,6 @@ function withCheck(
     }
     return { ...item, checkedOff: change.checkedOff };
   });
-}
-
-// What a section does once a date is saved: its status says so.
-function savedNothing(): void {
-  // Nothing more.
 }
 
 // A pinned scroll on the quest's Overview, with its imprints, Add and a
@@ -127,7 +118,6 @@ function QuestListSection({
     contents,
     today,
     changes,
-    onSaved: savedNothing,
   });
   const { add: addDate, change: changeDate, fresh, move } = dates;
   const itemMove = useItemMove({
@@ -189,22 +179,7 @@ function QuestListSection({
     }
     setItemDialog({ kind: "add" });
   }, [addDate, list.type]);
-  let chains: ReturnType<typeof streakChains> = new Map();
-  if (history !== undefined) {
-    chains = streakChains(
-      history,
-      shown.flatMap(
-        ({ taskNumber, text, checkedOff, recurring, cadence, createdAt }) => {
-          if (taskNumber === null || !recurring) {
-            return [];
-          }
-          return [
-            { number: taskNumber, text, cadence, done: checkedOff, createdAt },
-          ];
-        },
-      ),
-    );
-  }
+  const chains = itemStreaks(shown, history);
   const open = shown.filter(({ checkedOff }) => !checkedOff).length;
   const size = QUEST_OVERVIEW_COPY.listSize(list.type, {
     total: shown.length,

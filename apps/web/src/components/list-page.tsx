@@ -1,7 +1,6 @@
 "use client";
 
 import type { JSX } from "react";
-import { DateItems } from "@/components/date-items.tsx";
 import { ListItems } from "@/components/list-items.tsx";
 import { ListSettings } from "@/components/list-settings.tsx";
 import { RiteDialog } from "@/components/rite-dialog.tsx";
@@ -63,17 +62,9 @@ function ListPage({
           </>
         }
       />
-      {list.type === "date" && today !== undefined && (
-        <DateItems
-          questId={questId}
-          list={list}
-          contents={contents}
-          quests={moveQuests}
-          today={today}
-        />
-      )}
-      {list.type !== "date" && (
+      {(list.type !== "date" || today !== undefined) && (
         <ListItems
+          key={String(list.type === "date")}
           questId={questId}
           list={list}
           contents={contents}

@@ -29,8 +29,12 @@ mise run test
 `mise run lint` checks workflows with actionlint and zizmor, shell scripts with
 ShellCheck, and repository and app code with Biome, ESLint, and TypeScript. It
 also checks whether the site's tables need a migration. To generate one, run
-`mise run //apps/web:db:generate` and include its output in the PR. GitHub also
-reviews dependency changes against the PR base.
+`mise run //apps/web:db:generate` and include its output in the PR. Drizzle Kit
+0.x uses the latest schema snapshot in `apps/web/drizzle/meta/` to generate the
+next migration. The migrator uses the SQL files and `_journal.json`. Restore
+pruned snapshots from Git if Drizzle's upgrade tooling asks for them.
+
+GitHub also reviews dependency changes against the PR base.
 
 The **Dependency audit** workflow checks the npm lockfile daily and on lockfile
 changes pushed to `main`. It opens or updates an issue when

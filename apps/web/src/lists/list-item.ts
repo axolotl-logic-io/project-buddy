@@ -67,5 +67,18 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
 
 type ListItemChange = z.infer<typeof LIST_ITEM_CHANGE>;
 
-export type { ListItemChange, ListItemId };
-export { LIST_ITEM_CHANGE, LIST_ITEM_DAY, LIST_ITEM_ID, SPLIT_PARTS };
+const LIST_CHANGE_REQUEST = z.object({
+  questId: QUEST_ID,
+  listId: LIST_ID,
+  change: LIST_ITEM_CHANGE,
+});
+type ListChangeRequest = z.infer<typeof LIST_CHANGE_REQUEST>;
+
+export type { ListChangeRequest, ListItemChange, ListItemId };
+export {
+  LIST_CHANGE_REQUEST,
+  LIST_ITEM_CHANGE,
+  LIST_ITEM_DAY,
+  LIST_ITEM_ID,
+  SPLIT_PARTS,
+};

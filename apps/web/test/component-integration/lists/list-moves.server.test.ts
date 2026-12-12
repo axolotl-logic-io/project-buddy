@@ -302,7 +302,9 @@ describe("use_case_move_list", () => {
       destination: incoming.id,
       destinationQuest: destination.id,
     });
+
     expect(moved.result).toBe("saved");
+
     const destinationAfterMove = (
       await readLists(owner.id, destination.id)
     ).find(({ id }) => id === incoming.id);
@@ -320,6 +322,7 @@ describe("use_case_move_list", () => {
         version: destinationAfterMove.version,
       },
     );
+
     expect(undone.result).toBe("saved");
     await expect(
       readListItemsNow(owner.id, origin.id, tasks.id),
@@ -343,6 +346,7 @@ describe("use_case_move_list", () => {
       kind: "redo",
       version: sourceAfterUndo.version,
     });
+
     expect(redone.result).toBe("saved");
     await expect(
       readListItemsNow(owner.id, origin.id, tasks.id),
@@ -352,7 +356,7 @@ describe("use_case_move_list", () => {
     ).resolves.toMatchObject([{ id: task.id, taskNumber: 1 }]);
   });
 
-  test("Undo leaves a moved imprint in place after its destination changes", async () => {
+  test("undo leaves a moved imprint in place after its destination changes", async () => {
     const { owner, origin, destination, tasks, incoming, task } =
       await twoQuests();
     await writeListContents(owner.id, origin.id, tasks.id, {
@@ -378,6 +382,7 @@ describe("use_case_move_list", () => {
       kind: "undo",
       version: sourceAfterMove.version,
     });
+
     expect(staleUndo.result).toBe("unchanged");
     await expect(
       readListItemsNow(owner.id, origin.id, tasks.id),

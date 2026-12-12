@@ -290,6 +290,7 @@ describe("use_case_note_zotero_reference", () => {
     await releaseZoteroItems(origin, zoteroUserId);
 
     await expect(running).resolves.toBe("synced");
+
     const after = await zoteroListOf(owner, quest);
 
     expect(referenceBy(after, "Austen").notes).toMatchObject([

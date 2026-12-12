@@ -19,6 +19,7 @@ import { QUICK_ADD_COPY } from "@/ui/copy/quick-add.ts";
 import { SITE_COPY } from "@/ui/copy/site.ts";
 import { quickAdd } from "../../support/parts/quick-add/browser.ts";
 import {
+  closePanel,
   openPanel,
   panelButton,
   sitePanel,
@@ -346,6 +347,59 @@ describe("Quick Add", () => {
       await expect
         .poll(() => bandElement.hasAttribute("data-loading"))
         .toBe(false);
+    });
+
+    test("closing the drawer while quests load leaves Quick Add closed", async () => {
+      const offer = Promise.withResolvers<readonly QuickAddQuest[]>();
+      const loadAction = vi
+        .fn<QuickAddInputs["loadAction"]>()
+        .mockReturnValueOnce(offer.promise)
+        .mockResolvedValue([OTHER_QUEST]);
+      await openQuickAdd({ loadAction }, { loading: true });
+
+      await expect
+        .element(quickAdd.trigger())
+        .toHaveAttribute("aria-busy", "true");
+
+      await closePanel();
+      offer.resolve(OFFERED);
+
+      await expect.element(panelButton()).toHaveFocus();
+
+      await openPanel();
+
+      await expect
+        .element(quickAdd.trigger())
+        .toHaveAttribute("aria-busy", "false");
+      await expect.element(quickAdd.dialog()).not.toBeInTheDocument();
+
+      await quickAdd.trigger().click();
+
+      await expect.element(quickAdd.quest()).toHaveValue(OTHER_QUEST.name);
+    });
+
+    test("a failed quest load can be dismissed and retried", async () => {
+      const loadAction = vi
+        .fn<QuickAddInputs["loadAction"]>()
+        .mockRejectedValueOnce(new Error("Connection lost"))
+        .mockResolvedValue(OFFERED);
+      await openQuickAdd({ loadAction });
+
+      const dialog = quickAdd.dialog();
+
+      await expect
+        .element(dialog.getByRole("alert"))
+        .toHaveTextContent(QUICK_ADD_COPY.failed);
+      await expect.element(quickAdd.text()).not.toBeInTheDocument();
+
+      await userEvent.keyboard("{Escape}");
+
+      await expect.element(dialog).not.toBeInTheDocument();
+
+      await quickAdd.open();
+
+      await expect.element(quickAdd.text()).toBeVisible();
+      await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument();
     });
 
     test("in the site panel docked beside the page, Quick Add leaves the panel open and returns focus to itself", {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useOptimistic, useRef } from "react";
+import { useCallback, useOptimistic } from "react";
 import { useListHandoff } from "@/components/list-handoff.ts";
 import type { EditorOptions } from "@/components/ui/editable-list-contract.ts";
 import {
@@ -17,7 +17,11 @@ import {
   listItemText,
   sameText,
 } from "@/lists/list.ts";
-import type { ListItemChange, ListItemId } from "@/lists/list-item.ts";
+import type {
+  ListChangeRequest,
+  ListItemChange,
+  ListItemId,
+} from "@/lists/list-item.ts";
 import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { ListAddress } from "@/lists/list-path.ts";
@@ -83,67 +87,6 @@ interface ListChanges {
   readonly arrived?: boolean;
 }
 
-interface ListTarget {
-  readonly questId: QuestId;
-  readonly listId: ListId;
-}
-
-// Runs an item change and remembers which list receives its Undo or Redo.
-function useListChangeAction(): Omit<ListChanges, "addTo" | "runOn"> & {
-  readonly runOn: (
-    target: ListTarget,
-    change: ListItemChange,
-    outcome?: Outcome,
-  ) => Promise<boolean>;
-} {
-  const { run, undoVersion, redoVersion, busy, status, problem, link } =
-    useQuestAction(changeListItemAction);
-  const lastListRef = useRef<ListTarget | undefined>(undefined);
-  const runOn = useCallback(
-    (
-      target: ListTarget,
-      change: ListItemChange,
-      outcome?: Outcome,
-    ): Promise<boolean> =>
-      run(
-        { ...target, change },
-        {
-          ...outcome,
-          keep: (saved: SavedQuestAction): void => {
-            lastListRef.current = target;
-            outcome?.keep?.(saved);
-          },
-        },
-      ),
-    [run],
-  );
-  let kind: ListHistoryAction["kind"] = "undo";
-  let savedStatus: string = LISTS_COPY.undoneChange;
-  if (redoVersion !== undefined) {
-    kind = "redo";
-    savedStatus = LISTS_COPY.redoneChange;
-  }
-  const version = redoVersion ?? undoVersion;
-  const reverse = useCallback(async (): Promise<void> => {
-    const list = lastListRef.current;
-    if (list !== undefined && version !== undefined) {
-      await runOn(
-        list,
-        { kind, version },
-        {
-          status: status ?? savedStatus,
-          savedStatus,
-        },
-      );
-    }
-  }, [kind, runOn, savedStatus, status, version]);
-  let historyAction: ListHistoryAction | undefined;
-  if (version !== undefined) {
-    historyAction = { kind, run: reverse };
-  }
-  return { runOn, historyAction, busy, status, problem, link };
-}
-
 interface ListPageChanges {
   readonly listId: ListId;
   readonly itemId?: ListItemId;
@@ -155,14 +98,121 @@ interface ListPageChanges {
   readonly onMoveHistory?: (target: ListAddress) => void;
 }
 
+interface ListChangeAction extends Omit<ListChanges, "addTo" | "runOn"> {
+  readonly run: (
+    request: ListChangeRequest,
+    outcome?: Outcome,
+  ) => Promise<boolean>;
+}
+
+function useListChangeAction(
+  address?: ListAddress,
+  onMoveHistory?: ListPageChanges["onMoveHistory"],
+): ListChangeAction {
+  const { receipt, offer } = useListHandoff(address);
+  const {
+    run,
+    savedRequest,
+    undoVersion,
+    redoVersion,
+    busy,
+    status: lastStatus,
+    problem,
+    link,
+  } = useQuestAction<ListChangeRequest>(changeListItemAction);
+  const runChange = useCallback(
+    (request: ListChangeRequest, outcome?: Outcome): Promise<boolean> => {
+      if (receipt !== undefined) {
+        offer(undefined);
+      }
+      return run(request, outcome);
+    },
+    [offer, receipt, run],
+  );
+  const source = receipt?.source ?? savedRequest;
+  const version = receipt?.version ?? redoVersion ?? undoVersion;
+  let redo = redoVersion !== undefined;
+  if (receipt !== undefined) {
+    redo = receipt.redoDestination !== undefined;
+  }
+  let kind: ListHistoryAction["kind"] = "undo";
+  let savedStatus: string = LISTS_COPY.undoneChange;
+  if (redo) {
+    kind = "redo";
+    savedStatus = LISTS_COPY.redoneChange;
+  }
+  async function reverse(): Promise<void> {
+    if (source === undefined || version === undefined) {
+      return;
+    }
+    const request = {
+      questId: source.questId,
+      listId: source.listId,
+      change: { kind, version },
+    };
+    const outcome = {
+      status: receipt?.status ?? lastStatus ?? savedStatus,
+      savedStatus,
+    };
+    if (receipt === undefined) {
+      await run(request, outcome);
+      return;
+    }
+    const { target, redoDestination } = receipt;
+    let moveTo = redoDestination;
+    if (moveTo === undefined && receipt.source.itemId !== undefined) {
+      moveTo = receipt.source;
+    }
+    await run(request, {
+      ...outcome,
+      refused: (): void => {
+        offer(undefined);
+      },
+      keep: (saved: SavedQuestAction): void => {
+        offer(undefined);
+        if (moveTo === undefined) {
+          return;
+        }
+        const nextVersion = saved.redoVersion ?? saved.undoVersion;
+        if (nextVersion !== undefined) {
+          const next = {
+            source,
+            target: moveTo,
+            version: nextVersion,
+            status: savedStatus,
+          };
+          if (saved.redoVersion === undefined) {
+            offer(next);
+          } else {
+            offer({ ...next, redoDestination: target });
+          }
+        }
+        onMoveHistory?.(moveTo);
+      },
+    });
+  }
+  let historyAction: ListHistoryAction | undefined;
+  if (version !== undefined) {
+    historyAction = { kind, run: reverse };
+  }
+  return {
+    run: runChange,
+    historyAction,
+    status: receipt?.status ?? lastStatus,
+    busy,
+    problem,
+    link,
+    arrived: receipt !== undefined,
+  };
+}
+
 function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
   const { listId, itemId, onSaved, onMoveHistory } = page ?? {};
   let address: ListAddress | undefined;
   if (listId !== undefined) {
     address = { questId, listId, itemId };
   }
-  const { receipt, offer } = useListHandoff(address);
-  const { runOn: run, ...feedback } = useListChangeAction();
+  const { run, ...feedback } = useListChangeAction(address, onMoveHistory);
   const runOn = useCallback(
     (
       list: ListOf,
@@ -173,9 +223,6 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
         formProblem,
       }: ChangeShown = {},
     ): Promise<boolean> => {
-      if (receipt !== undefined) {
-        offer(undefined);
-      }
       function keep(saved: SavedQuestAction): void {
         onSaved?.(change, saved.message ?? status, saved);
       }
@@ -186,61 +233,10 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
       if (show !== undefined) {
         outcome = { ...outcome, show };
       }
-      return run({ questId, listId: list.id }, change, outcome);
+      return run({ questId, listId: list.id, change }, outcome);
     },
-    [onSaved, offer, questId, receipt, run],
+    [onSaved, questId, run],
   );
-  async function reverseTransferred(): Promise<void> {
-    if (receipt === undefined) {
-      return;
-    }
-    const { source, target, redoDestination, status, version } = receipt;
-    let kind: ListHistoryAction["kind"] = "undo";
-    let savedStatus: string = LISTS_COPY.undoneChange;
-    let moveTo: ListAddress | undefined;
-    if (source.itemId !== undefined) {
-      moveTo = source;
-    }
-    if (redoDestination !== undefined) {
-      kind = "redo";
-      savedStatus = LISTS_COPY.redoneChange;
-      moveTo = redoDestination;
-    }
-    await run(
-      source,
-      { kind, version },
-      {
-        status,
-        savedStatus,
-        refused: (): void => {
-          offer(undefined);
-        },
-        keep: (saved: SavedQuestAction): void => {
-          offer(undefined);
-          if (moveTo === undefined) {
-            return;
-          }
-          if (saved.redoVersion !== undefined) {
-            offer({
-              source,
-              target: moveTo,
-              redoDestination: target,
-              version: saved.redoVersion,
-              status: savedStatus,
-            });
-          } else if (saved.undoVersion !== undefined) {
-            offer({
-              source,
-              target: moveTo,
-              version: saved.undoVersion,
-              status: savedStatus,
-            });
-          }
-          onMoveHistory?.(moveTo);
-        },
-      },
-    );
-  }
   const addTo = useCallback(
     (
       list: ListOf,
@@ -268,20 +264,6 @@ function useListChanges(questId: QuestId, page?: ListPageChanges): ListChanges {
     },
     [runOn],
   );
-  if (receipt !== undefined) {
-    let kind: ListHistoryAction["kind"] = "undo";
-    if (receipt.redoDestination !== undefined) {
-      kind = "redo";
-    }
-    return {
-      ...feedback,
-      runOn,
-      addTo,
-      status: receipt.status,
-      historyAction: { kind, run: reverseTransferred },
-      arrived: true,
-    };
-  }
   return { ...feedback, runOn, addTo };
 }
 

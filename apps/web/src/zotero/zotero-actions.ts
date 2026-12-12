@@ -15,6 +15,8 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import {
   CHECKMARK_TAG,
+  REFERENCE_CHANGE,
+  type ReferenceChange,
   SYNC_PROBLEM,
   type SyncProblem,
   ZOTERO_KEY,
@@ -79,23 +81,14 @@ const SETTINGS_FORM = z.object({
 
 const LIST_ARGUMENTS = z.object({ questId: QUEST_ID, listId: LIST_ID });
 
-const MOVE_ARGUMENTS = LIST_ARGUMENTS.extend({
+const REFERENCE_ARGUMENTS = LIST_ARGUMENTS.extend({
   referenceId: ZOTERO_REFERENCE_ID,
-  before: ZOTERO_REFERENCE_ID.optional(),
 });
 
-const BURY_ARGUMENTS = LIST_ARGUMENTS.extend({
-  referenceId: ZOTERO_REFERENCE_ID,
-  buried: z.boolean(),
+const REFERENCE_CHANGE_ARGUMENTS = LIST_ARGUMENTS.extend({
+  change: REFERENCE_CHANGE,
 });
-
-const MARK_ARGUMENTS = LIST_ARGUMENTS.extend({
-  referenceId: ZOTERO_REFERENCE_ID,
-  checked: z.boolean(),
-});
-
-const NOTE_ARGUMENTS = LIST_ARGUMENTS.extend({
-  referenceId: ZOTERO_REFERENCE_ID,
+const NOTE_ARGUMENTS = REFERENCE_ARGUMENTS.extend({
   noteId: ZOTERO_NOTE_ID.optional(),
   text: NOTE_TEXT,
 });
@@ -215,137 +208,93 @@ async function createZoteroListAction(
   redirect(listPath(questId, outcome));
 }
 
+// Validates the button's input and translates each store outcome into
+// feedback. An undefined message means the action succeeded.
+async function zoteroResult<Input, Outcome extends string>(
+  schema: z.ZodType<Input>,
+  raw: unknown,
+  run: (user: UserId, input: Input) => Promise<Outcome>,
+  messages: Record<NoInfer<Outcome>, string | undefined> & {
+    readonly invalid?: string;
+  },
+): Promise<ZoteroResult> {
+  const { id: user } = await requireUser();
+  const input = schema.safeParse(raw);
+  if (!input.success) {
+    return {
+      ok: false,
+      message: messages.invalid ?? ZOTERO_COPY.settings.unavailable,
+    };
+  }
+  try {
+    const message = messages[await run(user, input.data)];
+    if (message !== undefined) {
+      return { ok: false, message };
+    }
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
 // Syncs the owner's Zotero Collection list with its collection.
 async function syncZoteroListAction(
   questId: string,
   listId: string,
 ): Promise<ZoteroResult> {
-  const user = await requireUser();
-  const input = LIST_ARGUMENTS.safeParse({ questId, listId });
-  if (!input.success) {
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  }
-  try {
-    const outcome = await syncZoteroList(
-      user.id,
-      input.data.questId,
-      input.data.listId,
-    );
-    if (outcome === "synced") {
-      return { ok: true };
-    }
-    if (outcome === "missing") {
-      return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-    }
-    return { ok: false, message: ZOTERO_COPY.problems[outcome] };
-  } catch (error) {
-    if (error instanceof AppError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
+  return await zoteroResult(
+    LIST_ARGUMENTS,
+    { questId, listId },
+    (user, where) => syncZoteroList(user, where.questId, where.listId),
+    {
+      ...ZOTERO_COPY.problems,
+      synced: undefined,
+      missing: ZOTERO_COPY.settings.unavailable,
+    },
+  );
 }
 
-// Sets the user's checkmark on a reference, as a change the list's next
-// sync sends to Zotero.
-async function markZoteroReferenceAction(
+// Saves a reference's checkmark, Burial or position in its list.
+async function changeZoteroReferenceAction(
   questId: string,
   listId: string,
-  referenceId: string,
-  checked: boolean,
+  change: ReferenceChange,
 ): Promise<ZoteroResult> {
-  const user = await requireUser();
-  const input = MARK_ARGUMENTS.safeParse({
-    questId,
-    listId,
-    referenceId,
-    checked,
-  });
-  if (!input.success) {
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  }
-  try {
-    const { checked: mark, ...where } = input.data;
-    const outcome = await markZoteroReference(user.id, where, mark);
-    if (outcome === "saved") {
-      return { ok: true };
-    }
-    if (outcome === "closed") {
-      return { ok: false, message: ZOTERO_COPY.list.marksClosed };
-    }
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  } catch (error) {
-    if (error instanceof AppError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
-}
-
-// Moves the reference to just before another, or to the end of the list
-// when before is undefined, for everyone in the quest.
-async function moveZoteroReferenceAction(
-  questId: string,
-  listId: string,
-  referenceId: string,
-  before: string | undefined,
-): Promise<ZoteroResult> {
-  const user = await requireUser();
-  const input = MOVE_ARGUMENTS.safeParse({
-    questId,
-    listId,
-    referenceId,
-    before,
-  });
-  if (!input.success) {
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  }
-  try {
-    const { before: target, ...where } = input.data;
-    const outcome = await moveZoteroReference(user.id, where, target);
-    if (outcome === "missing") {
-      return { ok: false, message: ZOTERO_COPY.list.referenceGone };
-    }
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof AppError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
-}
-
-// Buries the reference under the list's Buried section, or unburies it
-// back to its place, for everyone in the quest.
-async function buryZoteroReferenceAction(
-  questId: string,
-  listId: string,
-  referenceId: string,
-  buried: boolean,
-): Promise<ZoteroResult> {
-  const user = await requireUser();
-  const input = BURY_ARGUMENTS.safeParse({
-    questId,
-    listId,
-    referenceId,
-    buried,
-  });
-  if (!input.success) {
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  }
-  try {
-    const { buried: bury, ...where } = input.data;
-    const outcome = await buryZoteroReference(user.id, where, bury);
-    if (outcome === "missing") {
-      return { ok: false, message: ZOTERO_COPY.list.referenceGone };
-    }
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof AppError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
+  return await zoteroResult(
+    REFERENCE_CHANGE_ARGUMENTS,
+    { questId, listId, change },
+    async (user, input) => {
+      const edit = input.change;
+      const where = {
+        questId: input.questId,
+        listId: input.listId,
+        referenceId: edit.id,
+      };
+      if (edit.kind === "mark") {
+        return markZoteroReference(user, where, edit.checked);
+      }
+      let outcome: "saved" | "unchanged" | "missing";
+      if (edit.kind === "move") {
+        outcome = await moveZoteroReference(user, where, edit.before);
+      } else {
+        outcome = await buryZoteroReference(user, where, edit.buried);
+      }
+      if (outcome === "missing") {
+        return "reference-gone";
+      }
+      return outcome;
+    },
+    {
+      saved: undefined,
+      unchanged: undefined,
+      missing: ZOTERO_COPY.settings.unavailable,
+      "reference-gone": ZOTERO_COPY.list.referenceGone,
+      closed: ZOTERO_COPY.list.marksClosed,
+    },
+  );
 }
 
 // Saves the user's note on a reference, new or edited, as a note the
@@ -359,30 +308,18 @@ async function saveZoteroNoteAction(
   },
   text: string,
 ): Promise<ZoteroResult> {
-  const user = await requireUser();
-  const input = NOTE_ARGUMENTS.safeParse({ ...where, text });
-  if (!input.success) {
-    return { ok: false, message: ZOTERO_COPY.notes.problem };
-  }
-  try {
-    const { text: note, noteId, ...place } = input.data;
-    const outcome = await saveZoteroNote(user.id, { ...place, noteId }, note);
-    if (outcome === "saved") {
-      return { ok: true };
-    }
-    if (outcome === "closed") {
-      return { ok: false, message: ZOTERO_COPY.notes.closed };
-    }
-    if (outcome === "formatted") {
-      return { ok: false, message: ZOTERO_COPY.notes.formatted };
-    }
-    return { ok: false, message: ZOTERO_COPY.settings.unavailable };
-  } catch (error) {
-    if (error instanceof AppError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
+  return await zoteroResult(
+    NOTE_ARGUMENTS,
+    { ...where, text },
+    (user, place) => saveZoteroNote(user, place, place.text),
+    {
+      saved: undefined,
+      missing: ZOTERO_COPY.settings.unavailable,
+      closed: ZOTERO_COPY.notes.closed,
+      formatted: ZOTERO_COPY.notes.formatted,
+      invalid: ZOTERO_COPY.notes.problem,
+    },
+  );
 }
 
 // Saves the owner's list name and checkmark tag.
@@ -474,13 +411,11 @@ async function disconnectZoteroAction(): Promise<ZoteroResult> {
 }
 
 export {
-  buryZoteroReferenceAction,
+  changeZoteroReferenceAction,
   connectZoteroAction,
   createZoteroListAction,
   discardZoteroChangesAction,
   disconnectZoteroAction,
-  markZoteroReferenceAction,
-  moveZoteroReferenceAction,
   removeZoteroListAction,
   saveZoteroListSettingsAction,
   saveZoteroNoteAction,

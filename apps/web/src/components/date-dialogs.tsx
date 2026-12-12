@@ -15,21 +15,23 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 
 const COPY: typeof DATES_COPY.dialog = DATES_COPY.dialog;
 
-// What the open dialog does: adds a date to the list, changes one of its
-// dates, or moves a list item into a Dates list as a date.
-type Opened =
-  | { readonly kind: "add"; readonly draft: DateDraft }
-  | {
-      readonly kind: "change";
-      readonly item: ListItem;
-      readonly draft: DateDraft;
-    }
-  | {
-      readonly kind: "move";
-      readonly item: ListItem;
-      readonly destination: MoveList;
-      readonly draft: DateDraft;
-    };
+// Capture the scroll and day when an operation opens. Only the draft
+// changes while the dialog is open.
+interface DateOperation {
+  readonly list: List;
+  readonly today: LocalDate;
+  readonly draft: DateDraft;
+  readonly purpose: DateDialogPurpose;
+  readonly change: (draft: DateDraft) => ListItemChange;
+  readonly status: (text: string, day: string) => string;
+  readonly move?: true;
+  readonly statusDay?: LocalDate;
+  readonly editing?: ListItem["id"];
+}
+const SAVE_DATE: Omit<DateDialogPurpose, "title"> = {
+  submit: COPY.save,
+  saving: COPY.saving,
+};
 
 // A list's dialogs for its dates, one open at a time: Add a date, Change
 // date and a move into a Dates list. Each saves through changes with a
@@ -52,67 +54,6 @@ interface DateDialogs {
   readonly dialog: JSX.Element | undefined;
 }
 
-function purposeOf(opened: Opened, list: List): DateDialogPurpose {
-  if (opened.kind === "add") {
-    return {
-      title: COPY.addTitle(list.name),
-      submit: COPY.add,
-      saving: COPY.adding,
-    };
-  }
-  if (opened.kind === "change") {
-    return { title: COPY.changeTitle, submit: COPY.save, saving: COPY.saving };
-  }
-  return {
-    title: LISTS_COPY.chooseMoveDay(opened.destination.list.name),
-    submit: COPY.save,
-    saving: COPY.saving,
-  };
-}
-
-// The change a draft saves.
-function changeOf(opened: Opened, { text, day }: DateDraft): ListItemChange {
-  switch (opened.kind) {
-    case "add":
-      return { kind: "add", text, day };
-    case "change":
-      return { kind: "date", id: opened.item.id, text, day };
-    case "move":
-      return {
-        kind: "move",
-        id: opened.item.id,
-        destination: opened.destination.list.id,
-        destinationQuest: opened.destination.quest.id,
-        day,
-      };
-    default: {
-      const exhaustive: never = opened;
-      return exhaustive;
-    }
-  }
-}
-
-// The status that says what a saved draft did.
-function statusOf(opened: Opened, draft: DateDraft, today: LocalDate): string {
-  const { inStatus } = dayWords(draft.day, today);
-  switch (opened.kind) {
-    case "add":
-      return DATES_COPY.added(draft.text, inStatus);
-    case "change":
-      return DATES_COPY.changed(draft.text, inStatus);
-    case "move":
-      return DATES_COPY.moved(
-        draft.text,
-        opened.destination.list.name,
-        inStatus,
-      );
-    default: {
-      const exhaustive: never = opened;
-      return exhaustive;
-    }
-  }
-}
-
 function useDateDialogs({
   list,
   contents,
@@ -120,8 +61,7 @@ function useDateDialogs({
   changes,
   onSaved,
 }: {
-  // The list the dialogs save in, or undefined when there is none.
-  readonly list: List | undefined;
+  readonly list: List;
   // The list's items, which a new date mustn't repeat.
   readonly contents: readonly ListItem[];
   // The quest's today, or undefined when no date is shown.
@@ -130,94 +70,151 @@ function useDateDialogs({
   // Called with each draft once it is saved, and the status that says so.
   readonly onSaved?: (draft: DateDraft, status: string) => void;
 }): DateDialogs {
-  const [opened, setOpened] = useState<Opened | undefined>();
+  const [opened, setOpened] = useState<DateOperation | undefined>();
   const [open, setOpen] = useState<boolean>(false);
   const [fresh, setFresh] = useState<DateDraft | undefined>();
   const openerRef = useRef<HTMLElement | null>(null);
   const fallbackRef = useRef<HTMLElement | null>(null);
   const { runOn, problem } = changes;
-  const show = useCallback((next: Opened, opener: HTMLElement | null): void => {
-    openerRef.current = opener;
-    fallbackRef.current = null;
-    setOpened(next);
-    setOpen(true);
-  }, []);
+  const show = useCallback(
+    (
+      operation: DateOperation,
+      opener: HTMLElement | null,
+      fallback: HTMLElement | null = null,
+    ): void => {
+      openerRef.current = opener;
+      fallbackRef.current = fallback;
+      setOpened(operation);
+      setOpen(true);
+    },
+    [],
+  );
   const add = useCallback(
     (text: string, opener: HTMLElement | null): void => {
       if (today !== undefined) {
-        show({ kind: "add", draft: { text, day: today } }, opener);
-      }
-    },
-    [show, today],
-  );
-  const change = useCallback(
-    (item: ListItem, opener: HTMLElement | null): void => {
-      if (item.day !== null) {
         show(
-          { kind: "change", item, draft: { text: item.text, day: item.day } },
+          {
+            list,
+            today,
+            draft: { text, day: today },
+            purpose: {
+              title: COPY.addTitle(list.name),
+              submit: COPY.add,
+              saving: COPY.adding,
+            },
+            change: (draft: DateDraft): ListItemChange => ({
+              kind: "add",
+              ...draft,
+            }),
+            status: DATES_COPY.added,
+          },
           opener,
         );
       }
     },
-    [show],
+    [list, show, today],
+  );
+  const change = useCallback(
+    ({ id, text, day }: ListItem, opener: HTMLElement | null): void => {
+      if (today !== undefined && day !== null) {
+        show(
+          {
+            list,
+            today,
+            draft: { text, day },
+            purpose: { ...SAVE_DATE, title: COPY.changeTitle },
+            change: (draft: DateDraft): ListItemChange => ({
+              kind: "date",
+              id,
+              ...draft,
+            }),
+            status: DATES_COPY.changed,
+            editing: id,
+          },
+          opener,
+        );
+      }
+    },
+    [list, show, today],
   );
   const move = useCallback(
     (
-      item: ListItem,
+      { id, text }: ListItem,
       destination: MoveList,
       opener: HTMLElement | null,
       fallback: HTMLElement | null,
     ): void => {
+      if (today === undefined) {
+        return;
+      }
+      const { today: destinationDay, id: destinationQuest } = destination.quest;
       show(
         {
-          kind: "move",
-          item,
-          destination,
-          draft: { text: item.text, day: destination.quest.today },
+          list,
+          today: destinationDay,
+          statusDay: today,
+          draft: { text, day: destinationDay },
+          purpose: {
+            ...SAVE_DATE,
+            title: LISTS_COPY.chooseMoveDay(destination.list.name),
+          },
+          change: ({ day }: DateDraft): ListItemChange => ({
+            kind: "move",
+            id,
+            destination: destination.list.id,
+            destinationQuest,
+            day,
+          }),
+          status: (name: string, day: string): string =>
+            DATES_COPY.moved(name, destination.list.name, day),
+          move: true,
         },
         opener,
+        fallback,
       );
-      fallbackRef.current = fallback;
     },
-    [show],
+    [list, show, today],
   );
   // Another date in the list with the same text on the same day.
   const check = useCallback(
     ({ text, day }: DateDraft): string | undefined => {
-      if (today === undefined || opened?.kind === "move") {
+      if (opened === undefined || opened.move === true) {
         return;
       }
       const same = contents.find(
         (item) =>
           item.day === day &&
           item.text.toLocaleLowerCase() === text.toLocaleLowerCase() &&
-          (opened?.kind !== "change" || item.id !== opened.item.id),
+          item.id !== opened.editing,
       );
       if (same === undefined) {
         return;
       }
-      return COPY.already(same.text, dayWords(day, today).inStatus);
+      return COPY.already(same.text, dayWords(day, opened.today).inStatus);
     },
-    [contents, opened, today],
+    [contents, opened],
   );
   const save = useCallback(
     async (draft: DateDraft): Promise<boolean> => {
-      if (opened === undefined || today === undefined || list === undefined) {
+      if (opened === undefined) {
         return false;
       }
-      const status = statusOf(opened, draft, today);
-      const saved = await runOn(list, changeOf(opened, draft), { status });
+      const status = opened.status(
+        draft.text,
+        dayWords(draft.day, opened.statusDay ?? opened.today).inStatus,
+      );
+      const saved = await runOn(opened.list, opened.change(draft), { status });
       if (!saved) {
         return false;
       }
       setOpen(false);
-      if (opened.kind !== "move") {
+      if (opened.move !== true) {
         setFresh(draft);
       }
       onSaved?.(draft, status);
       return true;
     },
-    [list, onSaved, opened, runOn, today],
+    [onSaved, opened, runOn],
   );
   const closed = useCallback((event: Event): void => {
     const opener = openerRef.current;
@@ -230,19 +227,15 @@ function useDateDialogs({
     }
   }, []);
   let dialog: JSX.Element | undefined;
-  let dialogDay = today;
-  if (opened?.kind === "move") {
-    dialogDay = opened.destination.quest.today;
-  }
-  if (opened !== undefined && today !== undefined && list !== undefined) {
+  if (opened !== undefined) {
     dialog = (
       <DateDialog
         open={open}
         onOpenChange={setOpen}
-        purpose={purposeOf(opened, list)}
+        purpose={opened.purpose}
         draft={opened.draft}
-        fixedText={opened.kind === "move"}
-        today={dialogDay ?? today}
+        fixedText={opened.move === true}
+        today={opened.today}
         check={check}
         problem={problem}
         onSave={save}

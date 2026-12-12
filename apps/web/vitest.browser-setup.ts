@@ -401,9 +401,9 @@ vi.mock(import("@/zotero/zotero-connection.ts"), () => ({
   >(() => Promise.resolve({ kind: "not-connected" })),
 }));
 vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
-  buryZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.buryZoteroReferenceAction
-  >(unmocked("buryZoteroReferenceAction")),
+  changeZoteroReferenceAction: vi.fn<
+    typeof ZoteroActions.changeZoteroReferenceAction
+  >(unmocked("changeZoteroReferenceAction")),
   connectZoteroAction: vi.fn<typeof ZoteroActions.connectZoteroAction>(
     unmocked("connectZoteroAction"),
   ),
@@ -416,12 +416,6 @@ vi.mock(import("@/zotero/zotero-actions.ts"), () => ({
   disconnectZoteroAction: vi.fn<typeof ZoteroActions.disconnectZoteroAction>(
     unmocked("disconnectZoteroAction"),
   ),
-  markZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.markZoteroReferenceAction
-  >(unmocked("markZoteroReferenceAction")),
-  moveZoteroReferenceAction: vi.fn<
-    typeof ZoteroActions.moveZoteroReferenceAction
-  >(unmocked("moveZoteroReferenceAction")),
   saveZoteroNoteAction: vi.fn<typeof ZoteroActions.saveZoteroNoteAction>(
     unmocked("saveZoteroNoteAction"),
   ),

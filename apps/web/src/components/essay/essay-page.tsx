@@ -11,6 +11,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { ListSettings } from "@/components/list-settings.tsx";
 import { ScrollEmpty } from "@/components/scroll-heading.tsx";
 import {
   ActionsMenu,
@@ -48,7 +49,6 @@ import type { UserId } from "@/ids.ts";
 import { ESSAY_COPY as COPY } from "@/ui/copy/essay.ts";
 import { EssayDock } from "./essay-dock.tsx";
 import { DOCK_ACTION } from "./essay-dock-classes.ts";
-import { EssaySettings } from "./essay-settings.tsx";
 import { OutlineDialog } from "./outline-dialog.tsx";
 import {
   dropDestination,
@@ -557,7 +557,7 @@ function EssayPage({
           <BackLink href={back} aria-label={COPY.back(quest)}>
             {quest}
           </BackLink>
-          <EssaySettings address={address} title={title} />
+          <ListSettings essay={address} title={title} />
         </div>
         <Heading size="folio">{title}</Heading>
         <p className="text-muted">

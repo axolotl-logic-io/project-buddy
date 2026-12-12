@@ -76,11 +76,14 @@ const DATES: readonly ListItem[] = [
   date("Thesis defense", "2027-03-02"),
 ];
 
-function deadlines(contents: readonly ListItem[] = DATES): JSX.Element {
+function deadlines(
+  contents: readonly ListItem[] = DATES,
+  list: List = DEADLINES,
+): JSX.Element {
   return (
     <ListPage
       questId={QUEST_ID}
-      list={DEADLINES}
+      list={list}
       contents={contents}
       moveQuests={[]}
       history={undefined}
@@ -242,6 +245,20 @@ describe("date list page", () => {
         .element(page.getByText(DATES_COPY.pastCount(1)))
         .not.toBeInTheDocument();
       await expect.element(row("Grant deadline")).toBeVisible();
+    });
+
+    test("changing a Dates scroll to plain clears its date search", async () => {
+      const view = await render(deadlines());
+      await searchBox.fill("deadline");
+      await view.rerender(
+        deadlines(
+          DATES.map((item) => ({ ...item, day: null })),
+          { ...DEADLINES, type: "plain" },
+        ),
+      );
+
+      await expect.element(page.getByRole("searchbox")).toHaveValue("");
+      await expect.element(row("Advisor check-in")).toBeVisible();
     });
   });
 

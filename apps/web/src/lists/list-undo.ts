@@ -172,12 +172,8 @@ function sameTask(a: Row, b: SavedRow): boolean {
 // added, unless the item or any part has changed since.
 async function unsplit(
   { tx, user }: Scope,
-  { added = [] }: Inverse,
-  { current, before, after }: ExistingRows,
+  added: readonly SavedRow[],
 ): Promise<boolean> {
-  if (current.text !== after.text || current.listId !== after.listId) {
-    return false;
-  }
   const ids = added.map(({ id }) => id);
   const parts = and(inArray(listItems.id, ids), listItemOpenTo(user));
   const present = await tx
@@ -196,42 +192,32 @@ async function unsplit(
   if (!unchanged || (await itemHasNotes(tx, ids))) {
     return false;
   }
-  await tx
-    .update(listItems)
-    .set({ text: before.text })
-    .where(and(eq(listItems.id, current.id), listItemOpenTo(user)));
   await tx.delete(listItems).where(parts);
   return true;
 }
 
 async function restoreSplit(
   { tx, user }: Scope,
-  { added = [] }: Inverse,
-  { current, before, after }: ExistingRows,
+  added: readonly SavedRow[],
+  { listId, position }: Row,
 ): Promise<boolean> {
-  if (
-    current.text !== after.text ||
-    current.listId !== after.listId ||
-    added.length === 0
-  ) {
+  if (added.length === 0) {
     return false;
   }
-  const target = and(eq(listItems.id, current.id), listItemOpenTo(user));
-  await tx.update(listItems).set({ text: before.text }).where(target);
   await tx
     .update(listItems)
     .set({ position: sql`${listItems.position} + ${added.length}` })
     .where(
       and(
-        eq(listItems.listId, current.listId),
-        gt(listItems.position, current.position),
+        eq(listItems.listId, listId),
+        gt(listItems.position, position),
         listItemOpenTo(user),
       ),
     );
   await tx.insert(listItems).values(
     added.map((part, offset) => ({
       ...part,
-      position: current.position + 1 + offset,
+      position: position + 1 + offset,
     })),
   );
   return true;
@@ -241,18 +227,32 @@ async function reverseExisting(
   scope: Scope,
   inverse: Inverse,
   rows: ExistingRows,
-): Promise<boolean> {
+): Promise<number | undefined> {
   const { tx, user } = scope;
   const { current, before, after } = rows;
   const target = and(eq(listItems.id, current.id), listItemOpenTo(user));
   switch (inverse.kind) {
     case "edit":
-    case "date": {
+    case "date":
+    case "split": {
       if (
         current.text !== after.text ||
-        (inverse.kind === "date" && current.day !== after.day)
+        (inverse.kind === "date" && current.day !== after.day) ||
+        (inverse.kind === "split" && current.listId !== after.listId)
       ) {
-        return false;
+        return;
+      }
+      if (inverse.kind === "split") {
+        const added = inverse.added ?? [];
+        let restored: boolean;
+        if (inverse.redo === true) {
+          restored = await restoreSplit(scope, added, current);
+        } else {
+          restored = await unsplit(scope, added);
+        }
+        if (!restored) {
+          return;
+        }
       }
       const update: { text: string; day?: string | null } = {
         text: before.text,
@@ -261,31 +261,26 @@ async function reverseExisting(
         update.day = before.day;
       }
       await tx.update(listItems).set(update).where(target);
-      return true;
+      return current.position;
     }
-    case "split":
-      if (inverse.redo === true) {
-        return restoreSplit(scope, inverse, rows);
-      }
-      return unsplit(scope, inverse, rows);
     case "check":
       if (
         current.taskNumber !== after.taskNumber ||
         current.checkedOff !== after.checkedOff ||
         (inverse.redo === true && current.checkedOffOn !== after.checkedOffOn)
       ) {
-        return false;
+        return;
       }
       await tx.update(listItems).set(savedCheckOff(before)).where(target);
       await undoCheckOff(scope, inverse);
-      return true;
+      return current.position;
     case "recurring":
       if (
         current.taskNumber !== after.taskNumber ||
         current.recurring !== after.recurring ||
         current.cadence !== after.cadence
       ) {
-        return false;
+        return;
       }
       await tx
         .update(listItems)
@@ -295,7 +290,7 @@ async function reverseExisting(
           recurringSince: before.recurringSince ?? null,
         })
         .where(target);
-      return true;
+      return current.position;
     case "move":
     case "place": {
       if (
@@ -304,7 +299,7 @@ async function reverseExisting(
         current.position !== after.position ||
         !sameTask(current, after)
       ) {
-        return false;
+        return;
       }
       const position = await restoredPosition(
         { ...scope, questId: before.questId },
@@ -336,10 +331,10 @@ async function reverseExisting(
         .where(target);
       // A move to a list of another type changed the item's type.
       await undoCheckOff(scope, inverse);
-      return true;
+      return position;
     }
     default:
-      return false;
+      return;
   }
 }
 
@@ -453,16 +448,17 @@ async function reverse(
     if (changesPosition) {
       neighbour = await nextItem(scope, current);
     }
-    if (!(await reverseExisting(scope, inverse, { before, after, current }))) {
+    const position = await reverseExisting(scope, inverse, {
+      before,
+      after,
+      current,
+    });
+    if (position === undefined) {
       return;
     }
     let saved = before;
     if (changesPosition) {
-      const [moved] = await tx
-        .select({ position: listItems.position })
-        .from(listItems)
-        .where(and(eq(listItems.id, id), listItemOpenTo(user)));
-      saved = { ...before, position: moved?.position ?? before.position };
+      saved = { ...before, position };
     }
     return { ...flipped(inverse), after: saved, neighbour };
   }

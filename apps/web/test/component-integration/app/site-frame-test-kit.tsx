@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { HeaderPanel } from "@/components/header-panel-control.tsx";
 import { SignedInHeader } from "@/components/signed-in-header.tsx";
 
 // Content in the site's frame, as the root layout renders it: the header,
@@ -10,10 +11,10 @@ async function inSiteFrame(
   header?: JSX.Element,
 ): Promise<JSX.Element> {
   return (
-    <>
+    <HeaderPanel>
       {header ?? (await SignedInHeader())}
       <main className="flex flex-1 flex-col">{content}</main>
-    </>
+    </HeaderPanel>
   );
 }
 

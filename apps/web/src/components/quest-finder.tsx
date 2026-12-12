@@ -273,7 +273,7 @@ function TaskHits({
   const browsing = search === "";
   const [shown, showCheck] = useOptimistic(found, checked);
   const [earlierShown, setEarlierShown] = useState<boolean>(false);
-  const { runOn, historyAction, busy, status, problem } = useListChangeAction();
+  const { run, historyAction, busy, status, problem } = useListChangeAction();
   const onCheck = useCallback(
     (change: Check): void => {
       const task = found.find(({ id }) => id === change.id);
@@ -289,15 +289,18 @@ function TaskHits({
         headingRef.current?.focus({ preventScroll: true });
       }
       reportAsyncEventFailure(
-        runOn({ questId: task.quest.id, listId: task.listId }, check, {
-          savedStatus: LISTS_COPY.changed(check, "task"),
-          show: (): void => {
-            showCheck(change);
+        run(
+          { questId: task.quest.id, listId: task.listId, change: check },
+          {
+            savedStatus: LISTS_COPY.changed(check, "task"),
+            show: (): void => {
+              showCheck(change);
+            },
           },
-        }),
+        ),
       );
     },
-    [browsing, busy, found, runOn, showCheck],
+    [browsing, busy, found, run, showCheck],
   );
   const reverse = useCallback((): void => {
     noticeRef.current?.focus({ preventScroll: true });

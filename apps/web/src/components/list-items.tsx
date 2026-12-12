@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type SubmitEvent,
+  type SyntheticEvent,
   useCallback,
   useEffect,
   useId,
@@ -15,7 +16,8 @@ import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { CadenceMenu, RepeatAction } from "@/components/cadence-menu.tsx";
 import { useDateDialogs } from "@/components/date-dialogs.tsx";
 import { DateLeaf } from "@/components/date-leaf.tsx";
-import type { DatedRow } from "@/components/dated.ts";
+import { dayWords } from "@/components/date-words.ts";
+import type { DateDraft, DatedRow } from "@/components/dated.ts";
 import {
   editorFor,
   type ListChanges,
@@ -23,7 +25,7 @@ import {
   useListChanges,
   useTallyCards,
 } from "@/components/list-changes.ts";
-import { holds } from "@/components/list-filters.ts";
+import { holds, itemStreaks } from "@/components/list-filters.ts";
 import { LocalTime } from "@/components/local-time.tsx";
 import { type ItemMove, useItemMove } from "@/components/move-item-dialog.tsx";
 import { ScrollEmpty, ScrollSection } from "@/components/scroll-heading.tsx";
@@ -48,6 +50,7 @@ import { Icon } from "@/components/ui/icon.tsx";
 import { TextLink } from "@/components/ui/typography.tsx";
 import { useEntry } from "@/components/use-entry.ts";
 import type { QuestId } from "@/ids.ts";
+import { isPast, splitPast } from "@/lists/dates.ts";
 import { sameText } from "@/lists/list.ts";
 import {
   LIST_ITEM_CHANGE,
@@ -63,7 +66,6 @@ import {
   type Cadence,
   type LocalDate,
   type StreakChain,
-  streakChains,
   type TaskHistory,
 } from "@/streaks/streaks.ts";
 import type { TallyQuest } from "@/tallies/tally.ts";
@@ -392,14 +394,8 @@ function Streak({ chain }: { readonly chain: StreakChain }): JSX.Element {
   );
 }
 
-function nothingAfterDate(): void {
-  // The date dialog saves the status in the list's notices.
-}
-
-// A list's items on its page: a box that searches them and adds to them,
-// the open items, which can be reordered, then those checked off, under
-// Done. Typing in the box shows only the items that hold the text; Enter
-// adds it as a new item, unless an item has that text already.
+// All editable Scroll pages share one search and entry form. A Dates scroll
+// asks for a day before adding, and groups its imprints by day.
 function ListItems({
   questId,
   list,
@@ -410,6 +406,10 @@ function ListItems({
   today,
 }: ListItemsProps): JSX.Element {
   const hintId = useId();
+  const pastHeadingId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [pastOpen, setPastOpen] = useState(false);
+  const isDate = list.type === "date";
   const changes = useListChanges(questId, { listId: list.id });
   const { addTo, runOn, busy } = changes;
   const [chosenCadence, setChosenCadence] = useState<Cadence>();
@@ -417,26 +417,69 @@ function ListItems({
   if (list.type === "task") {
     addCadence = chosenCadence;
   }
+  const add = useCallback(
+    (entry: string): Promise<boolean> =>
+      addTo(list, contents, entry, {
+        cadence: addCadence,
+        status: LIST_PAGE_COPY.added(entry, list.name),
+      }),
+    [addCadence, addTo, contents, list],
+  );
+  const {
+    text,
+    problem,
+    inputRef,
+    change: changeText,
+    submit,
+    clear,
+  } = useEntry(editorFor(list.type).validate, add);
+  const savedDate = useCallback(
+    ({ day }: DateDraft): void => {
+      if (isDate && today !== undefined) {
+        clear();
+        if (isPast(day, today)) {
+          setPastOpen(true);
+        }
+      }
+    },
+    [clear, isDate, today],
+  );
   const dates = useDateDialogs({
     list,
     contents,
     today,
     changes,
-    onSaved: nothingAfterDate,
+    onSaved: savedDate,
   });
+  const { fresh, add: addDate, change: changeDate } = dates;
+  useEffect(() => {
+    if (fresh !== undefined) {
+      listRef.current
+        ?.querySelector('.date-mark[data-fresh="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [fresh]);
   const tally = useTallyCards(questId, tallies, busy);
-  const listName = list.name;
   const run = useCallback(
-    (listChange: ListItemChange): Promise<boolean> => runOn(list, listChange),
+    (change: ListItemChange): Promise<boolean> => runOn(list, change),
     [runOn, list],
   );
-  const add = useCallback(
-    (entry: string): Promise<boolean> =>
-      addTo(list, contents, entry, {
-        cadence: addCadence,
-        status: LIST_PAGE_COPY.added(entry, listName),
-      }),
-    [addCadence, addTo, contents, list, listName],
+  const submitEntry = useCallback(
+    (event: SubmitEvent<HTMLFormElement>): void => {
+      if (isDate) {
+        event.preventDefault();
+        addDate(text.trim(), inputRef.current);
+      } else {
+        reportAsyncEventFailure(submit(event));
+      }
+    },
+    [addDate, inputRef, isDate, submit, text],
+  );
+  const togglePast = useCallback(
+    (event: SyntheticEvent<HTMLDetailsElement>): void => {
+      setPastOpen(event.currentTarget.open);
+    },
+    [],
   );
   const place = useCallback(
     (id: string, before: string | undefined): Promise<boolean> => {
@@ -452,11 +495,6 @@ function ListItems({
     },
     [run],
   );
-  const { validate } = editorFor(list.type);
-  const { text, problem, inputRef, change, submit, clear } = useEntry(
-    validate,
-    add,
-  );
   const clearOnEscape = useCallback(
     (event: KeyboardEvent<HTMLInputElement>): void => {
       if (event.key === "Escape" && text !== "") {
@@ -466,42 +504,23 @@ function ListItems({
     },
     [clear, text],
   );
-  let chains: ReturnType<typeof streakChains> = new Map();
-  if (history !== undefined) {
-    chains = streakChains(
-      history,
-      contents.flatMap(
-        ({
-          taskNumber,
-          text: task,
-          checkedOff,
-          recurring,
-          cadence,
-          createdAt,
-        }) => {
-          if (taskNumber === null || !recurring) {
-            return [];
-          }
-          return [
-            {
-              number: taskNumber,
-              text: task,
-              cadence,
-              done: checkedOff,
-              createdAt,
-            },
-          ];
-        },
-      ),
-    );
-  }
+  const chains = itemStreaks(contents, history);
   const search = text.trim();
   const found = contents.filter((item) => holds(item, search));
+  let datesByDay: ReturnType<typeof splitPast<ListItem>> | undefined;
+  if (isDate && today !== undefined) {
+    datesByDay = splitPast(found, today);
+  }
   const open = found.filter(({ checkedOff }) => !checkedOff);
   const done = found.filter(({ checkedOff }) => checkedOff);
   const same = contents.find((item) => sameText(item, search));
   let hint = LIST_PAGE_COPY.hint(list.type, addCadence);
-  if (same !== undefined) {
+  if (isDate) {
+    ({ hint } = DATES_COPY);
+    if (search !== "") {
+      hint = DATES_COPY.matches(found.length, search);
+    }
+  } else if (same !== undefined) {
     hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
   } else if (search !== "") {
     hint = LIST_PAGE_COPY.matches(list.type, found.length, search, addCadence);
@@ -526,13 +545,21 @@ function ListItems({
     fallback: inputRef,
   });
   function row(item: ListItem): JSX.Element {
-    const chain = chains.get(item.taskNumber ?? 0);
+    let dated: DatedRow | undefined;
+    if (isDate && today !== undefined && item.day !== null) {
+      dated = {
+        words: dayWords(item.day, today),
+        fresh: fresh?.day === item.day && fresh.text === item.text,
+        change: changeDate,
+      };
+    }
     return (
       <ListItemRow
         key={item.id}
         questId={questId}
         item={item}
-        chain={chain}
+        chain={chains.get(item.taskNumber ?? 0)}
+        dated={dated}
         card={tally.cardOf(item)}
         list={list}
         run={run}
@@ -547,12 +574,6 @@ function ListItems({
     layout = "cards";
   }
   const field = LIST_PAGE_COPY.searchIn(list.type, list.name);
-  const submitEntry = useCallback(
-    (event: SubmitEvent<HTMLFormElement>): void => {
-      reportAsyncEventFailure(submit(event));
-    },
-    [submit],
-  );
   return (
     <EditableListScope blocked={busy}>
       <AddBox aria-label={field} onSubmit={submitEntry}>
@@ -562,10 +583,10 @@ function ListItems({
             type="search"
             aria-label={field}
             aria-describedby={hintId}
-            aria-invalid={problem !== undefined}
+            aria-invalid={problem !== undefined || undefined}
             placeholder={LIST_PAGE_COPY.search(list.type)}
             value={text}
-            onChange={change}
+            onChange={changeText}
             onKeyDown={clearOnEscape}
           />
           {list.type === "task" && (
@@ -588,7 +609,38 @@ function ListItems({
         {tally.problem !== undefined && <Alert>{tally.problem}</Alert>}
       </AddBox>
       <FolioDivider />
-      {open.length > 0 && (
+      {datesByDay !== undefined && (
+        <div ref={listRef} className="date-list">
+          {datesByDay.past.length > 0 && (
+            <details
+              aria-labelledby={pastHeadingId}
+              className="date-past group/past mb-1 border-line/60 border-b border-dashed pb-1"
+              open={pastOpen}
+              onToggle={togglePast}
+            >
+              <summary
+                className="flex min-h-(--target-size) cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 font-semibold text-muted text-sm hover:text-foreground [&::-webkit-details-marker]:hidden"
+                id={pastHeadingId}
+              >
+                <Icon
+                  className="group-open/past:rotate-90 motion-safe:transition-transform"
+                  name="chevron-right"
+                />
+                {DATES_COPY.pastCount(datesByDay.past.length)}
+              </summary>
+              <EditableList label={DATES_COPY.past}>
+                {datesByDay.past.map(row)}
+              </EditableList>
+            </details>
+          )}
+          {datesByDay.coming.length > 0 && (
+            <EditableList label={list.name}>
+              {datesByDay.coming.map(row)}
+            </EditableList>
+          )}
+        </div>
+      )}
+      {!isDate && open.length > 0 && (
         <EditableList label={list.name} layout={layout} onMove={move}>
           {open.map(row)}
         </EditableList>
@@ -596,7 +648,7 @@ function ListItems({
       {found.length === 0 && search !== "" && (
         <ScrollEmpty>{LIST_PAGE_COPY.noMatch(list.type, search)}</ScrollEmpty>
       )}
-      {done.length > 0 && (
+      {!isDate && done.length > 0 && (
         <ScrollSection title={LISTS_COPY.done} count={done.length}>
           <EditableList label={LISTS_COPY.done}>{done.map(row)}</EditableList>
         </ScrollSection>

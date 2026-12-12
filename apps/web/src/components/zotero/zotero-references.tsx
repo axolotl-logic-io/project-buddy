@@ -25,22 +25,19 @@ import type { ListId } from "@/lists/list.ts";
 import { ZOTERO_COPY } from "@/ui/copy/zotero.ts";
 import { romanNumeral } from "@/ui/roman-numeral.ts";
 import {
-  type Burial,
   filtersOn,
-  type Mark,
-  type ReferenceChange,
   type ReferenceFilters,
   referencesInView,
   shownCheck,
   splitReferences,
 } from "@/zotero/reference-view.ts";
 import { plainText } from "@/zotero/works-cited.ts";
-import type { WorksCitedEntry, ZoteroReferenceId } from "@/zotero/zotero.ts";
-import {
-  buryZoteroReferenceAction,
-  markZoteroReferenceAction,
-  moveZoteroReferenceAction,
-} from "@/zotero/zotero-actions.ts";
+import type {
+  ReferenceChange,
+  WorksCitedEntry,
+  ZoteroReferenceId,
+} from "@/zotero/zotero.ts";
+import { changeZoteroReferenceAction } from "@/zotero/zotero-actions.ts";
 import type { ZoteroReference } from "@/zotero/zotero-list-store.ts";
 import {
   REFERENCE_BODY,
@@ -147,8 +144,7 @@ function ReferenceRow({
   numerals,
   notesOpen,
   arrived,
-  onMark,
-  onBury,
+  onEdit,
 }: {
   readonly questId: QuestId;
   readonly listId: ListId;
@@ -157,18 +153,17 @@ function ReferenceRow({
   readonly numerals: readonly string[];
   readonly notesOpen: boolean;
   readonly arrived: boolean;
-  readonly onMark: (mark: Mark) => void;
-  readonly onBury: (burial: Burial) => void;
+  readonly onEdit: (change: ReferenceChange) => void;
 }): JSX.Element {
   const text = plainText(reference.entry);
   const checked = shownCheck(reference);
   const moreRef = useRef<HTMLButtonElement>(null);
   const toggle = useCallback((): void => {
-    onMark({ id: reference.id, checked: !checked });
-  }, [checked, onMark, reference.id]);
+    onEdit({ kind: "mark", id: reference.id, checked: !checked });
+  }, [checked, onEdit, reference.id]);
   const bury = useCallback((): void => {
-    onBury({ id: reference.id, buried: !reference.buried });
-  }, [onBury, reference.buried, reference.id]);
+    onEdit({ kind: "bury", id: reference.id, buried: !reference.buried });
+  }, [onEdit, reference.buried, reference.id]);
   useEffect(() => {
     if (arrived) {
       moreRef.current?.focus();
@@ -276,70 +271,33 @@ function ZoteroReferences({
   readonly onClearFilters: () => void;
 }): JSX.Element {
   const [problem, setProblem] = useState<string | undefined>();
-  const [arrived, setArrived] = useState<ZoteroReferenceId | undefined>();
-  const mark = useCallback(
-    (change: Mark): void => {
+  const [arrived, setArrived] = useState<string | undefined>();
+  const edit = useCallback(
+    (change: ReferenceChange, done?: (ok: boolean) => void): void => {
       setProblem(undefined);
+      if (change.kind === "bury") {
+        setArrived(change.id);
+      }
       startTransition(async () => {
-        showChange({ kind: "mark", ...change });
+        showChange(change);
         const result = await withUpdateFeedback(
-          () =>
-            markZoteroReferenceAction(
-              questId,
-              listId,
-              change.id,
-              change.checked,
-            ),
+          () => changeZoteroReferenceAction(questId, listId, change),
           (message) => ({ ok: false, message }),
         );
         if (!result.ok) {
           setProblem(result.message);
         }
-      });
-    },
-    [listId, questId, showChange],
-  );
-  const bury = useCallback(
-    (burial: Burial): void => {
-      setProblem(undefined);
-      setArrived(burial.id);
-      startTransition(async () => {
-        showChange({ kind: "bury", ...burial });
-        const result = await withUpdateFeedback(
-          () =>
-            buryZoteroReferenceAction(
-              questId,
-              listId,
-              burial.id,
-              burial.buried,
-            ),
-          (message) => ({ ok: false, message }),
-        );
-        if (!result.ok) {
-          setProblem(result.message);
-        }
+        done?.(result.ok);
       });
     },
     [listId, questId, showChange],
   );
   const move = useCallback(
-    (id: string, before: string | undefined): Promise<boolean> => {
-      setProblem(undefined);
-      return new Promise<boolean>((saved) => {
-        startTransition(async () => {
-          showChange({ kind: "move", id, before });
-          const result = await withUpdateFeedback(
-            () => moveZoteroReferenceAction(questId, listId, id, before),
-            (message) => ({ ok: false, message }),
-          );
-          if (!result.ok) {
-            setProblem(result.message);
-          }
-          saved(result.ok);
-        });
-      });
-    },
-    [listId, questId, showChange],
+    (id: string, before: string | undefined): Promise<boolean> =>
+      new Promise<boolean>((saved) => {
+        edit({ kind: "move", id, before }, saved);
+      }),
+    [edit],
   );
   const { searched, inView } = referencesInView(references, search, filters);
   // Moving a reference among some of them would leave the hidden ones out
@@ -362,8 +320,7 @@ function ZoteroReferences({
         numerals={numerals.get(reference.id) ?? []}
         notesOpen={notesOpen}
         arrived={reference.id === arrived}
-        onMark={mark}
-        onBury={bury}
+        onEdit={edit}
       />
     );
   }

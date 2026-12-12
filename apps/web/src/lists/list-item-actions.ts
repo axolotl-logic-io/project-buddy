@@ -1,26 +1,17 @@
 "use server";
 
-import { z } from "zod";
 import { requireUser } from "@/auth/current-user.ts";
 import type { QuestActionResult } from "@/components/use-quest-action.ts";
 import { AppError } from "@/errors/app-error.ts";
-import { QUEST_ID } from "@/ids.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
-import { LIST_ID } from "./list.ts";
-import { LIST_ITEM_CHANGE } from "./list-item.ts";
+import { LIST_CHANGE_REQUEST } from "./list-item.ts";
 import { writeListContents } from "./list-item-store.ts";
-
-const REQUEST = z.object({
-  questId: QUEST_ID,
-  listId: LIST_ID,
-  change: LIST_ITEM_CHANGE,
-});
 
 async function changeListItemAction(
   request: unknown,
 ): Promise<QuestActionResult> {
   const user = await requireUser();
-  const input = REQUEST.safeParse(request);
+  const input = LIST_CHANGE_REQUEST.safeParse(request);
   if (!input.success) {
     return { kind: "problem", text: LISTS_COPY.invalidChange };
   }

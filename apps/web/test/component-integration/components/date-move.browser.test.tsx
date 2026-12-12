@@ -269,6 +269,7 @@ describe("date move", () => {
       );
       const first = holdAction(vi.mocked(changeListItemAction));
       await submit.click();
+
       await expect(first.called).resolves.toStrictEqual([
         {
           questId: QUEST_ID,
@@ -281,6 +282,7 @@ describe("date move", () => {
           },
         },
       ]);
+
       first.answer({ kind: "problem", text: "The scroll changed. Try again." });
 
       await expect
@@ -288,8 +290,10 @@ describe("date move", () => {
         .toHaveTextContent("The scroll changed. Try again.");
       await expect.element(destination).toHaveValue(BIRTHDAYS.name);
       await expect.element(moveDialog).toBeVisible();
+
       const retry = holdAction(vi.mocked(changeListItemAction));
       await submit.click();
+
       await expect(retry.called).resolves.toStrictEqual([
         {
           questId: QUEST_ID,
@@ -302,6 +306,7 @@ describe("date move", () => {
           },
         },
       ]);
+
       retry.answer({
         kind: "saved",
         message: LISTS_COPY.movedHere(BIRTHDAYS.name),

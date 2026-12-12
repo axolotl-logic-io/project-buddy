@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
 import { QuestContent } from "@/app/(workspace)/quests/[questId]/(overview)/quest-page.tsx";
+import { HeaderPanel } from "@/components/header-panel-control.tsx";
 import { Markdown } from "@/components/markdown.tsx";
 import type { getQuest, listQuests } from "@/quests/store.ts";
 import { THEME_IDS } from "@/themes/themes.ts";
@@ -68,10 +69,10 @@ async function renderQuest(name: string): Promise<void> {
     searchParams: Promise.resolve({}),
   });
   await render(
-    <>
+    <HeaderPanel>
       {await siteHeaderAt(QUEST_PATH)}
       {inWorkspace(<QuestLayout params={params}>{content}</QuestLayout>)}
-    </>,
+    </HeaderPanel>,
   );
 }
 

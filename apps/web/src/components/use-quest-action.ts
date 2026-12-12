@@ -45,12 +45,13 @@ interface Outcome {
 }
 
 // The last action's feedback, as the server settled it.
-interface Feedback {
+interface Feedback<Request> {
   readonly status?: string | undefined;
   readonly problem?: string | undefined;
   readonly undoVersion?: number | undefined;
   readonly redoVersion?: number | undefined;
   readonly link?: ActionLink | undefined;
+  readonly savedRequest?: Request | undefined;
 }
 
 interface QuestAction<Request> {
@@ -64,16 +65,21 @@ interface QuestAction<Request> {
   readonly link: ActionLink | undefined;
   readonly status: string | undefined;
   readonly problem: string | undefined;
+  readonly savedRequest: Request | undefined;
 }
 
-const NO_FEEDBACK: Feedback = {};
+const NO_FEEDBACK = {};
 
 // What start does once the server has answered: nothing more.
 function ignoreSaved(): void {
   // The outcome's own callbacks have shown the answer.
 }
 
-function settle(result: QuestActionResult, outcome: Outcome): Feedback {
+function settle<Request>(
+  request: Request,
+  result: QuestActionResult,
+  outcome: Outcome,
+): Feedback<Request> {
   if (result.kind === "problem") {
     if (outcome.formProblem !== undefined) {
       return NO_FEEDBACK;
@@ -85,6 +91,7 @@ function settle(result: QuestActionResult, outcome: Outcome): Feedback {
     link: result.link,
     undoVersion: result.undoVersion,
     redoVersion: result.redoVersion,
+    savedRequest: request,
   };
 }
 
@@ -106,7 +113,7 @@ function useQuestAction<Request>(
   action: (request: Request) => Promise<QuestActionResult>,
   failed: string = LISTS_COPY.saveFailed,
 ): QuestAction<Request> {
-  const [settled, setSettled] = useState(NO_FEEDBACK);
+  const [settled, setSettled] = useState<Feedback<Request>>(NO_FEEDBACK);
   const [feedback, showFeedback] = useOptimistic(settled);
   const [busy, setBusy] = useState(false);
   const visitRef = useRef(0);
@@ -131,7 +138,7 @@ function useQuestAction<Request>(
         outcome.show?.();
         const result = await sendAction(action, request, failed);
         // Let a closing dialog restore focus to its now-enabled control.
-        const next = settle(result, outcome);
+        const next = settle(request, result, outcome);
         setBusy(false);
         // The result shows with the page the server sent back with it, so
         // a notice never stands where that page's changes will push it.
@@ -173,6 +180,7 @@ function useQuestAction<Request>(
     link: feedback.link,
     status: feedback.status,
     problem: feedback.problem,
+    savedRequest: feedback.savedRequest,
   };
 }
 

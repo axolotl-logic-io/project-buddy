@@ -2,6 +2,7 @@
 // from the default export.
 import React, { type ReactNode, use } from "react";
 import type { Breadcrumb } from "@/components/breadcrumb.ts";
+import { HeaderPanel } from "@/components/header-panel-control.tsx";
 import { PageHeader } from "@/components/page-header.tsx";
 import { QuestSidePanel } from "@/components/quest-side-panel.tsx";
 import { TrailBand } from "@/components/trail-band.tsx";
@@ -37,7 +38,7 @@ function QuestPage({
   readonly headerArrives?: Promise<void>;
 }): ReactNode {
   return (
-    <>
+    <HeaderPanel>
       <React.Suspense>
         <HydratedAfter until={headerArrives}>
           <PageHeader trail={<TrailBand items={QUEST_TRAIL} />} />
@@ -50,7 +51,7 @@ function QuestPage({
           </QuestSidePanel>
         </main>
       </React.Suspense>
-    </>
+    </HeaderPanel>
   );
 }
 

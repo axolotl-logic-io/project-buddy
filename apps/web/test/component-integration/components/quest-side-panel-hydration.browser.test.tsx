@@ -1,18 +1,13 @@
 // A quest page's header and its content stream in boundaries of their own,
 // and the browser hydrates each when its part arrives, in either order.
-// The quest panel's Open control moves into the header, but only once the
-// header is hydrated: a control moved into the server's HTML before then
-// is a child the header's HTML lacks, so React throws the header away and
-// renders it again, with React error #418 (#1222).
+// React keeps the server's header when the quest panel hydrates first and
+// places its Open control in that header once both are ready (#1222).
 
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
-import {
-  controlInSlot,
-  questPanel,
-} from "../../support/parts/quest-panel/browser.ts";
+import { questPanel } from "../../support/parts/quest-panel/browser.ts";
 import { QuestPage } from "./quest-side-panel-hydration-test-kit.tsx";
 
 vi.mock(import("next/navigation"), () => import("./router-test-kit.ts"));
@@ -68,9 +63,11 @@ describe("quest side panel hydration", () => {
       const banner = page.getByRole("banner");
       const serverHeader = banner.element();
 
-      // The content hydrates first and puts its control in the slot it
-      // moves into the header, while the header waits for its part.
-      await expect.poll(controlInSlot).toBe(true);
+      await expect
+        .element(
+          questPanel.trigger(QUEST_PANEL_LABELS.expand, page.getByRole("main")),
+        )
+        .toBeInTheDocument();
 
       headerArrived();
 

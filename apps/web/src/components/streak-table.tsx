@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
@@ -377,7 +378,7 @@ function StreakTable({
   const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
   const { start: startRecord, ...record } =
     useQuestAction(markTaskPeriodAction);
-  const { runOn, historyAction, busy, ...add } = useListChangeAction();
+  const { run, historyAction, busy, ...add } = useListChangeAction();
   const [latest, setLatest] = useState<{
     readonly kind: "add" | "check" | "record";
     readonly cadence: Cadence;
@@ -391,15 +392,14 @@ function StreakTable({
       section: Cadence,
     ): Promise<boolean> => {
       setLatest({ kind: "add", cadence: section });
-      return runOn(
-        { questId, listId: id },
-        { kind: "add", text, cadence },
+      return run(
+        { questId, listId: id, change: { kind: "add", text, cadence } },
         {
           savedStatus: HOME_COPY.taskAdded(text, questName, name),
         },
       );
     },
-    [runOn],
+    [run],
   );
   const reverse = useCallback((): void => {
     noticesRef.current?.focus();

@@ -132,7 +132,7 @@ function PageHeader({
         {panel}
         {trail}
         {timer}
-        <HeaderPanelControl />
+        <HeaderPanelControl className="absolute inset-y-0 end-0 empty:hidden has-[.quest-sidebar-expand]:w-panel-tab-width" />
       </PageChangeBand>
     </header>
   );

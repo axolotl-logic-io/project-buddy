@@ -4,7 +4,15 @@
 // back and forward buttons replacing the trail are Next.js's, and the
 // system tests'.
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import QuestLayout from "@/app/(workspace)/quests/[questId]/(overview)/layout.tsx";
@@ -34,6 +42,7 @@ import {
   SIGNED_IN_USER,
   signInAs,
 } from "../../../../auth/current-user-test-kit.ts";
+import { loadCodeHighlighting } from "../../../../components/code-highlighting-test-kit.ts";
 import {
   MARKDOWN_REPLY,
   PERFORMANCE,
@@ -129,6 +138,14 @@ function topmostAtCentre(element: Element): boolean {
 }
 
 describe("long performance", () => {
+  beforeAll(async () => {
+    // Wait for the transcript's renderer before measuring the scroll layout.
+    await Promise.all([
+      import("@/components/markdown-content.tsx"),
+      loadCodeHighlighting("python"),
+    ]);
+  });
+
   beforeEach(() => {
     applyTheme("parchment");
     // The root layouts' page and body (src/app/site-document.tsx); the theme kit
@@ -142,98 +159,101 @@ describe("long performance", () => {
     vi.mocked(readPerformanceMessages).mockResolvedValue(ENTRIES);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     window.scrollTo(0, 0);
     vi.mocked(listPerformances).mockResolvedValue([]);
     vi.mocked(readPerformanceMessages).mockResolvedValue([]);
-    await setViewport(LAPTOP_VIEWPORT);
   });
 
   describe("use_case_breadcrumbs_in_long_performance", () => {
-    const cases = SCREENS.flatMap(({ viewport, bandBudget }) =>
-      [FOX_QUEST.name, LONG_QUEST_NAME].map((name) => ({
-        viewport,
-        bandBudget,
-        name,
-      })),
-    );
+    describe.each(SCREENS)(
+      "at $viewport.width px",
+      ({ viewport, bandBudget }) => {
+        beforeAll(async () => {
+          await setViewport(viewport);
+        });
 
-    test.for(cases)(
-      "$viewport.width px wide, for $name",
-      {
-        tags: ["visual-pointer"],
-      },
-      async ({ viewport, bandBudget, name }) => {
-        vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
-        await setViewport(viewport);
-        await render(await questPage());
-        const transcript = page
-          .getByRole(...named("region", PERFORMANCE.rite.name))
-          .getByRole("list")
-          .filter({ hasText: REPLY_END });
+        test.for([FOX_QUEST.name, LONG_QUEST_NAME])(
+          "for %s",
+          { tags: ["visual-pointer"] },
+          async (name) => {
+            vi.mocked(getQuest).mockResolvedValue({ ...FOX_QUEST, name });
+            await render(await questPage());
+            const transcript = page
+              .getByRole(...named("region", PERFORMANCE.rite.name))
+              .getByRole("list")
+              .filter({ hasText: REPLY_END });
 
-        await expect
-          .poll(() => transcript.element().textContent)
-          .toContain(REPLY_END);
+            await expect
+              .poll(
+                () =>
+                  transcript
+                    .getByRole("listitem")
+                    .filter({ hasText: REPLY_END })
+                    .elements().length,
+              )
+              .toBe(EXCHANGES);
 
-        await scrollToBottom();
-        const trails = page.getByRole(
-          ...named("navigation", SITE_COPY.breadcrumbs),
+            await scrollToBottom();
+            const trails = page.getByRole(
+              ...named("navigation", SITE_COPY.breadcrumbs),
+            );
+
+            expect(trails.elements()).toHaveLength(1);
+            await expect.element(trails).toBeInViewport({ ratio: 1 });
+
+            const band = page.getByRole("banner").filter({ has: trails });
+            // The quest's name is the page's one heading, in the same band.
+            const heading = page.getByRole("heading", { level: 1 });
+
+            expect(heading.elements()).toHaveLength(1);
+            await expect.element(heading).toHaveTextContent(name);
+            await expect.element(heading).toBeInViewport({ ratio: 1 });
+            await expect
+              .element(band.getByRole("heading", { level: 1 }))
+              .toHaveTextContent(name);
+
+            const bandBox = boxOfNow(band);
+
+            expect(
+              bandBox.bottom - Math.max(0, bandBox.top),
+              "the trail band stays within its budget",
+            ).toBeLessThanOrEqual(bandBudget);
+
+            // The way back to the quests and the composer: each wholly on
+            // screen, and in reach.
+            const backLink = trails.getByRole(
+              ...named("link", QUESTS_COPY.heading),
+            );
+            const targets = [
+              backLink,
+              page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
+            ];
+            await Promise.all(
+              targets.map(async (target) => {
+                await expect.element(target).toBeInViewport({ ratio: 1 });
+              }),
+            );
+
+            expect(
+              targets.map((target) => topmostAtCentre(target.element())),
+            ).toStrictEqual([true, true]);
+            expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+              viewport.width,
+            );
+
+            // Jumping to a message shows it below the trail band.
+            const first = transcript.element().firstElementChild;
+            requireTestCondition(first !== null, "The transcript is empty");
+            first.scrollIntoView({ block: "start" });
+
+            expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
+              boxOfNow(band).bottom,
+            );
+
+            await expect.element(backLink).toHaveAttribute("href", "/quests");
+          },
         );
-
-        expect(trails.elements()).toHaveLength(1);
-        await expect.element(trails).toBeInViewport({ ratio: 1 });
-
-        const band = page.getByRole("banner").filter({ has: trails });
-        // The quest's name is the page's one heading, in the same band.
-        const heading = page.getByRole("heading", { level: 1 });
-
-        expect(heading.elements()).toHaveLength(1);
-        await expect.element(heading).toHaveTextContent(name);
-        await expect.element(heading).toBeInViewport({ ratio: 1 });
-        await expect
-          .element(band.getByRole("heading", { level: 1 }))
-          .toHaveTextContent(name);
-
-        const bandBox = boxOfNow(band);
-
-        expect(
-          bandBox.bottom - Math.max(0, bandBox.top),
-          "the trail band stays within its budget",
-        ).toBeLessThanOrEqual(bandBudget);
-
-        // The way back to the quests and the composer: each wholly on
-        // screen, and in reach.
-        const backLink = trails.getByRole(
-          ...named("link", QUESTS_COPY.heading),
-        );
-        const targets = [
-          backLink,
-          page.getByRole(...named("textbox", PERFORMANCE_COPY.message)),
-        ];
-        await Promise.all(
-          targets.map(async (target) => {
-            await expect.element(target).toBeInViewport({ ratio: 1 });
-          }),
-        );
-
-        expect(
-          targets.map((target) => topmostAtCentre(target.element())),
-        ).toStrictEqual([true, true]);
-        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-          viewport.width,
-        );
-
-        // Jumping to a message shows it below the trail band.
-        const first = transcript.element().firstElementChild;
-        requireTestCondition(first !== null, "The transcript is empty");
-        first.scrollIntoView({ block: "start" });
-
-        expect(boxOfNow(first).top).toBeGreaterThanOrEqual(
-          boxOfNow(band).bottom,
-        );
-
-        await expect.element(backLink).toHaveAttribute("href", "/quests");
       },
     );
   });

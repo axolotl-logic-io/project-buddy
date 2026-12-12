@@ -240,19 +240,6 @@ async function sendNote(
   );
 }
 
-async function sendNotes(
-  sending: Sending,
-  items: ReadonlyMap<string, ZoteroItem>,
-  notes: readonly (StartNote & { readonly pending: string })[],
-): Promise<void> {
-  const [note, ...rest] = notes;
-  if (note === undefined) {
-    return;
-  }
-  await sendNote(sending, items, note, 1);
-  await sendNotes(sending, items, rest);
-}
-
 // The collection's notes, or undefined when Zotero won't show notes to the
 // key, which still reads the library.
 async function readNotesIfAllowed(
@@ -267,21 +254,6 @@ async function readNotesIfAllowed(
     }
     throw error;
   }
-}
-
-// Sends the changes one at a time, so that a failure leaves a clear record
-// of the ones Zotero confirmed.
-async function sendChanges(
-  sending: Sending,
-  items: ReadonlyMap<string, ZoteroItem>,
-  changes: readonly Change[],
-): Promise<void> {
-  const [change, ...rest] = changes;
-  if (change === undefined) {
-    return;
-  }
-  await sendChange(sending, change, items.get(change.itemKey), 1);
-  await sendChanges(sending, items, rest);
 }
 
 function syncedReferences(
@@ -361,8 +333,17 @@ async function runSync(
     tag: tag ?? "",
   };
   const byKey = new Map(items.map((item) => [item.key, item]));
-  await sendChanges(sending, byKey, changes);
-  await sendNotes(sending, byKey, waiting);
+  // Leave a record of each confirmed write if a later one fails.
+  const writes = [
+    ...changes.map(
+      (change) => (): Promise<void> =>
+        sendChange(sending, change, byKey.get(change.itemKey), 1),
+    ),
+    ...waiting.map(
+      (note) => (): Promise<void> => sendNote(sending, byKey, note, 1),
+    ),
+  ];
+  await writes.reduce((ready, write) => ready.then(write), Promise.resolve());
   return { collectionName, items, notes };
 }
 

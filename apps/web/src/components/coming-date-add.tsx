@@ -36,7 +36,7 @@ function ComingDateAdd({
   readonly lists: DateLists;
   readonly dates: readonly ComingDate[];
 }): JSX.Element {
-  const { runOn, historyAction, busy, status, problem } = useListChangeAction();
+  const { run, historyAction, busy, status, problem } = useListChangeAction();
   const [adding, setAdding] = useState<Adding | undefined>();
   const [open, setOpen] = useState<boolean>(false);
   // The entry takes focus back when the day step closes without saving.
@@ -79,9 +79,12 @@ function ComingDateAdd({
         return false;
       }
       const { list } = adding;
-      const saved = await runOn(
-        { questId: list.questId, listId: list.id },
-        { kind: "add", text, day },
+      const saved = await run(
+        {
+          questId: list.questId,
+          listId: list.id,
+          change: { kind: "add", text, day },
+        },
         {
           status: COPY.added(
             text,
@@ -96,7 +99,7 @@ function ComingDateAdd({
       }
       return saved;
     },
-    [adding, runOn],
+    [adding, run],
   );
   // The entry handles focus after the day step settles.
   const closed = useCallback((event: Event): void => {
