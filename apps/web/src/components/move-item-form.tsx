@@ -61,7 +61,8 @@ function MoveForm({
   readonly problem: string | undefined;
   readonly onMove: (destination: MoveList) => Promise<void>;
 }): JSX.Element {
-  const [questId, setQuestId] = useState<string>(source.questId);
+  const [chosenQuest, setChosenQuest] = useState<string | undefined>(undefined);
+  const questId = chosenQuest ?? source.questId;
   const [listId, setListId] = useState<string>("");
   const quest = quests.find(({ id }) => id === questId);
   const lists = quest?.lists.filter(({ id }) => id !== source.list.id) ?? [];
@@ -83,7 +84,7 @@ function MoveForm({
     }));
   }
   const onQuest = useCallback((value: string): void => {
-    setQuestId(value);
+    setChosenQuest(value);
     setListId("");
   }, []);
   const submit = useCallback(

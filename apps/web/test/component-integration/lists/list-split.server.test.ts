@@ -33,31 +33,10 @@ describe("list split", () => {
     const [list] = await readLists(owner.id, quest.id);
     requireTestCondition(list !== undefined, "Missing list");
     const listId = list.id;
-    // In turn, so the list items keep this order.
-    await ["Mix", "Shop for flour and yeast", "Bake"].reduce(
-      async (previous, text) => {
-        await previous;
-        await writeAndReadList(owner.id, quest.id, listId, {
-          kind: "add",
-          text,
-        });
-      },
-      Promise.resolve(),
-    );
-    const [mix, shop, bake] = await readListItemsNow(
-      owner.id,
-      quest.id,
-      listId,
-    );
-    requireTestCondition(
-      mix !== undefined && shop !== undefined && bake !== undefined,
-      "Missing tasks",
-    );
-    await writeAndReadList(owner.id, quest.id, listId, {
-      kind: "recurring",
-      id: shop.id,
-      cadence: "weekly",
-    });
+    const data = testData(owner);
+    const mix = await data.task(quest, "Mix");
+    const shop = await data.task(quest, "Shop for flour and yeast", "weekly");
+    const bake = await data.task(quest, "Bake");
     const split = {
       kind: "split" as const,
       id: shop.id,

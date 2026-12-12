@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import {
   listChangeOpenTo,
   listItemOpenTo,
@@ -37,7 +37,7 @@ import {
   findListNameConflict,
   type ListNameConflict,
 } from "./list-name-store.ts";
-import { arrivingPin } from "./list-pin-store.ts";
+import { arrivingListPlacement } from "./list-pin-store.ts";
 import { LIST_ITEM_COLUMNS, questTodayOf } from "./quest-today.ts";
 import { retype } from "./retype.ts";
 
@@ -150,20 +150,6 @@ async function readList(
     return undefined;
   }
   return toList(row);
-}
-
-async function endPosition(
-  tx: Transaction,
-  user: UserId,
-  questId: QuestId,
-): Promise<number> {
-  const [last] = await tx
-    .select({ position: lists.position })
-    .from(lists)
-    .where(and(eq(lists.questId, questId), listOpenTo(user)))
-    .orderBy(desc(lists.position))
-    .limit(1);
-  return (last?.position ?? -1) + 1;
 }
 
 interface ListEdit {
@@ -333,8 +319,10 @@ async function saveList(
         let pinnedRow: null | undefined;
         if (across) {
           pinnedRow = null;
-          position = await endPosition(tx, user, destination);
-          pinnedPosition = await arrivingPin(tx, destination);
+          ({ position, pinnedPosition } = await arrivingListPlacement(
+            tx,
+            destination,
+          ));
         }
         const [updated] = await tx
           .update(lists)
@@ -354,8 +342,10 @@ async function saveList(
         }
         return;
       }
-      const position = await endPosition(tx, user, questId);
-      const pinnedPosition = await arrivingPin(tx, questId);
+      const { position, pinnedPosition } = await arrivingListPlacement(
+        tx,
+        questId,
+      );
       const [added] = await tx
         .insert(lists)
         .values({ ...settings, questId, position, pinnedPosition })

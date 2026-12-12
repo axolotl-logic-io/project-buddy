@@ -21,6 +21,7 @@ import { listQuestPeople } from "@/quests/membership-store.ts";
 import { getQuest, type Quest } from "@/quests/store.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
+import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { QUEST_MEMBERS_COPY } from "@/ui/copy/quest-members.ts";
 import { QUEST_OVERVIEW_COPY } from "@/ui/copy/quest-overview.ts";
@@ -48,6 +49,7 @@ import {
   signInAs,
 } from "../../../../auth/current-user-test-kit.ts";
 import { replace } from "../../../../components/router-test-kit.ts";
+import { savedWithHistory } from "../../../../lists/saved-list-change.ts";
 import {
   DONE_TASK,
   FIRST_TASK,
@@ -326,7 +328,9 @@ describe("quest Overview", () => {
       mockQuestOverview();
       vi.mocked(changeListItemAction)
         .mockReset()
-        .mockResolvedValue({ kind: "saved", undoVersion: TASKS.version + 1 });
+        .mockResolvedValue(
+          savedWithHistory(FOX_QUEST.id, TASKS.id, TASKS.version + 1),
+        );
     });
 
     test("opens on an empty field, adds the task, closes and offers Undo and Redo in its list", {
@@ -353,10 +357,9 @@ describe("quest Overview", () => {
         .toBeVisible();
 
       const redoVersion = TASKS.version + 2;
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        redoVersion,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(FOX_QUEST.id, TASKS.id, redoVersion, "redo"),
+      );
       await tasks()
         .getByRole(...named("button", LISTS_COPY.undo))
         .click();
@@ -371,10 +374,9 @@ describe("quest Overview", () => {
         .element(tasks().getByText(LISTS_COPY.undoneChange))
         .toBeVisible();
 
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        undoVersion: redoVersion + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(FOX_QUEST.id, TASKS.id, redoVersion + 1),
+      );
       await tasks()
         .getByRole(...named("button", LISTS_COPY.redo))
         .click();
@@ -1101,11 +1103,12 @@ describe("quest Overview", () => {
 
     await expect.element(quest).toHaveAttribute("aria-selected", "true");
     await expect
-      .element(panel.getByRole(...named("tab", "Fight")))
+      .element(panel.getByRole(...named("tab", FIGHTS_COPY.fight)))
       .not.toBeInTheDocument();
     await expect
       .element(questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.essay))
       .not.toBeInTheDocument();
+
     await questPanel.tab(QUEST_SIDEBAR_COPY.tabNames.timer).click();
 
     await expect

@@ -869,6 +869,13 @@
       "when": 1797045284850,
       "tag": "0123_release_legacy_quest_fighters",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797054631267,
+      "tag": "0124_drop_timer_presence",
+      "breakpoints": true
     }
   ]
 }

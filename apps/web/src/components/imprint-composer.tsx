@@ -21,8 +21,10 @@ import { DateLeaf } from "@/components/date-leaf.tsx";
 import { dayWords } from "@/components/date-words.ts";
 import { FormDialog } from "@/components/form-dialog.tsx";
 import type { ImprintDraft, Refuse } from "@/components/imprint-draft.ts";
+import { ListChangeNotice } from "@/components/list-change-notice.tsx";
 import {
   editorFor,
+  type ListChangeAction,
   type ListChanges,
   useListChangeAction,
 } from "@/components/list-changes.ts";
@@ -35,12 +37,12 @@ import {
 } from "@/components/ui/field.tsx";
 import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
-import type { ComingDate, DateList, DateLists } from "@/lists/date-store.ts";
-import { type ListId, sameText } from "@/lists/list.ts";
+import type { ComingDate, DateLists } from "@/lists/date-store.ts";
+import { sameText } from "@/lists/list.ts";
 import type { ListItemChange } from "@/lists/list-item.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import type { List } from "@/lists/list-store.ts";
+import type { StreakTaskLists } from "@/streaks/streak-add-store.ts";
 import type { Cadence, LocalDate } from "@/streaks/streaks.ts";
 import { DATES_COPY } from "@/ui/copy/dates.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
@@ -95,6 +97,222 @@ type ImprintComposerProps = ComposerProps &
         readonly repeat: ReactNode;
       }
   );
+
+function ImprintCalendar({
+  date,
+  chosen,
+  textProps,
+  canEditText,
+  inputRef,
+  calendarRef,
+  choose,
+}: {
+  readonly date: DateStep;
+  readonly chosen: LocalDate;
+  readonly textProps: ComponentProps<typeof TextField> & {
+    readonly value: string;
+  };
+  readonly canEditText: boolean;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly calendarRef: RefObject<HTMLDivElement | null>;
+  readonly choose: (day: LocalDate) => void;
+}): JSX.Element {
+  const words = dayWords(chosen, date.today);
+  let dateText = (
+    <p className="wrap-anywhere font-semibold">{textProps.value}</p>
+  );
+  if (canEditText) {
+    dateText = (
+      <TextField
+        {...textProps}
+        label={DATE_COPY.text}
+        hint={undefined}
+        maxLength={editorFor("date").maxLength}
+        ref={inputRef}
+      />
+    );
+  }
+  return (
+    <div className="grid min-w-0 gap-3" ref={calendarRef}>
+      {dateText}
+      <DateCalendar
+        label={DATE_COPY.date}
+        chosen={chosen}
+        today={date.today}
+        onChoose={choose}
+      />
+      <p className="flex min-w-0 items-center gap-3 text-muted text-sm">
+        <DateLeaf words={words} />
+        <span className="grid min-w-0">
+          <strong className="text-foreground">{words.name}</strong>
+          <span>{words.countdown}</span>
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function RepeatImprintForm({
+  busy,
+  inCalendar,
+  back,
+  repeat,
+  send,
+  body,
+  status,
+  problem,
+}: {
+  readonly busy: boolean;
+  readonly inCalendar: boolean;
+  readonly back: () => void;
+  readonly repeat: ReactNode;
+  readonly send: (event: SubmitEvent<HTMLFormElement>) => void;
+  readonly body: ReactNode;
+  readonly status: string | undefined;
+  readonly problem: string | undefined;
+}): JSX.Element {
+  let actions = (
+    <Button
+      aria-busy={busy}
+      className="group/quick-add aria-busy:before:content-none"
+      disabled={busy}
+      key="add"
+      type="submit"
+    >
+      {repeat}
+    </Button>
+  );
+  if (inCalendar) {
+    actions = (
+      <>
+        <Button key="back" variant="secondary" onClick={back}>
+          {DATES_COPY.quickAdd.back}
+        </Button>
+        <Button aria-busy={busy} disabled={busy} key="add-date" type="submit">
+          {DATE_COPY.add}
+        </Button>
+      </>
+    );
+  }
+  return (
+    <>
+      <form className="flex flex-col gap-3" noValidate={true} onSubmit={send}>
+        {body}
+        <div className="flex min-w-0 items-start gap-x-4 [&>.status-box]:flex-1">
+          <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>
+          <FormStatus>{status}</FormStatus>
+        </div>
+      </form>
+      {problem !== undefined && <Alert>{problem}</Alert>}
+    </>
+  );
+}
+
+function ComposerDialogForm({
+  dialog,
+  calendarTitle,
+  busy,
+  saving,
+  open,
+  send,
+  body,
+  problem,
+  changeOpen,
+  opened,
+  reset,
+}: {
+  readonly dialog: ComposerDialog;
+  readonly calendarTitle: string | false | undefined;
+  readonly busy: boolean;
+  readonly saving: boolean;
+  readonly open: boolean;
+  readonly send: (event: SubmitEvent<HTMLFormElement>) => void;
+  readonly body: ReactNode;
+  readonly problem: string | undefined;
+  readonly changeOpen: (next: boolean) => void;
+  readonly opened: (event: Event) => void;
+  readonly reset: (event: Event) => void;
+}): JSX.Element {
+  let { submitLabel, pending, cancelLabel } = dialog;
+  const { modal } = dialog;
+  let title = modal?.title;
+  let closeLabel = modal?.closeLabel;
+  if (typeof calendarTitle === "string") {
+    title = calendarTitle;
+    ({
+      close: closeLabel,
+      cancel: cancelLabel,
+      add: submitLabel,
+      adding: pending,
+    } = DATE_COPY);
+  }
+  const form = (
+    <form
+      className="grid min-w-0 gap-3 [&>.cadence-button[data-recurring=false]]:bg-field [&>.cadence-button]:justify-self-start [&>.cadence-button]:font-normal"
+      noValidate={true}
+      onSubmit={send}
+    >
+      {body}
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      {pending !== undefined && (
+        <FormStatus icon="more">{saving === true && pending}</FormStatus>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Dialog.Close asChild={true}>
+          <Button disabled={modal !== undefined && saving} variant="secondary">
+            {cancelLabel}
+          </Button>
+        </Dialog.Close>
+        <Button aria-busy={busy} disabled={busy} type="submit">
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+  if (modal === undefined) {
+    return form;
+  }
+  return (
+    <FormDialog
+      title={title ?? modal.title}
+      closeLabel={closeLabel ?? modal.closeLabel}
+      closeDisabled={saving}
+      trigger={modal.trigger}
+      open={open}
+      onOpenChange={changeOpen}
+      onOpenAutoFocus={opened}
+      onCloseAutoFocus={reset}
+    >
+      {form}
+    </FormDialog>
+  );
+}
+
+function ImprintTextField({
+  multiline,
+  inputRef,
+  areaRef,
+  textProps,
+}: {
+  readonly multiline: boolean | undefined;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly areaRef: RefObject<HTMLTextAreaElement | null>;
+  readonly textProps: ComposerProps["field"] & {
+    readonly autoComplete: string;
+    readonly name: string;
+    readonly value: string;
+    readonly onChange: (
+      event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => void;
+    readonly error: string | undefined;
+    readonly readOnly: boolean;
+  };
+}): JSX.Element {
+  if (multiline === true) {
+    return <TextAreaField {...textProps} ref={areaRef} rows={4} />;
+  }
+  return <TextField {...textProps} ref={inputRef} />;
+}
 
 // Enter text, choose a day when the destination is a Dates scroll, and save
 // through the caller. A dialog closes on save. Quick Add clears the entry
@@ -302,14 +520,15 @@ function ImprintComposer({
     error: invalid,
     readOnly: dialog !== undefined && busy,
   };
-  let entry = <TextField {...textProps} ref={inputRef} />;
-  if (multiline === true) {
-    entry = <TextAreaField {...textProps} ref={areaRef} rows={4} />;
-  }
   let body = (
     <>
       {before}
-      {entry}
+      <ImprintTextField
+        multiline={multiline}
+        inputRef={inputRef}
+        areaRef={areaRef}
+        textProps={textProps}
+      />
       {after}
       {offerCadence === true && (
         <CadenceMenu
@@ -323,164 +542,83 @@ function ImprintComposer({
       )}
     </>
   );
-  if (inCalendar && chosen !== undefined) {
-    const words = dayWords(chosen, date.today);
-    let dateText = <p className="wrap-anywhere font-semibold">{text}</p>;
-    if (dialog !== undefined && date.fixedText !== true) {
-      dateText = (
-        <TextField
-          {...textProps}
-          label={DATE_COPY.text}
-          hint={undefined}
-          maxLength={editorFor("date").maxLength}
-          ref={inputRef}
-        />
-      );
-    }
+  if (chosen !== undefined && inCalendar) {
     body = (
-      <div className="grid min-w-0 gap-3" ref={calendarRef}>
-        {dateText}
-        <DateCalendar
-          label={DATE_COPY.date}
-          chosen={chosen}
-          today={date.today}
-          onChoose={choose}
-        />
-        <p className="flex min-w-0 items-center gap-3 text-muted text-sm">
-          <DateLeaf words={words} />
-          <span className="grid min-w-0">
-            <strong className="text-foreground">{words.name}</strong>
-            <span>{words.countdown}</span>
-          </span>
-        </p>
-      </div>
+      <ImprintCalendar
+        date={date}
+        chosen={chosen}
+        textProps={textProps}
+        canEditText={dialog !== undefined && date.fixedText !== true}
+        inputRef={inputRef}
+        calendarRef={calendarRef}
+        choose={choose}
+      />
     );
   }
-  const alert = problem !== undefined && <Alert>{problem}</Alert>;
   if (dialog === undefined) {
-    let actions = (
-      <Button
-        aria-busy={busy}
-        className="group/quick-add aria-busy:before:content-none"
-        disabled={busy}
-        key="add"
-        type="submit"
-      >
-        {repeat}
-      </Button>
-    );
-    if (inCalendar) {
-      actions = (
-        <>
-          <Button key="back" variant="secondary" onClick={back}>
-            {DATES_COPY.quickAdd.back}
-          </Button>
-          <Button aria-busy={busy} disabled={busy} key="add-date" type="submit">
-            {DATE_COPY.add}
-          </Button>
-        </>
-      );
-    }
     return (
-      <>
-        <form className="flex flex-col gap-3" noValidate={true} onSubmit={send}>
-          {body}
-          <div className="flex min-w-0 items-start gap-x-4 [&>.status-box]:flex-1">
-            <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>
-            <FormStatus>{status}</FormStatus>
-          </div>
-        </form>
-        {alert}
-      </>
+      <RepeatImprintForm
+        busy={busy}
+        inCalendar={inCalendar}
+        back={back}
+        repeat={repeat}
+        send={send}
+        body={body}
+        status={status}
+        problem={problem}
+      />
     );
   }
 
-  let { submitLabel, pending, cancelLabel } = dialog;
-  const { modal } = dialog;
-  let title = modal?.title;
-  let closeLabel = modal?.closeLabel;
-  if (inCalendar && date.title !== undefined) {
-    ({ title } = date);
-    ({
-      close: closeLabel,
-      cancel: cancelLabel,
-      add: submitLabel,
-      adding: pending,
-    } = DATE_COPY);
-  }
-  const form = (
-    <form
-      className="grid min-w-0 gap-3 [&>.cadence-button[data-recurring=false]]:bg-field [&>.cadence-button]:justify-self-start [&>.cadence-button]:font-normal"
-      noValidate={true}
-      onSubmit={send}
-    >
-      {body}
-      {alert}
-      {pending !== undefined && (
-        <FormStatus icon="more">{saving === true && pending}</FormStatus>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Dialog.Close asChild={true}>
-          <Button disabled={ownsDialog && saving} variant="secondary">
-            {cancelLabel}
-          </Button>
-        </Dialog.Close>
-        <Button aria-busy={busy} disabled={busy} type="submit">
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
-  );
-  if (modal === undefined) {
-    return form;
-  }
   return (
-    <FormDialog
-      title={title ?? modal.title}
-      closeLabel={closeLabel ?? modal.closeLabel}
-      closeDisabled={saving}
-      trigger={modal.trigger}
+    <ComposerDialogForm
+      dialog={dialog}
+      calendarTitle={inCalendar && date.title}
+      busy={busy}
+      saving={saving}
       open={open}
-      onOpenChange={changeOpen}
-      onOpenAutoFocus={opened}
-      onCloseAutoFocus={reset}
-    >
-      {form}
-    </FormDialog>
+      send={send}
+      body={body}
+      problem={problem}
+      changeOpen={changeOpen}
+      opened={opened}
+      reset={reset}
+    />
   );
 }
 
-interface HomeScroll {
-  readonly id: ListId;
-  readonly questName: string;
-  readonly name: string;
-  readonly today?: LocalDate;
-}
+type HomeImprintDestination =
+  | { readonly lists: DateLists; readonly dates: readonly ComingDate[] }
+  | {
+      readonly lists: StreakTaskLists;
+      readonly cadence: Cadence;
+      readonly onAdding: (cadence: Cadence) => void;
+    };
 
-function HomeImprintAdd<Choice extends HomeScroll>({
-  title,
-  field,
-  type,
-  choices,
-  defaultList,
-  defaultCadence,
-  busy,
-  onAdd,
+function HomeImprintAdd({
+  destination,
+  action: { run, busy },
 }: {
-  readonly title: string;
-  readonly field: ComposerProps["field"];
-  readonly type: "task" | "date";
-  readonly choices: readonly Choice[];
-  readonly defaultList: ListId | undefined;
-  readonly defaultCadence?: Cadence;
-  readonly busy: boolean;
-  readonly onAdd: (
-    list: Choice,
-    draft: ImprintDraft,
-    refuse: Refuse,
-  ) => Promise<boolean>;
+  readonly destination: HomeImprintDestination;
+  readonly action: ListChangeAction;
 }): JSX.Element | null {
   const [picked, setPicked] = useState<string | undefined>();
+  const { choices } = destination.lists;
+  let defaultList: string | undefined;
+  let title: string = DATES_COPY.home.addDate;
+  let field: ComposerProps["field"] = {
+    label: DATES_COPY.home.field,
+    hint: DATES_COPY.home.hint,
+  };
+  let cadence: Cadence | undefined;
+  if ("cadence" in destination) {
+    ({ cadence } = destination);
+    defaultList = destination.lists.defaults[cadence];
+    title = HOME_COPY.addTask(cadence);
+    field = { label: HOME_COPY.taskField };
+  } else {
+    ({ defaultList } = destination.lists);
+  }
   const list =
     choices.find(({ id }) => id === (picked ?? defaultList)) ?? choices[0];
   const save = useCallback(
@@ -488,18 +626,51 @@ function HomeImprintAdd<Choice extends HomeScroll>({
       if (list === undefined) {
         return Promise.resolve(false);
       }
-      return onAdd(list, draft, refuse);
+      const { id, questId, questName, name } = list;
+      const { text, day } = draft;
+      let savedStatus: string;
+      if ("dates" in destination) {
+        if (
+          day === undefined ||
+          !("today" in list) ||
+          typeof list.today !== "string"
+        ) {
+          return Promise.resolve(false);
+        }
+        const words = dayWords(day, list.today).inStatus;
+        const match = destination.dates.find(
+          (item) =>
+            item.listId === id && item.day === day && sameText(item, text),
+        );
+        if (match !== undefined) {
+          refuse(DATE_COPY.already(match.text, words));
+          return Promise.resolve(false);
+        }
+        savedStatus = DATES_COPY.home.added(
+          text,
+          HOME_COPY.listName(questName, name),
+          words,
+        );
+      } else {
+        destination.onAdding(destination.cadence);
+        savedStatus = HOME_COPY.taskAdded(text, questName, name);
+      }
+      return run(
+        { questId, listId: id, change: { kind: "add", ...draft } },
+        { formProblem: refuse, savedStatus },
+      );
     },
-    [list, onAdd],
+    [destination, list, run],
   );
   if (list === undefined) {
     return null;
   }
-  const { today } = list;
   let date: DateStep | undefined;
-  if (today !== undefined) {
+  let type: "task" | "date" = "task";
+  if ("today" in list && typeof list.today === "string") {
+    type = "date";
     date = {
-      today,
+      today: list.today,
       destination: list.id,
       title: DATE_COPY.addTitle(HOME_COPY.listName(list.questName, list.name)),
     };
@@ -538,7 +709,7 @@ function HomeImprintAdd<Choice extends HomeScroll>({
           }))}
         />
       }
-      defaultCadence={defaultCadence}
+      defaultCadence={cadence}
       offerCadence={type === "task"}
       date={date}
       save={save}
@@ -553,73 +724,11 @@ function ComingDateAdd({
   readonly lists: DateLists;
   readonly dates: readonly ComingDate[];
 }): JSX.Element {
-  const { run, historyAction, busy, status, problem } = useListChangeAction();
-  const noticesRef = useRef<HTMLDivElement>(null);
-  const copy = DATES_COPY.home;
-  const save = useCallback(
-    (
-      list: DateList,
-      { text, day }: ImprintDraft,
-      refuse: Refuse,
-    ): Promise<boolean> => {
-      if (day === undefined) {
-        return Promise.resolve(false);
-      }
-      const { id, questId, questName, name, today } = list;
-      const words = dayWords(day, today).inStatus;
-      const match = dates.find(
-        (date) =>
-          date.listId === id && date.day === day && sameText(date, text),
-      );
-      if (match !== undefined) {
-        refuse(DATE_COPY.already(match.text, words));
-        return Promise.resolve(false);
-      }
-      return run(
-        { questId, listId: id, change: { kind: "add", text, day } },
-        {
-          formProblem: refuse,
-          savedStatus: DATES_COPY.home.added(
-            text,
-            HOME_COPY.listName(questName, name),
-            words,
-          ),
-        },
-      );
-    },
-    [dates, run],
-  );
-  const reverse = useCallback((): void => {
-    noticesRef.current?.focus();
-    reportAsyncEventFailure(historyAction?.run());
-  }, [historyAction]);
+  const action = useListChangeAction();
   return (
     <>
-      <HomeImprintAdd
-        title={copy.addDate}
-        field={{ label: copy.field, hint: copy.hint }}
-        type="date"
-        choices={lists.choices}
-        defaultList={lists.defaultList}
-        busy={busy}
-        onAdd={save}
-      />
-      <NoticeSlot>
-        <div ref={noticesRef} tabIndex={-1}>
-          <FormStatus
-            actions={
-              historyAction !== undefined && (
-                <Button variant="secondary" disabled={busy} onClick={reverse}>
-                  {LISTS_COPY[historyAction.kind]}
-                </Button>
-              )
-            }
-          >
-            {status}
-          </FormStatus>
-          {problem !== undefined && <Alert>{problem}</Alert>}
-        </div>
-      </NoticeSlot>
+      <HomeImprintAdd action={action} destination={{ lists, dates }} />
+      <ListChangeNotice feedback={action} />
     </>
   );
 }

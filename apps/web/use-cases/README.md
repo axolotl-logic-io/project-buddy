@@ -48,7 +48,7 @@ Each area's cases are in their own file:
 - [Tasks](tasks.md)
 - [Experience](experience.md): events, experience and circles.
 - [Fights](fights.md): start a solo Badlands fight, slay a monster, recover from defeat or flee.
-- [Health](health.md): health, its damage and healing, and the Activity Log.
+- [Health](health.md): how monsters deal damage and recurring check-offs restore health.
 - [Profile](profile.md): the Bestiary.
 - [Timer](timer.md): a repeating work and break timer, shared by its link.
 - [When things go wrong](when-things-go-wrong.md)

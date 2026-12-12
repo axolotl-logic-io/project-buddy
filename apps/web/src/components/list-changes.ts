@@ -46,7 +46,7 @@ interface ChangeShown {
 
 interface ListHistoryAction {
   readonly kind: "undo" | "redo";
-  readonly run: () => Promise<void>;
+  readonly run: () => Promise<boolean>;
 }
 
 // Changes to the quest's list items, with feedback and the available Undo
@@ -74,50 +74,23 @@ interface ListChangeAction extends Omit<ListChanges, "runOn"> {
 }
 
 function useListChangeAction(): ListChangeAction {
-  const {
-    run,
-    savedRequest,
-    undoVersion,
-    redoVersion,
-    busy,
-    status: lastStatus,
-    problem,
-    link,
-  } = useQuestAction<ListChangeRequest>(changeListItemAction);
-  const version = redoVersion ?? undoVersion;
-  let kind: ListHistoryAction["kind"] = "undo";
-  let savedStatus: string = LISTS_COPY.undoneChange;
-  if (redoVersion !== undefined) {
-    kind = "redo";
-    savedStatus = LISTS_COPY.redoneChange;
-  }
-  async function reverse(): Promise<void> {
-    if (savedRequest === undefined || version === undefined) {
-      return;
-    }
-    const request = {
-      questId: savedRequest.questId,
-      listId: savedRequest.listId,
-      change: { kind, version },
-    };
-    const outcome = {
-      status: lastStatus ?? savedStatus,
-      savedStatus,
-    };
-    await run(request, outcome);
-  }
+  const { run, savedResult, busy, status, problem, link } =
+    useQuestAction(changeListItemAction);
   let historyAction: ListHistoryAction | undefined;
-  if (version !== undefined) {
-    historyAction = { kind, run: reverse };
+  const historyRequest = savedResult?.historyRequest;
+  if (historyRequest !== undefined) {
+    const { change } = historyRequest;
+    let savedStatus: string = LISTS_COPY.undoneChange;
+    if (change.kind === "redo") {
+      savedStatus = LISTS_COPY.redoneChange;
+    }
+    historyAction = {
+      kind: change.kind,
+      run: (): Promise<boolean> =>
+        run(historyRequest, { status: status ?? savedStatus, savedStatus }),
+    };
   }
-  return {
-    run,
-    historyAction,
-    status: lastStatus,
-    busy,
-    problem,
-    link,
-  };
+  return { run, historyAction, status, busy, problem, link };
 }
 
 function useListChanges(questId: QuestId): ListChanges {
@@ -248,5 +221,5 @@ function editorFor(type: ListType): EditorOptions {
   };
 }
 
-export type { ListChanges, TallyOf };
+export type { ListChangeAction, ListChanges, ListHistoryAction, TallyOf };
 export { editorFor, useListChangeAction, useListChanges, useTallyCards };

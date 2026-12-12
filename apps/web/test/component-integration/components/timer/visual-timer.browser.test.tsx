@@ -12,7 +12,6 @@ import { TimerDisplay } from "@/components/timer/timer-display.tsx";
 import { TimerPageBody } from "@/components/timer/timer-page-body.tsx";
 import { TimerSetup } from "@/components/timer/timer-setup.tsx";
 import { USER_ID } from "@/ids.ts";
-import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import { parseTimerSchedule, type TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { effects, listenForSounds } from "../../../support/sound-test-kit.ts";
@@ -84,7 +83,6 @@ const NARROW_TIMER_VIEWPORT: ViewportSize = {
   height: LAPTOP_VIEWPORT.height,
 };
 const SHORT_TIMER_VIEWPORT: ViewportSize = { width: PHONE_PX, height: 440 };
-const OTHERS = 3;
 const PHONE_LAYOUTS = [
   { colorScheme: "light", width: NARROWEST_PX },
   { colorScheme: "light", width: PHONE_PX },
@@ -162,10 +160,6 @@ describe("visual Timer", () => {
   beforeEach(() => {
     sessionStorage.clear();
     pushTimerRoute.mockReset();
-    vi.mocked(reportTimerPresenceAction).mockResolvedValue({
-      kind: "count",
-      others: 0,
-    });
   });
 
   describe("Feature: Visual work and break timer", () => {
@@ -288,7 +282,6 @@ describe("visual Timer", () => {
 
       await expect.element(phaseHeading("Break")).toBeVisible();
       await expect.element(countdown()).toHaveTextContent("04:00");
-      expect(reportTimerPresenceAction).toHaveBeenLastCalledWith(FIFTY_TEN);
     });
 
     describe("use_case_timer_join_global", () => {
@@ -359,38 +352,6 @@ describe("visual Timer", () => {
       expect(parseTimerSchedule({ work, break: rest, start })).toStrictEqual(
         shared,
       );
-    });
-
-    test("continues through a timer presence failure", {
-      tags: ["feedback-recovery"],
-    }, async () => {
-      vi.mocked(reportTimerPresenceAction).mockRejectedValueOnce(
-        new Error("offline"),
-      );
-      const { returnToTabAt } = await renderTimer(FIFTY_TEN);
-
-      await expect
-        .element(page.getByText(TIMER_COPY.othersUnavailable))
-        .toBeVisible();
-
-      await expect
-        .element(page.getByText(TIMER_COPY.others(0)))
-        .not.toBeInTheDocument();
-
-      returnToTabAt(minutesAfter(FIFTY_TEN, WORK));
-
-      await expect.element(phaseHeading("Break")).toBeVisible();
-      await expect.element(countdown()).toHaveTextContent("10:00");
-
-      vi.mocked(reportTimerPresenceAction).mockResolvedValueOnce({
-        kind: "count",
-        others: OTHERS,
-      });
-      returnToTabAt(minutesAfter(FIFTY_TEN, WORK + 1));
-
-      await expect
-        .element(page.getByText(TIMER_COPY.others(OTHERS)))
-        .toBeVisible();
     });
 
     test.each([

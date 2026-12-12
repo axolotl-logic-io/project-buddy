@@ -1,13 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/accounts/users-store.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
-import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { LOGIN_COPY } from "@/ui/copy/login.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -20,19 +16,13 @@ import { WORKSPACES_COPY } from "@/ui/copy/workspaces.ts";
 import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { quickAdd } from "../support/parts/quick-add/playwright.ts";
 import { sitePanel } from "../support/parts/site-panel/playwright.ts";
-import { containing, named } from "../support/stable/named.ts";
-import {
-  checkOffAt,
-  taskIdentity,
-} from "../support/test-database/check-off-test-kit.ts";
+import { named } from "../support/stable/named.ts";
 import { testDatabaseTime } from "../support/test-database/clock-test-kit.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 import { type PageName, SIGNED_OUT_PAGE } from "./options.ts";
 
 const SEED_SUFFIX_LENGTH = 8;
-// How long before the check-off the fight began, so the check-off hits it.
-const FIGHT_LEAD_MS = 60_000;
 
 type Marker = (page: Page) => Locator;
 
@@ -40,8 +30,6 @@ interface Seed {
   readonly questId: string;
   readonly quest: string;
   readonly task: string;
-  // A task checked off during the fight, which the Activity Log shows.
-  readonly checkedOff: string;
 }
 
 interface LighthousePage {
@@ -57,7 +45,7 @@ interface LighthousePage {
 }
 
 // A signed-in user's data for every page: a quest with a recurring task,
-// and a fight in progress that a checked-off task has hit.
+// and a fight in progress.
 async function seedPages(
   testData: TestData & { readonly account: User },
 ): Promise<Seed> {
@@ -65,32 +53,12 @@ async function seedPages(
   const suffix = crypto.randomUUID().slice(0, SEED_SUFFIX_LENGTH);
   const quest = await testData.quest(`Lighthouse garden ${suffix}`);
   const task = `Order seeds ${suffix}`;
-  const recurring = await testData.task(quest, task);
-  const [tasks] = await readLists(account.id, quest.id);
-  if (tasks === undefined) {
-    throw new Error("The quest has no Tasks list");
-  }
-  await writeListContents(account.id, quest.id, tasks.id, {
-    kind: "recurring",
-    id: recurring.id,
-    cadence: "daily",
-  });
-  const watered = await testData.task(quest, `Water seedlings ${suffix}`);
-  const now = await testDatabaseTime();
-  await seedFight(
-    account,
-    SNOOZE_IMP.id,
-    new Date(now.getTime() - FIGHT_LEAD_MS),
-  );
-  await checkOffAt(account, quest, taskIdentity(watered), {
-    at: now,
-    timeZone: account.timeZone,
-  });
+  await testData.task(quest, task, "daily");
+  await seedFight(account, SNOOZE_IMP.id, await testDatabaseTime());
   return {
     questId: quest.id,
     quest: quest.name,
     task,
-    checkedOff: watered.text,
   };
 }
 
@@ -178,24 +146,6 @@ function lighthousePages(seed: Seed): Record<PageName, LighthousePage> {
       dialog: {
         open: QUEST_OVERVIEW_COPY.allLists.newList,
         name: QUEST_OVERVIEW_COPY.newList.title,
-      },
-    },
-    "activity-log": {
-      path: "/activity-log",
-      marker: (page: Page): Locator =>
-        page
-          .getByRole("main")
-          .getByRole(
-            ...named(
-              "cell",
-              containing(`${ACTIVITY_LOG_COPY.checkedOff}${seed.checkedOff}`),
-            ),
-          ),
-      ownContent: true,
-      change: {
-        from: "/",
-        openScope: sitePanel.open,
-        link: HEALTH_COPY.logLink,
       },
     },
     badlands: {

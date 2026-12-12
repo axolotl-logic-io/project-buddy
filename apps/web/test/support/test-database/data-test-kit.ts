@@ -13,10 +13,16 @@ import { readLists } from "@/lists/list-store.ts";
 import { QUEST_NAME } from "@/quests/quest-name.ts";
 import { createQuest, type Quest } from "@/quests/store.ts";
 
+import type { Cadence } from "@/streaks/streaks.ts";
+
 interface TestData {
   readonly quest: (name?: string, createdAt?: Date) => Promise<Quest>;
-  // A one-off task at the end of the quest's Tasks list.
-  readonly task: (quest: Quest, text: string) => Promise<ListItem>;
+  // A task at the end of the quest's Tasks list.
+  readonly task: (
+    quest: Quest,
+    text: string,
+    cadence?: Cadence,
+  ) => Promise<ListItem>;
 }
 
 async function testQuest(
@@ -57,13 +63,18 @@ async function testTask(
   owner: UserId,
   quest: Quest,
   text: string,
+  cadence?: Cadence,
 ): Promise<ListItem> {
   const [tasks] = await readLists(owner, quest.id);
   if (tasks === undefined) {
     throw new Error("The quest has no Tasks list");
   }
-  await writeListContents(owner, quest.id, tasks.id, { kind: "add", text });
-  const task = (await readListItemsNow(owner, quest.id, tasks.id)).at(-1);
+  const { list } = await writeAndReadList(owner, quest.id, tasks.id, {
+    kind: "add",
+    text,
+    cadence,
+  });
+  const task = list?.listItems.at(-1);
   if (task === undefined) {
     throw new Error("The task was not saved");
   }
@@ -74,8 +85,8 @@ function testData(user: User): TestData {
   return {
     quest: (name?: string, createdAt?: Date): Promise<Quest> =>
       testQuest(user.id, name ?? "Test quest", createdAt),
-    task: (quest: Quest, text: string): Promise<ListItem> =>
-      testTask(user.id, quest, text),
+    task: (quest: Quest, text: string, cadence?: Cadence): Promise<ListItem> =>
+      testTask(user.id, quest, text, cadence),
   };
 }
 

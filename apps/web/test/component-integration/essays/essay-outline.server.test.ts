@@ -178,6 +178,7 @@ describe("essay outline", () => {
     await expect(
       readParagraphEditor(owner.id, address, { inside: records.id }),
     ).resolves.toMatchObject({ topic: "Records", index: 1 });
+
     await changeOutline(owner.id, address, {
       kind: "add",
       inside: records.id,

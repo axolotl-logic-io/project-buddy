@@ -151,11 +151,6 @@ function parseTimerMinutes(input: string): number | undefined {
   return MINUTES.safeParse(digits).data;
 }
 
-// A schedule as a request holds it, or undefined unless it is one.
-function parseTimerScheduleValue(value: unknown): TimerSchedule | undefined {
-  return SCHEDULE.safeParse(value).data;
-}
-
 // The link that opens schedule.
 function timerPath({
   workMinutes,
@@ -262,7 +257,6 @@ export {
   parseTimerDurations,
   parseTimerMinutes,
   parseTimerSchedule,
-  parseTimerScheduleValue,
   SCHEDULE,
   sprintStartMs,
   TIMER_PATH,

@@ -127,8 +127,7 @@ interface Boundary {
 }
 
 const DAY = new Set(["day"]);
-const TALLY_DATE = new Set(["date"]);
-const STREAK_DATE = new Set(["localDate"]);
+const DATE = new Set(["date"]);
 const LIVE_INPUTS = new Map<string, Boundary>([
   // The retired command is the original regression for this rule.
   ["runCommand", { date: 2, clock: 3 }],
@@ -139,9 +138,9 @@ const LIVE_INPUTS = new Map<string, Boundary>([
   ["changeOutline", { date: 3 }],
   ["saveParagraph", { date: 3 }],
   ["readEssayTools", { date: 2 }],
-  ["markTaskPeriodAction", { date: 0, fields: STREAK_DATE }],
-  ["incrementTallyAction", { date: 0, fields: TALLY_DATE }],
-  ["setTallyDayAction", { date: 0, fields: TALLY_DATE }],
+  ["markTaskPeriodAction", { date: 0, fields: DATE }],
+  ["incrementTallyAction", { date: 0, fields: DATE }],
+  ["setTallyDayAction", { date: 0, fields: DATE }],
   ["headerBreadcrumbs", { date: 1, clock: 2 }],
   ["publicBreadcrumbs", { date: 0, clock: 1 }],
 ]);

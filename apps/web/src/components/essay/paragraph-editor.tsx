@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import {
   type JSX,
+  type RefObject,
+  type TransitionStartFunction,
   useCallback,
   useEffect,
   useRef,
@@ -29,7 +31,11 @@ import {
   saveParagraphAction,
 } from "@/essays/essay-actions.ts";
 import type { EssayAddress } from "@/essays/essay-store.ts";
-import type { NodeId, OutlineChange } from "@/essays/outline.ts";
+import {
+  CITATION_MARKER,
+  type NodeId,
+  type OutlineChange,
+} from "@/essays/outline.ts";
 import {
   essayPath,
   type ParagraphConflict,
@@ -119,60 +125,47 @@ function ConflictPanel({
   );
 }
 
-function ParagraphEditor({
-  address,
-  title,
-  target,
-  view,
+interface ParagraphCitations {
+  readonly fieldRef: RefObject<HTMLDivElement | null>;
+  readonly citationChanges: CitationChange[];
+  readonly citations: readonly Citation[];
+  readonly activeMarker: string | undefined;
+  readonly openPicker: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  readonly openCitation: (marker: string, chip: HTMLButtonElement) => void;
+  readonly rememberCaret: (offset: number) => void;
+  readonly clearCitations: () => void;
+  readonly citationDialog: JSX.Element | undefined;
+}
+
+function useParagraphCitations({
+  draft,
+  originals,
+  edit,
+  collections,
 }: {
-  readonly address: EssayAddress;
-  readonly title: string;
-  readonly target: ParagraphTarget;
-  readonly view: ParagraphEditorView;
-}): JSX.Element {
-  const router = useRouter();
-  const back = essayPath(address);
-  const [saved, setSaved] = useState(view.current);
-  const [draft, setDraft] = useState(view.current?.text ?? "");
+  readonly draft: string;
+  readonly originals: readonly Citation[];
+  readonly edit: (text: string) => void;
+  readonly collections: ParagraphEditorView["collections"];
+}): ParagraphCitations {
+  const fieldRef = useRef<HTMLDivElement>(null);
   const [citationDrafts, setCitationDrafts] = useState<
     ReadonlyMap<string, CitationDraft>
   >(() => new Map());
   const [citationSheet, setCitationSheet] = useState<
     CitationSheetMode | undefined
   >(undefined);
-  const [context, setContext] = useState<ContextMode | undefined>(undefined);
-  const [sheet, setSheet] = useState(false);
-  const [conflict, setConflict] = useState<ParagraphConflict | undefined>(
-    undefined,
-  );
-  const [leaving, setLeaving] = useState<LeaveTarget | undefined>(undefined);
-  const [problem, setProblem] = useState("");
-  const [status, setStatus] = useState("");
-  const [moving, setMoving] = useState(false);
-  const [moveProblem, setMoveProblem] = useState("");
-  const [busy, startSave] = useTransition();
-  const moveRef = useRef<HTMLButtonElement>(null);
-  // The Move button is disabled until the move ends, so focus returns then.
-  const refocusMoveRef = useRef(false);
-  useEffect(() => {
-    if (!busy && refocusMoveRef.current) {
-      refocusMoveRef.current = false;
-      moveRef.current?.focus();
-    }
-  }, [busy]);
-  const fieldRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<number | null>(null);
   const citationReturnRef = useRef<HTMLElement | null>(null);
   const focusAtRef = useRef<number | null>(null);
-  const clickedRef = useRef<HTMLElement | null>(null);
-  const bypassRef = useRef(false);
-  const intentRef = useRef<SaveIntent>({});
-  const hydrated = useHydrated();
+  const draftMarkers = new Set(
+    Array.from(draft.matchAll(CITATION_MARKER), (match) => match[0]),
+  );
   const citationChanges = [...citationDrafts]
-    .filter(([marker]) => draft.includes(marker))
+    .filter(([marker]) => draftMarkers.has(marker))
     .map(([, { change }]) => change);
   const citations = new Map<string, Citation>([
-    ...(saved?.citations ?? []).map((citation): [string, Citation] => [
+    ...originals.map((citation): [string, Citation] => [
       citationMarker(citation.id),
       citation,
     ]),
@@ -181,242 +174,6 @@ function ParagraphEditor({
       ([marker, { citation }]): [string, Citation] => [marker, citation],
     ),
   ]);
-  const dirty = draft !== (saved?.text ?? "") || citationChanges.length > 0;
-  useParagraphViewport();
-
-  const askToLeave = useCallback((destination: LeaveTarget): void => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement) {
-      clickedRef.current = active;
-    }
-    setLeaving(destination);
-  }, []);
-  useDraftNavigation(dirty, bypassRef, askToLeave);
-
-  const { paragraphs, index, current } = view;
-  let previous: ParagraphView | undefined;
-  if (index > 0) {
-    previous = paragraphs.at(index - 1);
-  }
-  let afterIndex = index;
-  if (current !== undefined) {
-    afterIndex += 1;
-  }
-  const next = paragraphs.at(afterIndex);
-  let mode = context ?? "none";
-  if (context === undefined && hydrated) {
-    mode = readContext();
-  }
-
-  const go = useCallback(
-    (destination: LeaveTarget): void => {
-      bypassRef.current = true;
-      if (destination.kind === "history") {
-        globalThis.history.go(destination.delta);
-      } else {
-        router.push(destination.href);
-      }
-    },
-    [router],
-  );
-
-  const open = useCallback(
-    (id: NodeId): void => {
-      go({ kind: "route", href: paragraphPath(address, { id }) });
-    },
-    [address, go],
-  );
-
-  const save = useCallback(
-    (request: SaveIntent = {}, version = saved?.version): void => {
-      if (busy) {
-        return;
-      }
-      intentRef.current = request;
-      setLeaving(undefined);
-      setProblem("");
-      setStatus("");
-      startSave(async () => {
-        let result: Awaited<ReturnType<typeof saveParagraphAction>>;
-        try {
-          const prose = {
-            text: draft,
-            join: request.join,
-            citations: citationChanges,
-          };
-          let change: ParagraphWrite;
-          if ("id" in target) {
-            if (version === undefined) {
-              setProblem(COPY.unavailable);
-              return;
-            }
-            change = { ...prose, id: target.id, version };
-          } else {
-            change = { ...prose, after: target.after, inside: target.inside };
-          }
-          result = await saveParagraphAction({ ...address, change });
-        } catch (error) {
-          setProblem(updatingMessage(error) ?? COPY.failed);
-          return;
-        }
-        if (result.kind === "conflict") {
-          setConflict(result);
-          return;
-        }
-        if (result.kind !== "saved") {
-          let message: string = COPY.unavailable;
-          if (result.kind === "invalid") {
-            message = COPY.paragraphLength;
-          } else if (result.kind === "reference-unavailable") {
-            message = COPY.referenceUnavailable;
-          }
-          setProblem(message);
-          return;
-        }
-
-        setConflict(undefined);
-        setSaved(result.current);
-        setCitationDrafts(new Map());
-        setDraft(result.current?.text ?? "");
-        setStatus(COPY.paragraphSaved);
-        noteSavedWords();
-        const { destination } = request;
-        if (destination?.kind === "previous" || destination?.kind === "next") {
-          let id = result.next;
-          if (destination.kind === "previous") {
-            id = result.previous;
-          }
-          if (id !== undefined) {
-            open(id);
-            return;
-          }
-        } else if (
-          destination?.kind === "route" ||
-          destination?.kind === "history"
-        ) {
-          go(destination);
-          return;
-        }
-        if (result.current === undefined) {
-          bypassRef.current = true;
-          router.replace(back);
-        } else if (saved?.id === result.current.id) {
-          fieldRef.current?.focus();
-        } else {
-          bypassRef.current = true;
-          router.replace(paragraphPath(address, { id: result.current.id }));
-        }
-      });
-    },
-    [
-      address,
-      back,
-      busy,
-      citationChanges,
-      draft,
-      go,
-      open,
-      router,
-      saved,
-      target,
-    ],
-  );
-
-  const move = useCallback(
-    (
-      direction: "previous" | "next",
-      paragraph: ParagraphView | undefined,
-    ): void => {
-      if (paragraph !== undefined) {
-        if (dirty || conflict !== undefined) {
-          save({ destination: { kind: direction } });
-        } else {
-          open(paragraph.id);
-        }
-      }
-    },
-    [conflict, dirty, open, save],
-  );
-
-  const openContext = useCallback(
-    (paragraph: ParagraphView): void => {
-      if (dirty || conflict !== undefined) {
-        save({
-          destination: {
-            kind: "route",
-            href: paragraphPath(address, { id: paragraph.id }),
-          },
-        });
-      } else {
-        open(paragraph.id);
-      }
-    },
-    [address, conflict, dirty, open, save],
-  );
-
-  const openMove = useCallback((): void => {
-    setMoveProblem("");
-    setMoving(true);
-  }, []);
-  const closeMove = useCallback((): void => {
-    setMoving(false);
-  }, []);
-  const restoreMoveFocus = useCallback((event: Event): void => {
-    event.preventDefault();
-    moveRef.current?.focus();
-  }, []);
-  // Moving keeps the draft: the refreshed view brings the new topic and
-  // place, and any unsaved text stays in the field.
-  const submitMove = useCallback(
-    (change: OutlineChange): void => {
-      if (busy) {
-        return;
-      }
-      setMoveProblem("");
-      setStatus("");
-      startSave(async () => {
-        let result: Awaited<ReturnType<typeof changeOutlineAction>>;
-        try {
-          result = await changeOutlineAction({ ...address, change });
-        } catch (error) {
-          setMoveProblem(updatingMessage(error) ?? COPY.failed);
-          return;
-        }
-        if (result.kind !== "saved") {
-          setMoveProblem(OUTLINE_PROBLEMS[result.kind]);
-          return;
-        }
-        refocusMoveRef.current = true;
-        setMoving(false);
-        setStatus(COPY.moved);
-        router.refresh();
-      });
-    },
-    [address, busy, router],
-  );
-
-  const acceptSaved = useCallback((): void => {
-    if (conflict === undefined) {
-      return;
-    }
-    if (conflict.latest === undefined) {
-      bypassRef.current = true;
-      router.replace(back);
-      return;
-    }
-    setSaved(conflict.latest);
-    setCitationDrafts(new Map());
-    setDraft(conflict.latest.text);
-    setConflict(undefined);
-    setProblem("");
-    router.refresh();
-    fieldRef.current?.focus();
-  }, [back, conflict, router]);
-
-  const edit = useCallback((text: string): void => {
-    bypassRef.current = false;
-    setDraft(text);
-  }, []);
   const rememberCaret = useCallback((offset: number): void => {
     caretRef.current = offset;
   }, []);
@@ -499,7 +256,7 @@ function ParagraphEditor({
       if (activeMarker === undefined) {
         return;
       }
-      const original = saved?.citations.find(
+      const original = originals.find(
         ({ id }) => citationMarker(id) === activeMarker,
       );
       setCitationDrafts((pendingCitations) => {
@@ -523,7 +280,7 @@ function ParagraphEditor({
       });
       setCitationSheet(undefined);
     },
-    [activeMarker, saved],
+    [activeMarker, originals],
   );
   const removeCitation = useCallback((): void => {
     if (activeMarker !== undefined) {
@@ -537,37 +294,277 @@ function ParagraphEditor({
       setCitationSheet({ kind: "picker", marker: activeMarker });
     }
   }, [activeMarker]);
-  const saveHere = useCallback((): void => {
-    save();
-  }, [save]);
-  const join = useCallback((): void => {
-    save({ join: true });
-  }, [save]);
+  const clearCitations = useCallback((): void => {
+    setCitationDrafts(new Map());
+  }, []);
+  let citationDialog: JSX.Element | undefined;
+  if (citationSheet !== undefined) {
+    citationDialog = (
+      <CitationSheet
+        picker={citationSheet.kind === "picker"}
+        close={closeCitation}
+        restoreFocus={restoreCitationFocus}
+      >
+        {citationSheet.kind === "picker" && (
+          <CitationPicker collections={collections} choose={selectReference} />
+        )}
+        {citationSheet.kind === "details" && activeCitation !== undefined && (
+          <CitationDetails
+            citation={activeCitation}
+            done={editCitation}
+            remove={removeCitation}
+            replace={replaceCitation}
+          />
+        )}
+      </CitationSheet>
+    );
+  }
+  return {
+    fieldRef,
+    citationChanges,
+    citations: [...citations.values()],
+    activeMarker,
+    openPicker,
+    openCitation,
+    rememberCaret,
+    clearCitations,
+    citationDialog,
+  };
+}
+
+interface ParagraphDraft
+  extends Pick<
+    ParagraphCitations,
+    | "fieldRef"
+    | "citations"
+    | "activeMarker"
+    | "openPicker"
+    | "openCitation"
+    | "rememberCaret"
+    | "citationDialog"
+  > {
+  readonly back: ReturnType<typeof essayPath>;
+  readonly draft: string;
+  readonly dirty: boolean;
+  readonly saved: ParagraphEditorView["current"];
+  readonly busy: boolean;
+  readonly startSave: TransitionStartFunction;
+  readonly conflict: ParagraphConflict | undefined;
+  readonly status: string;
+  readonly problem: string;
+  readonly report: (message: string) => void;
+  readonly hydrated: boolean;
+  readonly edit: (text: string) => void;
+  readonly open: (id: NodeId) => void;
+  readonly save: (request?: SaveIntent, version?: number) => void;
+  readonly overwrite: () => void;
+  readonly acceptSaved: () => void;
+  readonly leaveDialog: JSX.Element | undefined;
+}
+
+function useParagraphDraft(
+  address: EssayAddress,
+  target: ParagraphTarget,
+  view: ParagraphEditorView,
+): ParagraphDraft {
+  const router = useRouter();
+  const back = essayPath(address);
+  const [saved, setSaved] = useState(view.current);
+  const [draft, setDraft] = useState(view.current?.text ?? "");
+  const [conflict, setConflict] = useState<ParagraphConflict | undefined>(
+    undefined,
+  );
+  const [leaving, setLeaving] = useState<LeaveTarget | undefined>(undefined);
+  const [problem, setProblem] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, startSave] = useTransition();
+  const clickedRef = useRef<HTMLElement | null>(null);
+  const bypassRef = useRef(false);
+  const intentRef = useRef<SaveIntent>({});
+  const hydrated = useHydrated();
+  const edit = useCallback((text: string): void => {
+    bypassRef.current = false;
+    setDraft(text);
+  }, []);
+  const {
+    fieldRef,
+    citationChanges,
+    citations,
+    activeMarker,
+    openPicker,
+    openCitation,
+    rememberCaret,
+    clearCitations,
+    citationDialog,
+  } = useParagraphCitations({
+    draft,
+    edit,
+    originals: saved?.citations ?? [],
+    collections: view.collections,
+  });
+  const dirty = draft !== (saved?.text ?? "") || citationChanges.length > 0;
+  useParagraphViewport();
+
+  const askToLeave = useCallback((destination: LeaveTarget): void => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) {
+      clickedRef.current = active;
+    }
+    setLeaving(destination);
+  }, []);
+  useDraftNavigation(dirty, bypassRef, askToLeave);
+
+  const go = useCallback(
+    (destination: LeaveTarget): void => {
+      bypassRef.current = true;
+      if (destination.kind === "history") {
+        globalThis.history.go(destination.delta);
+      } else {
+        router.push(destination.href);
+      }
+    },
+    [router],
+  );
+
+  const open = useCallback(
+    (id: NodeId): void => {
+      go({ kind: "route", href: paragraphPath(address, { id }) });
+    },
+    [address, go],
+  );
+
+  const save = useCallback(
+    (request: SaveIntent = {}, version = saved?.version): void => {
+      if (busy) {
+        return;
+      }
+      intentRef.current = request;
+      setLeaving(undefined);
+      setProblem("");
+      setStatus("");
+      startSave(async () => {
+        let result: Awaited<ReturnType<typeof saveParagraphAction>>;
+        try {
+          const prose = {
+            text: draft,
+            join: request.join,
+            citations: citationChanges,
+          };
+          let change: ParagraphWrite;
+          if ("id" in target) {
+            if (version === undefined) {
+              setProblem(COPY.unavailable);
+              return;
+            }
+            change = { ...prose, id: target.id, version };
+          } else {
+            change = { ...prose, after: target.after, inside: target.inside };
+          }
+          result = await saveParagraphAction({ ...address, change });
+        } catch (error) {
+          setProblem(updatingMessage(error) ?? COPY.failed);
+          return;
+        }
+        if (result.kind === "conflict") {
+          setConflict(result);
+          return;
+        }
+        if (result.kind !== "saved") {
+          let message: string = COPY.unavailable;
+          if (result.kind === "invalid") {
+            message = COPY.paragraphLength;
+          } else if (result.kind === "reference-unavailable") {
+            message = COPY.referenceUnavailable;
+          }
+          setProblem(message);
+          return;
+        }
+
+        setConflict(undefined);
+        setSaved(result.current);
+        clearCitations();
+        setDraft(result.current?.text ?? "");
+        setStatus(COPY.paragraphSaved);
+        noteSavedWords();
+        const { destination } = request;
+        if (destination?.kind === "previous" || destination?.kind === "next") {
+          let id = result.next;
+          if (destination.kind === "previous") {
+            id = result.previous;
+          }
+          if (id !== undefined) {
+            open(id);
+            return;
+          }
+        } else if (
+          destination?.kind === "route" ||
+          destination?.kind === "history"
+        ) {
+          go(destination);
+          return;
+        }
+        if (result.current === undefined) {
+          bypassRef.current = true;
+          router.replace(back);
+        } else if (saved?.id === result.current.id) {
+          fieldRef.current?.focus();
+        } else {
+          bypassRef.current = true;
+          router.replace(paragraphPath(address, { id: result.current.id }));
+        }
+      });
+    },
+    [
+      address,
+      back,
+      busy,
+      citationChanges,
+      clearCitations,
+      draft,
+      fieldRef,
+      go,
+      open,
+      router,
+      saved,
+      target,
+    ],
+  );
+
+  const acceptSaved = useCallback((): void => {
+    if (conflict === undefined) {
+      return;
+    }
+    if (conflict.latest === undefined) {
+      bypassRef.current = true;
+      router.replace(back);
+      return;
+    }
+    setSaved(conflict.latest);
+    clearCitations();
+    setDraft(conflict.latest.text);
+    setConflict(undefined);
+    setProblem("");
+    router.refresh();
+    fieldRef.current?.focus();
+  }, [back, clearCitations, conflict, fieldRef, router]);
+
   const overwrite = useCallback((): void => {
     if (conflict !== undefined) {
       save(intentRef.current, conflict.version);
     }
   }, [conflict, save]);
-  const movePrevious = useCallback((): void => {
-    move("previous", previous);
-  }, [move, previous]);
-  const moveNext = useCallback((): void => {
-    move("next", next);
-  }, [move, next]);
-  const selectContext = useCallback((choice: ContextMode): void => {
-    setContext(choice);
-    rememberContext(choice);
-    setSheet(false);
-  }, []);
   const dismissLeave = useCallback((shown: boolean): void => {
     if (!shown) {
       setLeaving(undefined);
     }
   }, []);
-  const restoreFocus = useCallback((event: Event): void => {
-    event.preventDefault();
-    (clickedRef.current ?? fieldRef.current)?.focus();
-  }, []);
+  const restoreFocus = useCallback(
+    (event: Event): void => {
+      event.preventDefault();
+      (clickedRef.current ?? fieldRef.current)?.focus();
+    },
+    [fieldRef],
+  );
   const saveAndLeave = useCallback((): void => {
     save({ destination: leaving });
   }, [leaving, save]);
@@ -578,25 +575,333 @@ function ParagraphEditor({
     }
   }, [go, leaving]);
 
+  let leaveDialog: JSX.Element | undefined;
+  if (leaving !== undefined) {
+    leaveDialog = (
+      <FormDialog
+        title={COPY.unsaved}
+        closeLabel={COPY.keepWriting}
+        trigger={null}
+        open={true}
+        onOpenChange={dismissLeave}
+        onCloseAutoFocus={restoreFocus}
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={saveAndLeave}>
+            {COPY.saveAndLeave}
+          </Button>
+          <Button variant="secondary" disabled={busy} onClick={discardAndLeave}>
+            {COPY.discard}
+          </Button>
+        </div>
+      </FormDialog>
+    );
+  }
+  return {
+    back,
+    draft,
+    dirty,
+    saved,
+    busy,
+    startSave,
+    conflict,
+    status,
+    problem,
+    report: setStatus,
+    hydrated,
+    edit,
+    open,
+    save,
+    overwrite,
+    acceptSaved,
+    leaveDialog,
+    fieldRef,
+    citations,
+    activeMarker,
+    openPicker,
+    openCitation,
+    rememberCaret,
+    citationDialog,
+  };
+}
+
+function useParagraphMove(
+  address: EssayAddress,
+  view: ParagraphEditorView,
+  {
+    busy,
+    startSave,
+    report,
+  }: Pick<ParagraphDraft, "busy" | "startSave" | "report">,
+): {
+  readonly moveRef: RefObject<HTMLButtonElement | null>;
+  readonly openMove: () => void;
+  readonly moveDialog: JSX.Element | undefined;
+} {
+  const router = useRouter();
+  const { current } = view;
+  const [moving, setMoving] = useState(false);
+  const [moveProblem, setMoveProblem] = useState("");
+  const moveRef = useRef<HTMLButtonElement>(null);
+  // The Move button is disabled until the move ends, so focus returns then.
+  const refocusMoveRef = useRef(false);
+  useEffect(() => {
+    if (!busy && refocusMoveRef.current) {
+      refocusMoveRef.current = false;
+      moveRef.current?.focus();
+    }
+  }, [busy]);
+  const openMove = useCallback((): void => {
+    setMoveProblem("");
+    setMoving(true);
+  }, []);
+  const closeMove = useCallback((): void => {
+    setMoving(false);
+  }, []);
+  const restoreMoveFocus = useCallback((event: Event): void => {
+    event.preventDefault();
+    moveRef.current?.focus();
+  }, []);
+  // Moving keeps the draft: the refreshed view brings the new topic and
+  // place, and any unsaved text stays in the field.
+  const submitMove = useCallback(
+    (change: OutlineChange): void => {
+      if (busy) {
+        return;
+      }
+      setMoveProblem("");
+      report("");
+      startSave(async () => {
+        let result: Awaited<ReturnType<typeof changeOutlineAction>>;
+        try {
+          result = await changeOutlineAction({ ...address, change });
+        } catch (error) {
+          setMoveProblem(updatingMessage(error) ?? COPY.failed);
+          return;
+        }
+        if (result.kind !== "saved") {
+          setMoveProblem(OUTLINE_PROBLEMS[result.kind]);
+          return;
+        }
+        refocusMoveRef.current = true;
+        setMoving(false);
+        report(COPY.moved);
+        router.refresh();
+      });
+    },
+    [address, busy, report, router, startSave],
+  );
+
+  let moveDialog: JSX.Element | undefined;
+  if (moving === true && current !== undefined) {
+    moveDialog = (
+      <OutlineDialog
+        mode={{
+          kind: "move",
+          node: {
+            id: current.id,
+            kind: "paragraph",
+            parentId: view.topicId,
+            content: current.text,
+          },
+        }}
+        nodes={view.topics}
+        busy={busy}
+        problem={moveProblem}
+        submit={submitMove}
+        close={closeMove}
+        restoreFocus={restoreMoveFocus}
+      />
+    );
+  }
+  return { moveRef, openMove, moveDialog };
+}
+
+function contextParagraphs(
+  mode: ContextMode,
+  paragraphs: readonly ParagraphView[],
+  beforeIndex: number,
+  afterIndex: number,
+): {
+  readonly before: readonly ParagraphView[];
+  readonly after: readonly ParagraphView[];
+  readonly beforeLabel?: string;
+  readonly afterLabel?: string;
+} {
+  if (mode === "all") {
+    return {
+      before: paragraphs.slice(0, beforeIndex),
+      after: paragraphs.slice(afterIndex),
+    };
+  }
   let before: readonly ParagraphView[] = [];
   let after: readonly ParagraphView[] = [];
-  if (mode === "all") {
-    before = paragraphs.slice(0, index);
-    after = paragraphs.slice(afterIndex);
-  } else {
-    if ((mode === "before" || mode === "both") && previous !== undefined) {
-      before = [previous];
-    }
-    if ((mode === "after" || mode === "both") && next !== undefined) {
-      after = [next];
-    }
+  if (mode === "before" || mode === "both") {
+    before = paragraphs.slice(Math.max(beforeIndex - 1, 0), beforeIndex);
   }
-  let beforeLabel: string | undefined = COPY.contextModes.before;
-  let afterLabel: string | undefined = COPY.contextModes.after;
-  if (mode === "all") {
-    beforeLabel = undefined;
-    afterLabel = undefined;
+  if (mode === "after" || mode === "both") {
+    after = paragraphs.slice(afterIndex, afterIndex + 1);
   }
+  return {
+    before,
+    after,
+    beforeLabel: COPY.contextModes.before,
+    afterLabel: COPY.contextModes.after,
+  };
+}
+
+function useParagraphContext(
+  { current, paragraphs, index }: ParagraphEditorView,
+  busy: boolean,
+  hydrated: boolean,
+): {
+  readonly previous: ParagraphView | undefined;
+  readonly next: ParagraphView | undefined;
+  readonly before: readonly ParagraphView[];
+  readonly after: readonly ParagraphView[];
+  readonly beforeLabel?: string;
+  readonly afterLabel?: string;
+  readonly contextSheet: JSX.Element;
+} {
+  const [context, setContext] = useState<ContextMode | undefined>(undefined);
+  const [sheet, setSheet] = useState(false);
+  let previous: ParagraphView | undefined;
+  if (index > 0) {
+    previous = paragraphs.at(index - 1);
+  }
+  let afterIndex = index;
+  if (current !== undefined) {
+    afterIndex += 1;
+  }
+  const next = paragraphs.at(afterIndex);
+  let mode = context ?? "none";
+  if (context === undefined && hydrated) {
+    mode = readContext();
+  }
+
+  const selectContext = useCallback((choice: ContextMode): void => {
+    setContext(choice);
+    rememberContext(choice);
+    setSheet(false);
+  }, []);
+  return {
+    previous,
+    next,
+    ...contextParagraphs(mode, paragraphs, index, afterIndex),
+    contextSheet: (
+      <ContextSheet
+        trigger={
+          <Button className={DOCK_ACTION} variant="secondary" disabled={busy}>
+            <Icon name="sidebar" />
+            {COPY.context}
+          </Button>
+        }
+        open={sheet}
+        onOpenChange={setSheet}
+        mode={mode}
+        select={selectContext}
+      />
+    ),
+  };
+}
+
+function ParagraphEditor({
+  address,
+  title,
+  target,
+  view,
+}: {
+  readonly address: EssayAddress;
+  readonly title: string;
+  readonly target: ParagraphTarget;
+  readonly view: ParagraphEditorView;
+}): JSX.Element {
+  const {
+    back,
+    draft,
+    dirty,
+    saved,
+    busy,
+    startSave,
+    conflict,
+    status,
+    problem,
+    report,
+    hydrated,
+    edit,
+    open,
+    save,
+    overwrite,
+    acceptSaved,
+    leaveDialog,
+    fieldRef,
+    citations,
+    activeMarker,
+    openPicker,
+    openCitation,
+    rememberCaret,
+    citationDialog,
+  } = useParagraphDraft(address, target, view);
+  const { moveRef, openMove, moveDialog } = useParagraphMove(address, view, {
+    busy,
+    startSave,
+    report,
+  });
+  const { paragraphs, index, current } = view;
+  const {
+    previous,
+    next,
+    before,
+    after,
+    beforeLabel,
+    afterLabel,
+    contextSheet,
+  } = useParagraphContext(view, busy, hydrated);
+  const saveBeforeNavigation = dirty || conflict !== undefined;
+  const move = useCallback(
+    (
+      direction: "previous" | "next",
+      paragraph: ParagraphView | undefined,
+    ): void => {
+      if (paragraph !== undefined) {
+        if (saveBeforeNavigation) {
+          save({ destination: { kind: direction } });
+        } else {
+          open(paragraph.id);
+        }
+      }
+    },
+    [open, save, saveBeforeNavigation],
+  );
+
+  const openContext = useCallback(
+    (paragraph: ParagraphView): void => {
+      if (saveBeforeNavigation) {
+        save({
+          destination: {
+            kind: "route",
+            href: paragraphPath(address, { id: paragraph.id }),
+          },
+        });
+      } else {
+        open(paragraph.id);
+      }
+    },
+    [address, open, save, saveBeforeNavigation],
+  );
+
+  const saveHere = useCallback((): void => {
+    save();
+  }, [save]);
+  const join = useCallback((): void => {
+    save({ join: true });
+  }, [save]);
+  const movePrevious = useCallback((): void => {
+    move("previous", previous);
+  }, [move, previous]);
+  const moveNext = useCallback((): void => {
+    move("next", next);
+  }, [move, next]);
   const canSave =
     !busy && (dirty || saved === undefined) && conflict === undefined;
   const total = paragraphs.length + Number(current === undefined);
@@ -651,7 +956,7 @@ function ParagraphEditor({
         <ParagraphField
           fieldRef={fieldRef}
           onCaret={rememberCaret}
-          citations={[...citations.values()]}
+          citations={citations}
           selectedMarker={activeMarker}
           draft={draft}
           busy={busy || !hydrated}
@@ -688,18 +993,7 @@ function ParagraphEditor({
           <Icon name="chevron-left" />
           {COPY.previous}
         </Button>
-        <ContextSheet
-          trigger={
-            <Button className={DOCK_ACTION} variant="secondary" disabled={busy}>
-              <Icon name="sidebar" />
-              {COPY.context}
-            </Button>
-          }
-          open={sheet}
-          onOpenChange={setSheet}
-          mode={mode}
-          select={selectContext}
-        />
+        {contextSheet}
         <Button className={DOCK_ACTION} disabled={busy} onClick={openPicker}>
           <Icon name="sparkle" />
           {COPY.cite}
@@ -724,70 +1018,9 @@ function ParagraphEditor({
           {COPY.join}
         </Button>
       )}
-      {citationSheet !== undefined && (
-        <CitationSheet
-          picker={citationSheet.kind === "picker"}
-          close={closeCitation}
-          restoreFocus={restoreCitationFocus}
-        >
-          {citationSheet.kind === "picker" && (
-            <CitationPicker
-              collections={view.collections}
-              choose={selectReference}
-            />
-          )}
-          {citationSheet.kind === "details" && activeCitation !== undefined && (
-            <CitationDetails
-              citation={activeCitation}
-              done={editCitation}
-              remove={removeCitation}
-              replace={replaceCitation}
-            />
-          )}
-        </CitationSheet>
-      )}
-      {moving === true && current !== undefined && (
-        <OutlineDialog
-          mode={{
-            kind: "move",
-            node: {
-              id: current.id,
-              kind: "paragraph",
-              parentId: view.topicId,
-              content: current.text,
-            },
-          }}
-          nodes={view.topics}
-          busy={busy}
-          problem={moveProblem}
-          submit={submitMove}
-          close={closeMove}
-          restoreFocus={restoreMoveFocus}
-        />
-      )}
-      {leaving !== undefined && (
-        <FormDialog
-          title={COPY.unsaved}
-          closeLabel={COPY.keepWriting}
-          trigger={null}
-          open={true}
-          onOpenChange={dismissLeave}
-          onCloseAutoFocus={restoreFocus}
-        >
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={saveAndLeave}>
-              {COPY.saveAndLeave}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={discardAndLeave}
-            >
-              {COPY.discard}
-            </Button>
-          </div>
-        </FormDialog>
-      )}
+      {citationDialog}
+      {moveDialog}
+      {leaveDialog}
     </PageWorkspace>
   );
 }

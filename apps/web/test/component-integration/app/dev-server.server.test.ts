@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { sessionCookie } from "@/auth/session-token.ts";
 import { readSessionSecret } from "@/env.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { matching } from "../../support/matchers.mts";
@@ -49,14 +48,6 @@ describe("dev server instant validation", () => {
       {
         path: pathWithQuery("/badlands", { quest: quest.id }),
         content: quest.name,
-      },
-      { path: "/activity-log", content: ACTIVITY_LOG_COPY.intro },
-      {
-        path: pathWithQuery("/activity-log", {
-          show: "health",
-          before: "2000-01-01",
-        }),
-        content: ACTIVITY_LOG_COPY.latest,
       },
     ];
     const session = await sessionCookie(

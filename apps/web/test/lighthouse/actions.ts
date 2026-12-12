@@ -5,7 +5,7 @@ import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
 import { pinList } from "@/lists/list-pin-store.ts";
-import { readLists, saveList } from "@/lists/list-store.ts";
+import { saveList } from "@/lists/list-store.ts";
 import { localDate } from "@/streaks/streaks.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { NEW_QUEST_COPY } from "@/ui/copy/quests.ts";
@@ -147,23 +147,16 @@ async function seedAction(
   owner: Parameters<typeof saveList>[0],
 ): Promise<string> {
   const quest = await testData.quest(QUEST);
-  const task = await testData.task(quest, TASK);
   const { [action]: target } = ACTIONS;
   if (action === "check-off-task" || action === "uncheck-task") {
-    const [list] = await readLists(owner, quest.id);
-    if (list === undefined) {
-      throw new Error("The quest has no Tasks list");
-    }
-    await writeListContents(owner, quest.id, list.id, {
-      kind: "recurring",
-      id: task.id,
-      cadence: "daily",
-    });
+    const task = await testData.task(quest, TASK, "daily");
     const yesterday = await testDatabaseTime(-1);
     await getDb()
       .update(listItems)
       .set({ createdAt: yesterday, recurringSince: yesterday })
       .where(eq(listItems.id, task.id));
+  } else {
+    await testData.task(quest, TASK);
   }
   if (action === "increment-tally") {
     const list = await saveList(owner, quest.id, {

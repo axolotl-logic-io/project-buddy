@@ -1,11 +1,9 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { saveUserName, type User } from "@/accounts/users-store.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
+import type { Cadence } from "@/streaks/streaks.ts";
 import { THEME_MODES } from "@/themes/themes.ts";
 import { ACCOUNT_COPY } from "@/ui/copy/account.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CREDITS_COPY } from "@/ui/copy/credits.ts";
 import { EDITABLE_LIST_COPY } from "@/ui/copy/editable-list.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -37,12 +35,8 @@ import {
   settled,
   whenHydrated,
 } from "../support/stable/playwright.ts";
-import { requireTestCondition } from "../support/test-condition.ts";
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { holdPageResponse } from "./hold-page-response.ts";
-
-// The Activity Log's table of today, by its heading.
-const TODAY_TABLE = /^Today/u;
 
 const PHONE_WIDTH = 320;
 const VIEWPORTS: readonly { width: number; height: number }[] = [
@@ -74,21 +68,10 @@ async function openQuestForAudit(
   page: Page,
   account: User,
   testData: TestData,
-  recurring = false,
+  cadence?: Cadence,
 ): Promise<Quest> {
   const quest = await testData.quest("Garden");
-  const task = await testData.task(quest, "Order seeds");
-  if (recurring) {
-    const tasks = (await readLists(account.id, quest.id)).at(0);
-    if (tasks === undefined) {
-      throw new Error("Garden has no Tasks list");
-    }
-    await writeListContents(account.id, quest.id, tasks.id, {
-      kind: "recurring",
-      cadence: "daily",
-      id: task.id,
-    });
-  }
+  await testData.task(quest, "Order seeds", cadence);
   await logIn(page, account, `/quests/${quest.id}`);
   await expect(
     page.getByRole(...named("list", LISTS_COPY.types.task)),
@@ -175,14 +158,7 @@ test.describe("use_case_accessible_pages", () => {
         test("the Home page", async ({ account, page, testData }) => {
           const quest = await testData.quest("Garden");
           await testData.task(quest, "Order seeds");
-          const water = await testData.task(quest, "Water plants");
-          const tasks = (await readLists(account.id, quest.id)).at(0);
-          requireTestCondition(tasks !== undefined, "Garden has no Tasks list");
-          await writeListContents(account.id, quest.id, tasks.id, {
-            kind: "recurring",
-            cadence: "daily",
-            id: water.id,
-          });
+          await testData.task(quest, "Water plants", "daily");
           await logIn(page, account);
           await expect(
             page.getByRole(...named("heading", HOME_COPY.heading)),
@@ -394,12 +370,12 @@ test.describe("use_case_accessible_pages", () => {
           await expect(add).toBeHidden();
         });
 
-        test("Quest settings, the quest panel and Scroll settings", async ({
+        test("the quest panel, Quest settings and Scroll settings", async ({
           account,
           page,
           testData,
         }) => {
-          await openQuestForAudit(page, account, testData, true);
+          await openQuestForAudit(page, account, testData, "daily");
           await click(page.getByRole(...named("button", QUEST_COPY.settings)));
           const rename = page.getByRole(
             ...named("dialog", QUEST_COPY.settings),
@@ -500,16 +476,6 @@ test.describe("use_case_accessible_pages", () => {
           );
           await expect(page.getByText(ACCOUNT_COPY.nameBraces)).toBeVisible();
           await expectNoAccessibilityViolations(page, "Profile name error");
-        });
-
-        test("the Activity Log", async ({ account, page }) => {
-          await logIn(page, account, "/activity-log");
-          await expect(
-            page.getByRole(...named("table", TODAY_TABLE)),
-          ).toBeVisible();
-          await expectNoAccessibilityViolations(page, "Activity Log", {
-            title: ACTIVITY_LOG_COPY.title,
-          });
         });
 
         test("the Settings page and sign-out confirmation", async ({

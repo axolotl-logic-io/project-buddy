@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { Monster } from "@/fights/monsters.ts";
 import type { QuestId } from "@/ids.ts";
-import type { Cadence } from "@/streaks/streaks.ts";
 
 const FIGHT_ID = z.guid().brand<"FightId">();
 type FightId = z.infer<typeof FIGHT_ID>;
@@ -25,9 +24,7 @@ interface Fighter {
 
 interface MissedPeriods {
   readonly at: Date;
-  readonly quest: QuestRef;
-  readonly tasks: string[];
-  readonly cadence: Cadence;
+  readonly count: number;
 }
 
 interface Fight {
@@ -41,8 +38,6 @@ interface Fight {
   readonly fighters: readonly Fighter[];
   // A fight can outlive access to its quest.
   readonly quest?: QuestRef | null;
-  readonly startedBy?: string | undefined;
-  readonly fledBy?: string | undefined;
 }
 
 interface FighterName {

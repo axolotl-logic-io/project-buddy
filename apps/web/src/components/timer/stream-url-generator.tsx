@@ -50,6 +50,60 @@ import { TIMER_COPY } from "@/ui/copy/timer.ts";
 // panel rows (.panel-rows).
 type StreamUrlTrigger = "button" | "row";
 
+function StreamUrlButton({
+  trigger,
+  open,
+}: {
+  readonly trigger: StreamUrlTrigger;
+  readonly open: (event: MouseEvent<HTMLButtonElement>) => void;
+}): JSX.Element {
+  if (trigger === "row") {
+    return (
+      <Button aria-haspopup="dialog" onClick={open} variant="row">
+        <Icon name="screen" />
+        {TIMER_COPY.makeStreamUrl}
+        <Icon className="ms-auto text-muted" name="chevron-right" />
+      </Button>
+    );
+  }
+  return (
+    <Button
+      aria-haspopup="dialog"
+      className="self-start"
+      onClick={open}
+      variant="secondary"
+    >
+      {TIMER_COPY.makeStreamUrl}
+    </Button>
+  );
+}
+
+function StreamPreview({
+  schedule,
+  theme,
+}: {
+  readonly schedule: TimerSchedule;
+  readonly theme: Parameters<typeof themeAttributes>[0];
+}): JSX.Element {
+  const preview = timerPhaseAt(schedule, schedule.startMs);
+  return (
+    <figure className="grid min-w-0 content-start gap-2">
+      <FieldHint as="figcaption">{TIMER_COPY.streamPreview}</FieldHint>
+      <div
+        className="timer-viewport-container flex h-timer-preview flex-col rounded-box border border-line bg-background bg-center bg-cover bg-timer-preview"
+        data-timer-viewport="preview"
+        {...themeAttributes(theme)}
+      >
+        <div className={TIMER_STAGE_CLASSES}>
+          {preview.kind !== "not-started" && (
+            <TimerFace phase={preview} words={undefined} />
+          )}
+        </div>
+      </div>
+    </figure>
+  );
+}
+
 // Makes a Focus URL for a streaming app's browser source, in a dialog that
 // its trigger opens.
 function StreamUrlGenerator({
@@ -95,7 +149,6 @@ function StreamUrlGenerator({
       globalThis.location.origin,
     ).href;
   }
-  const preview = timerPhaseAt(schedule, schedule.startMs);
   const copy = useCallback(async (): Promise<void> => {
     let message: string = TIMER_COPY.copied;
     try {
@@ -150,23 +203,7 @@ function StreamUrlGenerator({
 
   return (
     <>
-      {trigger === "row" && (
-        <Button aria-haspopup="dialog" onClick={open} variant="row">
-          <Icon name="screen" />
-          {TIMER_COPY.makeStreamUrl}
-          <Icon className="ms-auto text-muted" name="chevron-right" />
-        </Button>
-      )}
-      {trigger === "button" && (
-        <Button
-          aria-haspopup="dialog"
-          className="self-start"
-          onClick={open}
-          variant="secondary"
-        >
-          {TIMER_COPY.makeStreamUrl}
-        </Button>
-      )}
+      <StreamUrlButton trigger={trigger} open={open} />
       <DialogSurface
         kind="native"
         aria-labelledby={headingId}
@@ -241,20 +278,10 @@ function StreamUrlGenerator({
                 {copyResult?.url === url && copyResult.message}
               </FormStatus>
             </div>
-            <figure className="grid min-w-0 content-start gap-2">
-              <FieldHint as="figcaption">{TIMER_COPY.streamPreview}</FieldHint>
-              <div
-                className="timer-viewport-container flex h-timer-preview flex-col rounded-box border border-line bg-background bg-center bg-cover bg-timer-preview"
-                data-timer-viewport="preview"
-                {...themeAttributes({ ...preference, mode })}
-              >
-                <div className={TIMER_STAGE_CLASSES}>
-                  {preview.kind !== "not-started" && (
-                    <TimerFace phase={preview} words={undefined} />
-                  )}
-                </div>
-              </div>
-            </figure>
+            <StreamPreview
+              schedule={schedule}
+              theme={{ ...preference, mode }}
+            />
           </div>
         )}
       </DialogSurface>

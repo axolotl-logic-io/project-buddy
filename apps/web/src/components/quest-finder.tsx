@@ -17,6 +17,7 @@ import {
 import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { FinderSearch } from "@/components/finder-search.tsx";
 import { takeLeftQuest } from "@/components/left-quest.ts";
+import { ListChangeNotice } from "@/components/list-change-notice.tsx";
 import { useListChangeAction } from "@/components/list-changes.ts";
 import { NewQuest } from "@/components/new-quest.tsx";
 import {
@@ -33,9 +34,7 @@ import {
   FinderRow,
   FinderTag,
 } from "@/components/ui/finder-results.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { Seal } from "@/components/ui/seal.tsx";
 import { SectionLabel } from "@/components/ui/section-label.tsx";
 import { TaskCheck } from "@/components/ui/task-check.tsx";
@@ -45,7 +44,6 @@ import type { FinderQuest } from "@/quests/quest-finder-entries.ts";
 import type { FoundTask } from "@/tasks/task-search-store.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { formatCount } from "@/ui/copy/count.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import {
   QUEST_MEMBERS_COPY,
   QUEST_SHARING_COPY,
@@ -264,11 +262,11 @@ function TaskHits({
 }): JSX.Element {
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const browsing = search === "";
   const [shown, showCheck] = useOptimistic(found, checked);
   const [earlierShown, setEarlierShown] = useState<boolean>(false);
-  const { run, historyAction, busy, status, problem } = useListChangeAction();
+  const action = useListChangeAction();
+  const { run, busy } = action;
   const onCheck = useCallback(
     (change: Check): void => {
       const task = found.find(({ id }) => id === change.id);
@@ -287,7 +285,6 @@ function TaskHits({
         run(
           { questId: task.quest.id, listId: task.listId, change: check },
           {
-            savedStatus: LISTS_COPY.changed(check, "task"),
             show: (): void => {
               showCheck(change);
             },
@@ -297,10 +294,6 @@ function TaskHits({
     },
     [browsing, busy, found, run, showCheck],
   );
-  const reverse = useCallback((): void => {
-    noticeRef.current?.focus({ preventScroll: true });
-    reportAsyncEventFailure(historyAction?.run());
-  }, [historyAction]);
   const toggleEarlier = useCallback((): void => {
     setEarlierShown((before) => !before);
   }, []);
@@ -334,22 +327,7 @@ function TaskHits({
       >
         <SectionLabel>{title}</SectionLabel> <small>{counts}</small>
       </h2>
-      <NoticeSlot>
-        {problem !== undefined && <Alert>{problem}</Alert>}
-        <FormStatus
-          ref={noticeRef}
-          tabIndex={-1}
-          actions={
-            historyAction !== undefined && (
-              <Button disabled={busy} onClick={reverse} variant="secondary">
-                {LISTS_COPY[historyAction.kind]}
-              </Button>
-            )
-          }
-        >
-          {status}
-        </FormStatus>
-      </NoticeSlot>
+      <ListChangeNotice feedback={action} focusStatus={true} />
       {listed.length === 0 && <FinderEmpty>{empty}</FinderEmpty>}
       {listed.length > 0 && (
         <ul className="flex min-w-0 flex-col group-aria-busy/finder:opacity-70">
@@ -467,7 +445,8 @@ function QuestFinder({
   readonly found: readonly FoundTask[];
 }): JSX.Element {
   const router = useRouter();
-  const [query, setQuery] = useState(search);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const query = draft ?? search;
   const [allQuests, setAllQuests] = useState<boolean>(initialAllQuests);
   const selectView = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
@@ -481,7 +460,7 @@ function QuestFinder({
       }
       globalThis.history.replaceState(null, "", url);
       setAllQuests(all);
-      setQuery("");
+      setDraft("");
     },
     [],
   );
@@ -513,7 +492,7 @@ function QuestFinder({
         <div className="mx-auto flex w-full min-w-0 max-w-finder flex-col gap-2">
           <FinderSearch
             label={QUEST_FINDER_COPY.searchLabel}
-            onValueChange={setQuery}
+            onValueChange={setDraft}
             placeholder={QUEST_FINDER_COPY.searchPlaceholder}
             value={query}
           />

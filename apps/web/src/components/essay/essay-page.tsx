@@ -4,12 +4,12 @@ import type { Route } from "next";
 import Link from "next/link";
 import {
   type JSX,
+  type RefObject,
   useCallback,
   useLayoutEffect,
   useOptimistic,
   useRef,
   useState,
-  useTransition,
 } from "react";
 import { ScrollEmpty } from "@/components/scroll-heading.tsx";
 import { ScrollSettings } from "@/components/scroll-settings.tsx";
@@ -31,8 +31,10 @@ import {
 import type { TreeEdge } from "@/components/ui/placement-types.ts";
 import { Heading } from "@/components/ui/typography.tsx";
 import { useHydrated } from "@/components/use-hydrated.ts";
-import { usePanelLocation } from "@/components/use-panel-location.ts";
-import { updatingMessage } from "@/errors/action-error.ts";
+import {
+  type QuestActionResult,
+  useQuestAction,
+} from "@/components/use-quest-action.ts";
 import { changeOutlineAction } from "@/essays/essay-actions.ts";
 import type {
   EssayAddress,
@@ -65,14 +67,26 @@ import {
   siblingMove,
 } from "./outline-view.ts";
 
-interface OutlineFeedback {
-  readonly problem?: string;
-  readonly status?: string;
-  readonly undo?: Extract<OutlineResult, { kind: "saved" }>["undo"];
-}
+type SavedOutline = Extract<OutlineResult, { kind: "saved" }>;
 
-interface VisitFeedback extends OutlineFeedback {
-  readonly visit: { readonly location: string };
+const OUTLINE_STATUS: Readonly<
+  Record<OutlineChange["kind"], string | undefined>
+> = {
+  move: COPY.moved,
+  remove: COPY.removed,
+  undo: COPY.restored,
+  add: undefined,
+  rename: undefined,
+};
+
+async function editOutline(
+  request: EssayAddress & { readonly change: OutlineChange },
+): Promise<QuestActionResult<SavedOutline>> {
+  const result = await changeOutlineAction(request);
+  if (result.kind === "saved") {
+    return result;
+  }
+  return { kind: "problem", text: OUTLINE_PROBLEMS[result.kind] };
 }
 
 const OUTLINE_INDENT = [
@@ -85,7 +99,10 @@ const OUTLINE_INDENT = [
 ];
 const NO_FOLDS: ReadonlySet<string> = new Set<string>();
 
-function readFolds(key: string): ReadonlySet<string> {
+function readFolds(key: string, hydrated: boolean): ReadonlySet<string> {
+  if (!hydrated) {
+    return NO_FOLDS;
+  }
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return new Set(NODE_ID.array().safeParse(saved).data ?? []);
@@ -256,6 +273,84 @@ function EssayNode({
   );
 }
 
+function OutlineHeading({
+  address,
+  back,
+  quest,
+  title,
+  nodes,
+}: {
+  readonly address: EssayAddress;
+  readonly back: Route;
+  readonly quest: string;
+  readonly title: string;
+  readonly nodes: readonly OutlineNode[];
+}): JSX.Element {
+  const summary = outlineSummary(nodes);
+  return (
+    <header className="flex min-w-0 flex-col">
+      <div className="flex items-start justify-between gap-2">
+        <BackLink href={back} aria-label={COPY.back(quest)}>
+          {quest}
+        </BackLink>
+        <ScrollSettings essay={address} title={title} />
+      </div>
+      <Heading size="folio">{title}</Heading>
+      <p className="text-muted">
+        {COPY.summary(summary.words, summary.paragraphs)}
+      </p>
+    </header>
+  );
+}
+
+function OutlineDock({
+  address,
+  nodes,
+  after,
+  topicRef,
+  busy,
+  addTopic,
+}: {
+  readonly address: EssayAddress;
+  readonly nodes: readonly OutlineNode[];
+  readonly after: NodeId | undefined;
+  readonly topicRef: RefObject<HTMLButtonElement | null>;
+  readonly busy: boolean;
+  readonly addTopic: () => void;
+}): JSX.Element {
+  const first = nodes.find(({ kind }) => kind === "paragraph");
+  let writeTo = paragraphPath(address, {});
+  if (first !== undefined) {
+    writeTo = paragraphPath(address, { id: after ?? first.id });
+  }
+  return (
+    <EssayDock label={COPY.dock}>
+      <Button asChild={true} className={DOCK_ACTION}>
+        <Link href={writeTo}>
+          <Icon name="pencil" />
+          {COPY.write}
+        </Link>
+      </Button>
+      <Button asChild={true} className={DOCK_ACTION} variant="quiet">
+        <Link href={paragraphPath(address, {})}>
+          <Icon name="list-essay" />
+          {COPY.paragraph}
+        </Link>
+      </Button>
+      <Button
+        ref={topicRef}
+        className={DOCK_ACTION}
+        variant="secondary"
+        disabled={busy}
+        onClick={addTopic}
+      >
+        <Icon name="topic" />
+        {COPY.topic}
+      </Button>
+    </EssayDock>
+  );
+}
+
 function EssayPage({
   address,
   viewer,
@@ -271,29 +366,17 @@ function EssayPage({
   readonly title: string;
   readonly outline: EssayOutline;
 }): JSX.Element {
-  const [nodes, preview] = useOptimistic(
-    outline.nodes,
-    (current, change: { id: NodeId; to: Destination }) =>
-      movePreview(current, change.id, change.to),
-  );
-  const [busy, startChange] = useTransition();
+  const {
+    visit,
+    busy: pending,
+    problem = "",
+    status = "",
+    savedResult,
+    clearProblem,
+    start,
+  } = useQuestAction(editOutline, COPY.failed);
+  const undo = savedResult?.undo;
   const [mode, setMode] = useState<OutlineDialogMode>();
-  const location = usePanelLocation();
-  const [feedback, setFeedback] = useState<VisitFeedback>(() => ({
-    visit: { location },
-  }));
-  const { visit, problem = "", status = "", undo } = feedback;
-  if (visit.location !== location) {
-    setFeedback({ visit: { location } });
-  }
-  useLayoutEffect(() => {
-    return (): void => {
-      // Next can hide the essay and restore it before it renders another URL.
-      setFeedback((previous) => ({
-        visit: { location: previous.visit.location },
-      }));
-    };
-  }, []);
   const [folds, setFolds] = useState<ReadonlySet<string> | undefined>(
     undefined,
   );
@@ -302,12 +385,23 @@ function EssayPage({
   const undoRef = useRef<HTMLButtonElement>(null);
   const topicRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const focusHandleRef = useRef<string | undefined>(undefined);
+  const focusHandleRef = useRef<
+    { visit: typeof visit; id: NodeId } | undefined
+  >(undefined);
 
-  let folded = folds ?? NO_FOLDS;
-  if (folds === undefined && hydrated) {
-    folded = readFolds(foldedKey);
+  const savedFolds = folds ?? readFolds(foldedKey, hydrated);
+  const [movePreviewState, preview] = useOptimistic<
+    { visit: typeof visit; id: NodeId; to: Destination } | undefined
+  >(undefined);
+  let { nodes } = outline;
+  let folded = savedFolds;
+  const moving = movePreviewState?.visit === visit;
+  if (moving) {
+    const { id, to } = movePreviewState;
+    folded = foldsShowing(folded, nodes, to.parentId);
+    nodes = movePreview(nodes, id, to);
   }
+  const busy = pending || moving;
   useLayoutEffect(() => {
     if (undo !== undefined && !busy) {
       undoRef.current?.focus();
@@ -316,7 +410,7 @@ function EssayPage({
 
   const toggle = useCallback(
     (id: NodeId): void => {
-      const next = new Set(folded);
+      const next = new Set(savedFolds);
       if (next.has(id)) {
         next.delete(id);
       } else {
@@ -325,30 +419,20 @@ function EssayPage({
       setFolds(next);
       saveFolds(foldedKey, next);
     },
-    [folded, foldedKey],
+    [savedFolds, foldedKey],
   );
 
-  const open = useCallback((dialog: OutlineDialogMode): void => {
-    const active = document.activeElement;
-    returnFocusRef.current = null;
-    if (active instanceof HTMLElement) {
-      returnFocusRef.current = active;
-    }
-    setFeedback((previous) => ({ ...previous, problem: "" }));
-    setMode(dialog);
-  }, []);
-
-  const report = useCallback(
-    (next: OutlineFeedback): void => {
-      setFeedback((previous) => {
-        // An action can finish after the writer leaves and returns.
-        if (previous.visit !== visit) {
-          return previous;
-        }
-        return { ...next, visit };
-      });
+  const open = useCallback(
+    (dialog: OutlineDialogMode): void => {
+      const active = document.activeElement;
+      returnFocusRef.current = null;
+      if (active instanceof HTMLElement) {
+        returnFocusRef.current = active;
+      }
+      clearProblem();
+      setMode(dialog);
     },
-    [visit],
+    [clearProblem],
   );
 
   const submit = useCallback(
@@ -356,45 +440,45 @@ function EssayPage({
       if (busy) {
         return;
       }
-      report({});
-      startChange(async () => {
-        if (change.kind === "move") {
-          focusHandleRef.current = change.id;
-          // Reveal the destination during the move. Persist it only on success.
-          setFolds(foldsShowing(folded, nodes, change.to.parentId));
-          preview(change);
-        }
-        let result: Awaited<ReturnType<typeof changeOutlineAction>>;
-        try {
-          result = await changeOutlineAction({ ...address, change });
-        } catch (error) {
-          setFolds(folded);
-          report({ problem: updatingMessage(error) ?? COPY.failed });
-          return;
-        }
-        if (result.kind !== "saved") {
-          setFolds(folded);
-          report({ problem: OUTLINE_PROBLEMS[result.kind] });
-          return;
-        }
-        if (change.kind === "move") {
-          saveFolds(foldedKey, foldsShowing(folded, nodes, change.to.parentId));
-          report({ status: COPY.moved });
-        } else if (change.kind === "add" && change.inside !== undefined) {
-          // Unfold the topic so its new topic shows.
-          const opened = foldsShowing(folded, nodes, change.inside);
-          setFolds(opened);
-          saveFolds(foldedKey, opened);
-        } else if (change.kind === "remove") {
-          report({ undo: result.undo, status: COPY.removed });
-        } else if (change.kind === "undo") {
-          focusHandleRef.current = change.id;
-          report({ status: COPY.restored });
-        }
-        setMode(undefined);
-      });
+      start(
+        { ...address, change },
+        {
+          savedStatus: OUTLINE_STATUS[change.kind],
+          show: (): void => {
+            if (change.kind === "move") {
+              focusHandleRef.current = { visit, id: change.id };
+              preview({ visit, id: change.id, to: change.to });
+            }
+          },
+          keep: (): void => {
+            let parent: NodeId | null | undefined;
+            if (change.kind === "move") {
+              parent = change.to.parentId;
+            } else if (change.kind === "add") {
+              parent = change.inside;
+            } else if (change.kind === "undo") {
+              focusHandleRef.current = { visit, id: change.id };
+            }
+            if (parent !== undefined) {
+              const opened = foldsShowing(savedFolds, outline.nodes, parent);
+              setFolds(opened);
+              saveFolds(foldedKey, opened);
+            }
+            setMode(undefined);
+          },
+        },
+      );
     },
-    [address, busy, folded, foldedKey, nodes, preview, report],
+    [
+      address,
+      busy,
+      foldedKey,
+      outline.nodes,
+      preview,
+      savedFolds,
+      start,
+      visit,
+    ],
   );
 
   const move = useCallback(
@@ -423,7 +507,10 @@ function EssayPage({
     if (!busy) {
       focusHandleRef.current = undefined;
     }
-    return current;
+    if (current?.visit === visit) {
+      return current.id;
+    }
+    return undefined;
   }
 
   function place(
@@ -455,51 +542,43 @@ function EssayPage({
     }
   }
 
-  const summary = outlineSummary(nodes);
-  let after = outline.lastEdited;
-  if (!nodes.some(({ id }) => id === after)) {
-    after = undefined;
-  }
-  const first = nodes.find(({ kind }) => kind === "paragraph");
-  let writeTo = paragraphPath(address, {});
-  if (first !== undefined) {
-    writeTo = paragraphPath(address, { id: after ?? first.id });
-  }
   const addTopic = useCallback((): void => {
     open({ kind: "topic" });
   }, [open]);
   const closeDialog = useCallback((): void => {
     setMode(undefined);
   }, []);
-  const restoreDialogFocus = useCallback((event: Event): void => {
-    event.preventDefault();
-    if (focusHandleRef.current === undefined) {
-      const target = returnFocusRef.current;
-      if (target?.isConnected === true) {
-        target.focus();
-      } else {
-        topicRef.current?.focus();
+  const restoreDialogFocus = useCallback(
+    (event: Event): void => {
+      event.preventDefault();
+      if (focusHandleRef.current?.visit !== visit) {
+        const target = returnFocusRef.current;
+        if (target?.isConnected === true) {
+          target.focus();
+        } else {
+          topicRef.current?.focus();
+        }
       }
-    }
-  }, []);
+    },
+    [visit],
+  );
+  let after = outline.lastEdited;
+  if (!nodes.some(({ id }) => id === after)) {
+    after = undefined;
+  }
   return (
     <PageWorkspace
       inset="quest"
       flow="flex flex-col gap-4"
       className="list-page"
     >
-      <header className="flex min-w-0 flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <BackLink href={back} aria-label={COPY.back(quest)}>
-            {quest}
-          </BackLink>
-          <ScrollSettings essay={address} title={title} />
-        </div>
-        <Heading size="folio">{title}</Heading>
-        <p className="text-muted">
-          {COPY.summary(summary.words, summary.paragraphs)}
-        </p>
-      </header>
+      <OutlineHeading
+        address={address}
+        back={back}
+        quest={quest}
+        title={title}
+        nodes={nodes}
+      />
       {nodes.length === 0 && <ScrollEmpty>{COPY.empty}</ScrollEmpty>}
       <ReorderableList
         label={COPY.outline}
@@ -546,30 +625,14 @@ function EssayPage({
       >
         {status}
       </FormStatus>
-      <EssayDock label={COPY.dock}>
-        <Button asChild={true} className={DOCK_ACTION}>
-          <Link href={writeTo}>
-            <Icon name="pencil" />
-            {COPY.write}
-          </Link>
-        </Button>
-        <Button asChild={true} className={DOCK_ACTION} variant="quiet">
-          <Link href={paragraphPath(address, {})}>
-            <Icon name="list-essay" />
-            {COPY.paragraph}
-          </Link>
-        </Button>
-        <Button
-          ref={topicRef}
-          className={DOCK_ACTION}
-          variant="secondary"
-          disabled={busy}
-          onClick={addTopic}
-        >
-          <Icon name="topic" />
-          {COPY.topic}
-        </Button>
-      </EssayDock>
+      <OutlineDock
+        address={address}
+        nodes={nodes}
+        after={after}
+        topicRef={topicRef}
+        busy={busy}
+        addTopic={addTopic}
+      />
       {mode !== undefined && (
         <OutlineDialog
           mode={mode}

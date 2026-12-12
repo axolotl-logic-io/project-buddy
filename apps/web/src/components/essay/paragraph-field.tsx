@@ -6,6 +6,7 @@ import {
   type RefObject,
   type SyntheticEvent,
   useCallback,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
 } from "react";
@@ -159,29 +160,28 @@ function ParagraphField({
     },
     [onCaret],
   );
+  const activateCitation = useEffectEvent((event: MouseEvent): void => {
+    if (event.target instanceof Element) {
+      const chip = event.target.closest("button");
+      const { marker } = chip?.dataset ?? {};
+      if (chip instanceof HTMLButtonElement && marker !== undefined && !busy) {
+        onCitation(marker, chip);
+      }
+    }
+  });
   useLayoutEffect(() => {
     const field = fieldRef.current;
     if (field === null) {
       return;
     }
     function activate(event: MouseEvent): void {
-      if (event.target instanceof Element) {
-        const chip = event.target.closest("button");
-        const { marker } = chip?.dataset ?? {};
-        if (
-          chip instanceof HTMLButtonElement &&
-          marker !== undefined &&
-          !busy
-        ) {
-          onCitation(marker, chip);
-        }
-      }
+      activateCitation(event);
     }
     field.addEventListener("click", activate);
     return (): void => {
       field.removeEventListener("click", activate);
     };
-  }, [busy, fieldRef, onCitation]);
+  }, [fieldRef]);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: The multiline editing host contains interactive inline citations.

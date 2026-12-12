@@ -2,7 +2,6 @@ import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { listOpenTo, questOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
-import { moveBefore } from "@/db/move-before.ts";
 import { expireReads } from "@/db/read-cache.ts";
 import {
   essayCitations,
@@ -28,8 +27,9 @@ import { recordWords, type WordChange } from "./essay-word-store.ts";
 import {
   CITATION_MARKER,
   CONTENT,
-  type Destination,
+  moveOutline,
   NODE_ID,
+  type NodeContent,
   type NodeId,
   type OutlineChange,
   type OutlineNode,
@@ -270,33 +270,15 @@ function outlineWordChanges(
   });
 }
 
-async function placeNode(
-  tx: Transaction,
-  id: NodeId,
-  siblings: readonly StoredNode[],
-  { before, parentId }: Destination,
+async function markRemoval(
+  { tx, user, at }: OutlineWrite,
+  node: StoredNode,
+  removal: string | null,
 ): Promise<void> {
-  // Removed siblings keep a place in the order so Undo restores the branch
-  // alongside its former neighbors, even after a later insert or move.
-  const ids = siblings.map((node) => node.id);
-  if (!ids.includes(id)) {
-    await tx
-      .update(outlineNodes)
-      .set({ parentId, position: nextPosition(siblings) })
-      .where(eq(outlineNodes.id, id));
-    ids.push(id);
-  }
-  const position = moveBefore(outlineNodes.id, ids, id, before);
-  if (position !== "missing" && position !== "unchanged") {
-    await tx
-      .update(outlineNodes)
-      .set({ position })
-      .where(inArray(outlineNodes.id, ids));
-  }
-}
-
-function nextPosition(siblings: readonly StoredNode[]): number {
-  return (siblings.at(-1)?.position ?? -1) + 1;
+  await tx
+    .update(outlineNodes)
+    .set({ removal, version: node.version + 1, savedBy: user, updatedAt: at })
+    .where(eq(outlineNodes.id, node.id));
 }
 
 async function changeWithin(
@@ -308,12 +290,32 @@ async function changeWithin(
   if (rows === undefined) {
     return { kind: "unavailable" };
   }
-  const siblings = outlineChildren(rows);
+  if (change.kind === "move") {
+    const { parentId } = change.to;
+    const move = moveOutline(rows, change.id, change.to);
+    if (typeof move === "string") {
+      return { kind: move };
+    }
+    const ids = move
+      .filter((each) => each.parentId === parentId)
+      .map(({ id }) => id);
+    const order = sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    );
+    await tx
+      .update(outlineNodes)
+      .set({
+        parentId,
+        position: sql`array_position(array[${order}]::uuid[], ${outlineNodes.id}) - 1`,
+      })
+      .where(inArray(outlineNodes.id, ids));
+    return { kind: "saved" };
+  }
   const visibleChildren = outlineChildren(
     rows.filter(({ removal }) => removal === null),
   );
   const visible = outlineBranch(visibleChildren, null);
-  const active = new Map(visible.map((each) => [each.id, each]));
 
   if (change.kind === "add") {
     const place = insertion(visible, change);
@@ -321,28 +323,12 @@ async function changeWithin(
       return { kind: "destination" };
     }
     const { parentId } = place;
-    const peers = siblings.get(parentId) ?? [];
-    const before = afterNode(peers, change.after);
-    let fields: Partial<typeof outlineNodes.$inferInsert>;
-    if (change.node.kind === "topic") {
-      fields = { name: change.node.name };
-    } else {
-      fields = { content: change.node.content, savedBy: user };
-    }
-    const [inserted] = await tx
-      .insert(outlineNodes)
-      .values({
-        ...fields,
-        essayId: address.essayId,
-        parentId,
-        position: nextPosition(peers),
-        kind: change.node.kind,
-        createdAt: at,
-        updatedAt: at,
-      })
-      .returning({ id: outlineNodes.id });
+    const siblings = rows.filter((each) => each.parentId === parentId);
+    const index = insertionIndex(siblings, change.after);
+    const [inserted] = await insertNodes(write, parentId, { siblings, index }, [
+      change.node,
+    ]);
     const id = NODE_ID.parse(inserted?.id);
-    await placeNode(tx, id, peers, { before, parentId });
     await recordWords(
       write,
       "save",
@@ -351,78 +337,46 @@ async function changeWithin(
     return { kind: "saved" };
   }
 
-  if (change.kind === "undo") {
+  if (change.kind === "undo" || change.kind === "remove") {
     const node = rows.find(({ id }) => id === change.id);
+    let expected: string | null = null;
+    let removal: string | null = null;
+    let kind: "remove" | "restore" = "restore";
+    if (change.kind === "undo") {
+      expected = change.removal;
+    } else {
+      removal = crypto.randomUUID();
+      kind = "remove";
+    }
     if (
-      node?.removal !== change.removal ||
-      (node.parentId !== null && !active.has(node.parentId))
+      node?.removal !== expected ||
+      (node.parentId !== null &&
+        !visible.some(({ id }) => id === node.parentId))
     ) {
       return { kind: "unavailable" };
     }
-    await tx
-      .update(outlineNodes)
-      .set({
-        removal: null,
-        version: node.version + 1,
-        savedBy: user,
-        updatedAt: at,
-      })
-      .where(eq(outlineNodes.id, node.id));
+    await markRemoval(write, node, removal);
     await recordWords(
       write,
-      "restore",
-      outlineWordChanges([node, ...outlineBranch(visibleChildren, node.id)]),
-    );
-    return { kind: "saved" };
-  }
-
-  const node = active.get(change.id);
-  if (node === undefined) {
-    return { kind: "unavailable" };
-  }
-  if (change.kind === "remove") {
-    const removal = crypto.randomUUID();
-    await tx
-      .update(outlineNodes)
-      .set({ removal, version: node.version + 1, savedBy: user, updatedAt: at })
-      .where(eq(outlineNodes.id, node.id));
-    await recordWords(
-      write,
-      "remove",
+      kind,
       outlineWordChanges(
         [node, ...outlineBranch(visibleChildren, node.id)],
-        true,
+        kind === "remove",
       ),
     );
-    return { kind: "saved", undo: { id: node.id, removal } };
-  }
-  if (change.kind === "rename") {
-    if (node.kind !== "topic") {
-      return { kind: "unavailable" };
+    if (removal !== null) {
+      return { kind: "saved", undo: { id: node.id, removal } };
     }
-    await tx
-      .update(outlineNodes)
-      .set({ name: change.name, updatedAt: at })
-      .where(eq(outlineNodes.id, node.id));
     return { kind: "saved" };
   }
-
-  const { parentId, before } = change.to;
-  if (
-    parentId === node.id ||
-    outlineBranch(visibleChildren, node.id).some(({ id }) => id === parentId)
-  ) {
-    return { kind: "cycle" };
+  const node = visible.find(({ id }) => id === change.id);
+  if (node?.kind !== "topic") {
+    return { kind: "unavailable" };
   }
-  if (
-    (parentId !== null && active.get(parentId)?.kind !== "topic") ||
-    (before !== undefined && active.get(before)?.parentId !== parentId)
-  ) {
-    return { kind: "destination" };
-  }
-  if (before !== node.id) {
-    await placeNode(tx, node.id, siblings.get(parentId) ?? [], change.to);
-  }
+  await tx
+    .update(outlineNodes)
+    .set({ name: change.name, updatedAt: at })
+    .where(eq(outlineNodes.id, node.id));
   return { kind: "saved" };
 }
 
@@ -464,14 +418,14 @@ function activeOutline(rows: readonly StoredNode[]): StoredNode[] {
   );
 }
 
-function afterNode(
+function insertionIndex(
   siblings: readonly StoredNode[],
-  anchor: NodeId | undefined,
-): NodeId | undefined {
-  if (anchor !== undefined) {
-    return siblings[siblings.findIndex(({ id }) => id === anchor) + 1]?.id;
+  after: NodeId | undefined,
+): number {
+  if (after === undefined) {
+    return siblings.length;
   }
-  return undefined;
+  return siblings.findIndex(({ id }) => id === after) + 1;
 }
 
 function paragraphView(
@@ -643,8 +597,8 @@ async function readParagraphEditor(
     if ("id" in target) {
       const node = byId.get(target.id);
       const index = paragraphs.findIndex(({ id }) => id === target.id);
-      const current = paragraphs.at(index);
-      if (node?.kind !== "paragraph" || index < 0 || current === undefined) {
+      const current = paragraphs[index];
+      if (node?.kind !== "paragraph" || current === undefined) {
         return;
       }
       return {
@@ -759,51 +713,53 @@ async function reviseProse(
   return storedParagraph(row);
 }
 
-async function insertProse(
+async function insertNodes(
   { tx, user, at, address: { essayId } }: OutlineWrite,
-  siblings: readonly StoredNode[],
-  { parentId, before }: Destination,
-  parts: readonly string[],
-): Promise<StoredParagraph[]> {
-  if (parts.length === 0) {
+  parentId: NodeId | null,
+  {
+    siblings,
+    index,
+  }: { readonly siblings: readonly StoredNode[]; readonly index: number },
+  nodes: readonly NodeContent[],
+): Promise<Row[]> {
+  if (nodes.length === 0) {
     return [];
   }
-  const sibling = siblings.find(({ id }) => id === before);
-  const position = sibling?.position ?? nextPosition(siblings);
+  const sibling = siblings[index];
+  const position = sibling?.position ?? (siblings.at(-1)?.position ?? -1) + 1;
   if (sibling !== undefined) {
-    let sameParent = isNull(outlineNodes.parentId);
-    if (parentId !== null) {
-      sameParent = eq(outlineNodes.parentId, parentId);
-    }
     await tx
       .update(outlineNodes)
-      .set({ position: sql`${outlineNodes.position} + ${parts.length}` })
+      .set({ position: sql`${outlineNodes.position} + ${nodes.length}` })
       .where(
         and(
           eq(outlineNodes.essayId, essayId),
-          sameParent,
+          sql`${outlineNodes.parentId} is not distinct from ${parentId}`,
           gte(outlineNodes.position, position),
         ),
       );
   }
-  const rows = await tx
+  const inserted = await tx
     .insert(outlineNodes)
     .values(
-      parts.map((content, index): typeof outlineNodes.$inferInsert => ({
-        essayId,
-        parentId,
-        position: position + index,
-        kind: "paragraph",
-        content,
-        savedBy: user,
-        createdAt: at,
-        updatedAt: at,
-      })),
+      nodes.map((node, offset): typeof outlineNodes.$inferInsert => {
+        let savedBy: UserId | null = null;
+        if (node.kind === "paragraph") {
+          savedBy = user;
+        }
+        return {
+          ...node,
+          essayId,
+          parentId,
+          position: position + offset,
+          savedBy,
+          createdAt: at,
+          updatedAt: at,
+        };
+      }),
     )
     .returning();
-  return rows
-    .map(storedParagraph)
-    .sort((left, right) => left.position - right.position);
+  return inserted.sort((left, right) => left.position - right.position);
 }
 
 async function arrangeCitations(
@@ -941,7 +897,7 @@ async function saveWithin(
   change: ParagraphWrite,
   parts: readonly string[],
 ): Promise<ParagraphResult> {
-  const { tx, user, address, at } = write;
+  const { tx, user, address } = write;
   const rows = await lockOutline(tx, user, address);
   if (rows === undefined) {
     return { kind: "unavailable" };
@@ -1028,15 +984,7 @@ async function saveWithin(
 
   const changes: WordChange[] = [];
   if (removed !== undefined && removed.removal === null) {
-    await tx
-      .update(outlineNodes)
-      .set({
-        removal: crypto.randomUUID(),
-        version: removed.version + 1,
-        savedBy: user,
-        updatedAt: at,
-      })
-      .where(eq(outlineNodes.id, removed.id));
+    await markRemoval(write, removed, crypto.randomUUID());
     changes.push({
       nodeId: removed.id,
       wordsBefore: wordCount(removed.content),
@@ -1053,24 +1001,23 @@ async function saveWithin(
     );
   }
 
-  const siblings = outlineChildren(rows).get(parentId) ?? [];
-  const before = afterNode(siblings, first?.id ?? change.after);
-  let revised: StoredParagraph | undefined;
+  const siblings = rows.filter((node) => node.parentId === parentId);
+  const insertIndex = insertionIndex(siblings, first?.id ?? change.after);
+  const written: StoredParagraph[] = [];
   if (first === undefined) {
     rest = [text, ...rest];
   } else {
-    revised = await reviseProse(write, first, text);
+    written.push(await reviseProse(write, first, text));
   }
-  const inserted = await insertProse(
-    write,
-    siblings,
-    { parentId, before },
-    rest,
-  );
-  let written = inserted;
-  if (revised !== undefined) {
-    written = [revised, ...inserted];
-  }
+  const inserted = (
+    await insertNodes(
+      write,
+      parentId,
+      { siblings, index: insertIndex },
+      rest.map((content): NodeContent => ({ kind: "paragraph", content })),
+    )
+  ).map(storedParagraph);
+  written.push(...inserted);
   const [primary, ...other] = written;
   if (primary === undefined) {
     throw new Error("The saved paragraph was not found");
@@ -1106,27 +1053,22 @@ async function saveWithin(
   });
   await recordWords(write, "save", changes);
 
-  const peers = siblings.map((node) => {
-    if (node.id === current.id) {
-      return current;
-    }
-    return node;
-  });
-  const beforeIndex = peers.findIndex(({ id }) => id === before);
-  let insertIndex = peers.length;
-  if (beforeIndex >= 0) {
-    insertIndex = beforeIndex;
-  }
-  peers.splice(insertIndex, 0, ...inserted);
+  siblings.splice(insertIndex, 0, ...inserted);
   const removedId = removed?.id;
-  const ordered = new Map(
-    outlineChildren(
-      rows.filter(({ id, removal }) => id !== removedId && removal === null),
-    ),
+  const ordered = outlineChildren(
+    rows.filter((node) => node.parentId !== parentId && node.removal === null),
   );
   ordered.set(
     parentId,
-    peers.filter(({ removal, id }) => removal === null && id !== removedId),
+    siblings.flatMap((node) => {
+      if (node.id === current.id) {
+        return [current];
+      }
+      if (node.id === removedId || node.removal !== null) {
+        return [];
+      }
+      return [node];
+    }),
   );
   const active = outlineBranch(ordered, null);
   return editorPosition(

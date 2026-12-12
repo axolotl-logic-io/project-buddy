@@ -25,12 +25,8 @@
 // quest to its invitee but the quest's name, the inviter's name and the
 // invitation itself, which the invitee alone may accept or decline.
 //
-// An account owns its events and Timer presence. Everyone a quest is
-// open to may see
-// the dates its tasks were checked off, which give the tasks' streaks
-// (src/streaks/streak-store.ts), and never who checked them off. The other
-// read across users is how many other accounts follow a schedule, a count
-// that names no one and reaches no quest (src/timer/presence-store.ts).
+// An account owns its events. Quest members and the owner can see the dates
+// its tasks were checked off, which give the tasks’ streaks.
 //
 // Each predicate is SQL for a where clause or a join, on the table it names.
 import { and, eq, exists, inArray, type SQL, sql } from "drizzle-orm";
@@ -41,7 +37,6 @@ import { listItems, lists } from "@/db/tables/lists.ts";
 import { questInvitations, questMembers } from "@/db/tables/quest-members.ts";
 import { quests } from "@/db/tables/quests.ts";
 import { tallyDays } from "@/db/tables/tallies.ts";
-import { timerPresence } from "@/db/tables/timer-presence.ts";
 import {
   zoteroAuthorizations,
   zoteroConnections,
@@ -192,11 +187,6 @@ function questInvitationTo(invitee: UserId): SQL {
   return eq(questInvitations.inviteeId, invitee);
 }
 
-// A `timer_presence` row of owner's: their own report.
-function timerPresenceOwnedBy(owner: UserId): SQL {
-  return eq(timerPresence.userId, owner);
-}
-
 // An event's counts belong to the user who gained them, whatever quest
 // they gained them in.
 function eventOwnedBy(owner: UserId): SQL {
@@ -226,7 +216,6 @@ export {
   questOwnedBy,
   questPendingFor,
   tallyDayOpenTo,
-  timerPresenceOwnedBy,
   zoteroAuthorizationOwnedBy,
   zoteroConnectionOwnedBy,
   zoteroListOpenTo,

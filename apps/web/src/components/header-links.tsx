@@ -22,19 +22,18 @@ async function HeaderLinksAt({
   readonly section?: string | undefined;
 }): Promise<JSX.Element> {
   const user = await currentUser();
-  const signedIn = user !== undefined;
   let resolved: readonly HeaderBreadcrumb[];
-  if (signedIn) {
-    resolved = await headerBreadcrumbs(user, path, { quest: questId, section });
-  } else {
+  if (user === undefined) {
     resolved = await publicBreadcrumbs(path);
+  } else {
+    resolved = await headerBreadcrumbs(user, path, { quest: questId, section });
   }
   const breadcrumbs: readonly Breadcrumb[] = resolved.map(
     ({ timer, ...item }) => {
       if (timer !== undefined) {
         return {
           ...item,
-          action: <TimerTrailTools schedule={timer} signedIn={signedIn} />,
+          action: <TimerTrailTools schedule={timer} />,
         };
       }
       return item;

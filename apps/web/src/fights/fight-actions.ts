@@ -9,14 +9,14 @@ import { changeFight } from "@/health/health-store.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
 const CHANGE = z.discriminatedUnion("kind", [
-  z.object({
+  z.strictObject({
     kind: z.literal("start"),
     monster: MONSTER_ID,
-  }).strict(),
-  z.object({
+  }),
+  z.strictObject({
     kind: z.enum(["flee", "undo-flee"]),
     fight: FIGHT_ID,
-  }).strict(),
+  }),
 ]);
 
 async function changeFightAction(request: unknown): Promise<QuestActionResult> {

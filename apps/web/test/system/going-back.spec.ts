@@ -176,9 +176,6 @@ test.describe("use_case_view_quests", () => {
     await expect(questLink).toBeVisible();
     await click(task);
 
-    await expect(
-      page.getByRole("status").filter({ hasText: LISTS_COPY.checkedOff }),
-    ).toBeVisible();
     await expect(task).toHaveCount(0);
     await expect(questLink).toHaveCount(0);
     await expect(page).toHaveURL("/quests");

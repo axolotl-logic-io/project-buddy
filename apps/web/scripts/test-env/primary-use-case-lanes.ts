@@ -5,7 +5,6 @@ const SLUG_TITLE = /^use_case_[a-z0-9_]+$/u;
 const PRIMARY_USE_CASE_LANES = {
   repository: [],
   browser: [
-    "use_case_activity_log",
     "use_case_choose_sounds",
     "use_case_choose_theme",
     "use_case_edit_citation",
@@ -69,7 +68,6 @@ const PRIMARY_USE_CASE_LANES = {
     "use_case_storage_unavailable",
     "use_case_sync_zotero_collection_list",
     "use_case_tally_lists",
-    "use_case_timer_see_others",
   ],
   system: [
     "use_case_act_during_update",

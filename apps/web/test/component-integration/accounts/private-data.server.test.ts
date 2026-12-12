@@ -124,8 +124,8 @@ describe("use_case_private_data", () => {
     const hers = await herData.quest("Her den");
     await signIn(other);
 
-    expect(await questShowsNotFound(questIdFixture())).toBe(true);
-    expect(await questShowsNotFound(hers.id)).toBe(true);
+    await expect(questShowsNotFound(questIdFixture())).resolves.toBe(true);
+    await expect(questShowsNotFound(hers.id)).resolves.toBe(true);
 
     await signIn(her);
 
@@ -499,7 +499,7 @@ describe("use_case_quest_member_access", () => {
       await expect(
         markTaskPeriodAction({
           questId: quest.id,
-          localDate: localDate(await testDatabaseTime(-1), "UTC"),
+          date: localDate(await testDatabaseTime(-1), "UTC"),
           number: 1,
           done: true,
         }),
@@ -531,9 +531,13 @@ describe("use_case_quest_member_access", () => {
 
       const changes: readonly ListItemChange[] = [
         { kind: "add", text: "Sweep the studio" },
-        { kind: "edit", id: first.id, text: "Wedge porcelain" },
+        {
+          kind: "edit",
+          id: first.id,
+          text: "Wedge porcelain",
+          cadence: "daily",
+        },
         { kind: "check", id: first.id, checkedOff: true },
-        { kind: "recurring", id: first.id, cadence: "daily" },
         { kind: "move", id: first.id, destination: ideas.id },
         { kind: "place", id: second.id, before: first.id },
         { kind: "remove", id: second.id },
@@ -605,7 +609,12 @@ describe("use_case_quest_member_access", () => {
       const saved = { kind: "saved" };
 
       await expect(
-        change({ kind: "edit", id: first.id, text: "Wedge porcelain" }),
+        change({
+          kind: "edit",
+          id: first.id,
+          text: "Wedge porcelain",
+          cadence: "daily",
+        }),
       ).resolves.toMatchObject(saved);
       await expect(
         change({ kind: "place", id: first.id, before: undefined }),
@@ -617,13 +626,12 @@ describe("use_case_quest_member_access", () => {
         destination: ideas.id,
       });
       requireTestCondition(
-        moved.kind === "saved" && moved.undoVersion !== undefined,
+        moved.kind === "saved" && moved.historyRequest !== undefined,
         "The move offered no Undo",
       );
+      const { historyRequest } = moved;
 
-      await expect(
-        change({ kind: "undo", version: moved.undoVersion }),
-      ).resolves.toMatchObject(saved);
+      await expect(change(historyRequest.change)).resolves.toMatchObject(saved);
       await expect(
         readListItemsNow(user.id, quest.id, tasks.id),
       ).resolves.toMatchObject([

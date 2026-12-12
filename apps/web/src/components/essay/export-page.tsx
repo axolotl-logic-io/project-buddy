@@ -87,20 +87,26 @@ function clipboardHtml(preview: HTMLDivElement | null): string {
     return "";
   }
   const typography = getComputedStyle(original);
-  copy.style.fontFamily = typography.fontFamily;
-  copy.style.fontSize = typography.fontSize;
-  copy.style.lineHeight = typography.lineHeight;
-  copy.style.whiteSpace = "pre-wrap";
+  copy.style.cssText = `
+    ${copy.style.cssText}
+    font-family: ${typography.fontFamily};
+    font-size: ${typography.fontSize};
+    line-height: ${typography.lineHeight};
+    white-space: pre-wrap;
+  `;
   for (const [index, child] of Array.from(copy.children).entries()) {
     const source = original.children.item(index);
     if (source !== null && child instanceof HTMLElement) {
       const style = getComputedStyle(source);
-      child.style.textAlign = style.textAlign;
-      child.style.textIndent = style.textIndent;
-      child.style.paddingInlineStart = style.paddingInlineStart;
-      child.style.margin = style.margin;
-      child.style.fontStyle = style.fontStyle;
-      child.style.fontSize = style.fontSize;
+      child.style.cssText = `
+        ${child.style.cssText}
+        text-align: ${style.textAlign};
+        text-indent: ${style.textIndent};
+        padding-inline-start: ${style.paddingInlineStart};
+        margin: ${style.margin};
+        font-style: ${style.fontStyle};
+        font-size: ${style.fontSize};
+      `;
     }
   }
   return copy.outerHTML;

@@ -18,8 +18,10 @@ import { users } from "@/db/tables/users.ts";
 import { withAppErrors } from "@/errors/to-app-error.ts";
 import { recordCheckOff } from "@/experience/experience-store.ts";
 import { parseQuestId, type QuestId, type UserId } from "@/ids.ts";
-import { LIST_ID, type ListId } from "@/lists/list.ts";
-import { LIST_ITEM_ID, type ListItemId } from "@/lists/list-item.ts";
+import { LIST_ID } from "@/lists/list.ts";
+import { LIST_ITEM_ID } from "@/lists/list-item.ts";
+import { changeWithin } from "@/lists/list-item-store.ts";
+import { lockListQuests } from "@/lists/list-moves.ts";
 import { checkedOffAt } from "@/lists/quest-today.ts";
 import {
   keepQuestReadToday,
@@ -28,30 +30,22 @@ import {
 import {
   addPeriods,
   HISTORY_DAYS,
-  type LocalDate,
   localDate,
+  type MarkChange,
   periodOf,
   STREAK_TABLE_PERIODS,
   type TaskHistory,
   type TrackedTask,
 } from "./streaks.ts";
 
-// A recurring task with the list item and list that hold it, so it can be
-// checked off where it is shown.
-interface RecurringTask extends TrackedTask {
-  readonly id: ListItemId;
-  readonly listId: ListId;
-}
-
 // An Active quest's recurring tasks and its check-off history, for Home's
 // table of streaks across quests.
 interface StreakQuest {
   readonly quest: { readonly id: QuestId; readonly name: string };
   readonly history: TaskHistory;
-  readonly tasks: readonly RecurringTask[];
+  readonly tasks: readonly TrackedTask[];
 }
 
-// An instant as a Postgres timestamptz.
 // The quest's check-off history at the instant now, in its owner's time
 // zone, or undefined when the quest isn't open to user. It is read inside a
 // cached read, which it keeps until the quest's next midnight.
@@ -115,13 +109,11 @@ async function readRecurringTasks(
   user: UserId,
   questId: QuestId,
   now: Date,
-): Promise<RecurringTask[]> {
+): Promise<TrackedTask[]> {
   await keepQuestReadToday(user, questId);
   return await withAppErrors("readRecurringTasks", async () => {
     const rows = await getDb()
       .select({
-        id: listItems.id,
-        listId: listItems.listId,
         number: listItems.taskNumber,
         text: listItems.text,
         cadence: listItems.cadence,
@@ -139,18 +131,11 @@ async function readRecurringTasks(
         ),
       )
       .orderBy(lists.position, listItems.position, listItems.id);
-    return rows.flatMap(({ id, listId, number, ...task }) => {
+    return rows.flatMap(({ number, ...task }) => {
       if (number === null) {
         return [];
       }
-      return [
-        {
-          id: LIST_ITEM_ID.parse(id),
-          listId: LIST_ID.parse(listId),
-          number,
-          ...task,
-        },
-      ];
+      return [{ number, ...task }];
     });
   });
 }
@@ -208,41 +193,27 @@ async function readStreakQuests(
   });
 }
 
-// Whether someone checked off a recurring task in an earlier period, the
-// day, week or month by its cadence that holds a date, as Home changes it:
-// checking it off adds a check-off in that period, earning its experience,
-// and unchecking it takes back every check-off in it. The current period is
-// the task's own check, so it is not changed here. False when the quest
-// isn't open to the user and Active, it has no such recurring task, or the
-// period is outside the table's earlier periods, which include those before
-// the task was added. The current period is the one that holds the instant now,
-// and a check-off this adds is recorded then.
+// Mark the selected period by the quest owner's clock. The current period
+// uses the ordinary check-off and its Undo. Earlier periods edit history.
 async function markTaskPeriod(
   user: UserId,
   questId: QuestId,
-  change: {
-    readonly localDate: LocalDate;
-    readonly number: number;
-    readonly done: boolean;
-  },
-  now: Date,
+  change: MarkChange,
+  now?: Date,
 ): Promise<boolean> {
   const marked = await withAppErrors("markTaskPeriod", () =>
     inTransaction(async (tx) => {
       if (!(await lockAccountForWrite(tx, user))) {
         return false;
       }
-      // Account deletion cascades to the quest, then to its list items.
-      const [quest] = await tx
-        .select({ id: quests.id })
-        .from(quests)
-        .where(and(eq(quests.id, questId), questOpenTo(user)))
-        .for("key share");
-      if (quest === undefined) {
+      const [quest] = await lockListQuests(tx, user, [questId]);
+      if (quest?.status !== "active") {
         return false;
       }
       const [task] = await tx
         .select({
+          id: listItems.id,
+          listId: listItems.listId,
           createdAt: listItems.createdAt,
           cadence: listItems.cadence,
           timeZone: users.timeZone,
@@ -257,8 +228,6 @@ async function markTaskPeriod(
             eq(listItems.taskNumber, change.number),
             eq(listItems.recurring, true),
             listItemOpenTo(user),
-            questOpenTo(user),
-            eq(quests.status, "active"),
           ),
         )
         .for("update", { of: listItems });
@@ -266,10 +235,23 @@ async function markTaskPeriod(
         return false;
       }
       const { cadence, timeZone, today } = task;
-      const period = periodOf(change.localDate, cadence);
-      const added = localDate(task.createdAt, timeZone);
+      const period = periodOf(change.date, cadence);
+      const current = periodOf(today, cadence);
+      if (period === current) {
+        const version = await changeWithin(
+          tx,
+          user,
+          { questId, listId: LIST_ID.parse(task.listId) },
+          {
+            kind: "check",
+            id: LIST_ITEM_ID.parse(task.id),
+            checkedOff: change.done,
+          },
+        );
+        return typeof version === "number";
+      }
       if (
-        period >= periodOf(today, cadence) ||
+        period > current ||
         period < addPeriods(today, cadence, 1 - STREAK_TABLE_PERIODS)
       ) {
         return false;
@@ -293,6 +275,7 @@ async function markTaskPeriod(
         .limit(1);
       // The period's first date, or the date the task was added when that
       // falls inside the period, so the check-off counts after it.
+      const added = localDate(task.createdAt, timeZone);
       let date = period;
       if (periodOf(added, cadence) === period) {
         date = added;
@@ -305,7 +288,7 @@ async function markTaskPeriod(
           { source: String(change.number), cadence },
           {
             gainedAt: sql`(${date}::date + time '12:00') at time zone ${task.timeZone}`,
-            recordedAt: now,
+            recordedAt: now ?? (await databaseNow(tx)),
           },
         );
       }

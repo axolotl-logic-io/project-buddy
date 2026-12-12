@@ -126,6 +126,22 @@ function TimerFace({
   );
 }
 
+const SPRINT_CLOCKS = new Map<string, Intl.DateTimeFormat>();
+
+function sprintClock(timeZone: string): Intl.DateTimeFormat {
+  const cached = SPRINT_CLOCKS.get(timeZone);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const clock = new Intl.DateTimeFormat("en", {
+    timeZone,
+    hour: "numeric",
+    minute: "numeric",
+  });
+  SPRINT_CLOCKS.set(timeZone, clock);
+  return clock;
+}
+
 function SprintList({
   words,
 }: {
@@ -135,11 +151,7 @@ function SprintList({
   if (today.length === 0) {
     return null;
   }
-  const time = new Intl.DateTimeFormat("en", {
-    timeZone: words.timeZone,
-    hour: "numeric",
-    minute: "numeric",
-  });
+  const time = sprintClock(words.timeZone);
   return (
     <section
       className="mt-(--timer-sprints-room) w-full max-w-80 border-line/50 border-t pt-3 text-sm tabular-nums"
@@ -170,8 +182,7 @@ interface SprintScope {
 }
 
 // A running timer: the schedule's current phase, the time left of it and
-// its progress, kept to the browser's clock. The count of others
-// and the preferences panel are in the trail band (timer-trail-tools.tsx). It
+// its progress, kept to the browser's clock. Timer preferences are in the trail band (timer-trail-tools.tsx). It
 // plays the timer's sound as each period begins, and remembers the
 // schedule's durations for setup in this tab. A schedule that hasn't
 // started yet shows no countdown.

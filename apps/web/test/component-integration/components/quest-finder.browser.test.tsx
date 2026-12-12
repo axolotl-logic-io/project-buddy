@@ -28,6 +28,7 @@ import {
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
 import { FOX_QUEST } from "../app/(workspace)/page-fixtures.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 import {
   measureTargets,
@@ -199,10 +200,13 @@ describe("quest finder", () => {
     test("checks off an open task from Tasks Available and can undo it", {
       tags: ["feedback-recovery"],
     }, async () => {
-      vi.mocked(changeListItemAction)
-        .mockResolvedValueOnce({ kind: "saved", undoVersion: 7 })
-        .mockResolvedValueOnce({ kind: "saved" });
       const water = task("Water the ferns");
+      const version = 7;
+      vi.mocked(changeListItemAction)
+        .mockResolvedValueOnce(
+          savedWithHistory(FOX_QUEST.id, water.listId, version),
+        )
+        .mockResolvedValueOnce({ kind: "saved" });
       const rendered = await render(finder([row()], false, "", [water]));
       const box = page.getByRole(...named("checkbox", water.text));
       await box.click();
@@ -211,9 +215,16 @@ describe("quest finder", () => {
       );
 
       await expect.element(box).not.toBeInTheDocument();
-      await expect.element(page.getByText(LISTS_COPY.checkedOff)).toBeVisible();
 
-      await page.getByRole(...named("button", LISTS_COPY.undo)).click();
+      const tasks = page.getByRole(
+        ...named("region", `${QUEST_FINDER_COPY.openTasksHeading} 0`),
+      );
+      const undo = tasks.getByRole(...named("button", LISTS_COPY.undo));
+
+      await expect.element(undo).toBeVisible();
+      expect(tasks.getByRole("status").element()).toBeEmptyDOMElement();
+
+      await undo.click();
       await rendered.rerender(finder([row()], false, "", [water]));
 
       await expect.element(box).not.toBeChecked();
@@ -223,7 +234,7 @@ describe("quest finder", () => {
       expect(changeListItemAction).toHaveBeenLastCalledWith({
         questId: FOX_QUEST.id,
         listId: water.listId,
-        change: { kind: "undo", version: 7 },
+        change: { kind: "undo", version },
       });
     });
 

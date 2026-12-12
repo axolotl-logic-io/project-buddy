@@ -144,11 +144,7 @@ test.describe("quest workflows", () => {
     await expect(taskRow).toHaveCount(0);
   });
 
-  test("use_case_recurring_tasks: saves edited text and cadence across reload", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("use_case_recurring_tasks", async ({ account, page, testData }) => {
     const quest = await testData.quest("Garden");
     const task = await testData.task(quest, "Water the beans");
     await logIn(page, account, `/quests/${quest.id}`);

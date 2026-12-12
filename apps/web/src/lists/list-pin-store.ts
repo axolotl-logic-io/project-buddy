@@ -1,5 +1,5 @@
 // Which lists a quest pins and how they are arranged on its Overview.
-import { and, asc, eq, isNotNull, max, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, max, sql } from "drizzle-orm";
 import { listOpenTo } from "@/accounts/owner-scope.ts";
 import { lockAccountForWrite } from "@/accounts/users-store.ts";
 import { getDb, inTransaction, type Transaction } from "@/db/client.ts";
@@ -16,22 +16,21 @@ import {
   withPinChange,
 } from "./list-pin-layout.ts";
 
-// The pinned place a list takes when it arrives in the quest, made there
-// or moved there: the quest's first list starts pinned, and any other
-// starts unpinned. Call it before the list is in the quest.
-async function arrivingPin(
+// The next list position in a locked quest. Its first list starts pinned.
+async function arrivingListPlacement(
   tx: Transaction,
   questId: QuestId,
-): Promise<0 | null> {
-  const [other] = await tx
-    .select({ id: lists.id })
+): Promise<{ readonly position: number; readonly pinnedPosition: 0 | null }> {
+  const [last] = await tx
+    .select({ position: lists.position })
     .from(lists)
     .where(eq(lists.questId, questId))
+    .orderBy(desc(lists.position))
     .limit(1);
-  if (other === undefined) {
-    return 0;
+  if (last === undefined) {
+    return { position: 0, pinnedPosition: 0 };
   }
-  return null;
+  return { position: last.position + 1, pinnedPosition: null };
 }
 
 // The quest's pinned lists, in their pinned order.
@@ -176,4 +175,4 @@ function placePinnedList(
   });
 }
 
-export { arrivingPin, pinList, placePinnedList, readListPins };
+export { arrivingListPlacement, pinList, placePinnedList, readListPins };

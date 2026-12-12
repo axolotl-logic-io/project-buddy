@@ -144,6 +144,7 @@ describe("date lists", () => {
     });
 
     requireTestCondition(changed.result === "saved", "Missing change version");
+
     await expect(datesOf(owner, questId, deadlines.id)).resolves.toStrictEqual([
       { text: "Grant deadline", day: addDays(today, GRANT) },
       { text: "Conference abstract due", day: addDays(today, LATER) },

@@ -315,6 +315,183 @@ function ListItemRow({
   );
 }
 
+type ImprintGroup = (
+  items: readonly ListItem[],
+  label: string,
+  reorder?: boolean,
+) => JSX.Element | null;
+
+function ScrollSearch({
+  type,
+  name,
+  entries,
+  found,
+  text,
+  search,
+  problem,
+  inputRef,
+  changeText,
+  clearOnEscape,
+  submitEntry,
+  cadence,
+  setCadence,
+  busy,
+  notices,
+}: {
+  readonly type: List["type"];
+  readonly name: string;
+  readonly entries: readonly ListItem[];
+  readonly found: readonly ListItem[];
+  readonly text: string;
+  readonly search: string;
+  readonly problem: string | undefined;
+  readonly inputRef: ReturnType<typeof useEntry>["inputRef"];
+  readonly changeText: ReturnType<typeof useEntry>["change"];
+  readonly clearOnEscape: (event: KeyboardEvent<HTMLInputElement>) => void;
+  readonly submitEntry: (event: SubmitEvent<HTMLFormElement>) => void;
+  readonly cadence: Cadence | undefined;
+  readonly setCadence: (value: Cadence | undefined) => void;
+  readonly busy: boolean;
+  readonly notices: JSX.Element;
+}): JSX.Element {
+  const hintId = useId();
+  const isDate = type === "date";
+  const same = entries.find((item) => sameText(item, search));
+  let hint = LIST_PAGE_COPY.hint(type, cadence);
+  if (isDate) {
+    ({ hint } = DATES_COPY);
+    if (search !== "") {
+      hint = DATES_COPY.matches(found.length, search);
+    }
+  } else if (same !== undefined) {
+    hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
+  } else if (search !== "") {
+    hint = LIST_PAGE_COPY.matches(type, found.length, search, cadence);
+  }
+  let hintClass = "text-muted";
+  if (problem !== undefined) {
+    hint = problem;
+    hintClass = "font-medium text-danger";
+  }
+  const field = LIST_PAGE_COPY.searchIn(type, name);
+  return (
+    <AddBox aria-label={field} onSubmit={submitEntry}>
+      <AddBoxRow icon="search" cadence={type === "task"}>
+        <AddBoxField
+          ref={inputRef}
+          type="search"
+          aria-label={field}
+          aria-describedby={hintId}
+          aria-invalid={problem !== undefined || undefined}
+          placeholder={LIST_PAGE_COPY.search(type)}
+          value={text}
+          onChange={changeText}
+          onKeyDown={clearOnEscape}
+        />
+        {type === "task" && (
+          <CadenceMenu
+            inAddBox={true}
+            cadence={cadence}
+            onChange={setCadence}
+            inputRef={inputRef}
+            disabled={busy}
+          />
+        )}
+        <Button type="submit" disabled={busy}>
+          {LIST_PAGE_COPY.add}
+        </Button>
+      </AddBoxRow>
+      <AddBoxHint id={hintId} className={hintClass} aria-live="polite">
+        {hint}
+      </AddBoxHint>
+      {notices}
+    </AddBox>
+  );
+}
+
+function ScrollSearchResults({
+  found,
+  name,
+  type,
+  today,
+  fresh,
+  pastOpen,
+  setPastOpen,
+  group,
+  search,
+}: {
+  readonly found: readonly ListItem[];
+  readonly name: string;
+  readonly type: List["type"];
+  readonly today: LocalDate | undefined;
+  readonly fresh: ReturnType<typeof useDateDialogs>["fresh"];
+  readonly pastOpen: boolean;
+  readonly setPastOpen: (value: boolean) => void;
+  readonly group: ImprintGroup;
+  readonly search: string;
+}): JSX.Element {
+  const listRef = useRef<HTMLDivElement>(null);
+  const pastHeadingId = useId();
+  useEffect(() => {
+    if (fresh !== undefined) {
+      listRef.current
+        ?.querySelector('.date-mark[data-fresh="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [fresh]);
+  const togglePast = useCallback(
+    (event: SyntheticEvent<HTMLDetailsElement>): void => {
+      setPastOpen(event.currentTarget.open);
+    },
+    [setPastOpen],
+  );
+  const isDate = type === "date";
+  let datesByDay: ReturnType<typeof splitPast<ListItem>> | undefined;
+  if (isDate && today !== undefined) {
+    datesByDay = splitPast(found, today);
+  }
+  const open = found.filter(({ checkedOff }) => !checkedOff);
+  const done = found.filter(({ checkedOff }) => checkedOff);
+  return (
+    <>
+      {datesByDay !== undefined && (
+        <div ref={listRef} className="date-list">
+          {datesByDay.past.length > 0 && (
+            <details
+              aria-labelledby={pastHeadingId}
+              className="date-past group/past mb-1 border-line/60 border-b border-dashed pb-1"
+              open={pastOpen}
+              onToggle={togglePast}
+            >
+              <summary
+                className="flex min-h-(--target-size) cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 font-semibold text-muted text-sm hover:text-foreground [&::-webkit-details-marker]:hidden"
+                id={pastHeadingId}
+              >
+                <Icon
+                  className="group-open/past:rotate-90 motion-safe:transition-transform"
+                  name="chevron-right"
+                />
+                {DATES_COPY.pastCount(datesByDay.past.length)}
+              </summary>
+              {group(datesByDay.past, DATES_COPY.past)}
+            </details>
+          )}
+          {group(datesByDay.coming, name)}
+        </div>
+      )}
+      {!isDate && group(open, name, true)}
+      {found.length === 0 && search !== "" && (
+        <ScrollEmpty>{LIST_PAGE_COPY.noMatch(type, search)}</ScrollEmpty>
+      )}
+      {!isDate && done.length > 0 && (
+        <ScrollSection title={LISTS_COPY.done} count={done.length}>
+          {group(done, LISTS_COPY.done)}
+        </ScrollSection>
+      )}
+    </>
+  );
+}
+
 // Overview and the Scroll page share the imprint groups and their dialogs.
 function ScrollImprints(props: ScrollProps): JSX.Element {
   const { questId, list, contents, moveQuests, tallies, today, view } = props;
@@ -323,9 +500,6 @@ function ScrollImprints(props: ScrollProps): JSX.Element {
   const pinned = view === "pinned";
   const sectionRef = useRef<HTMLElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const hintId = useId();
-  const pastHeadingId = useId();
-  const listRef = useRef<HTMLDivElement>(null);
   const [pastOpen, setPastOpen] = useState(false);
   const [cadence, setCadence] = useState<Cadence>();
   const [itemDialog, setItemDialog] =
@@ -383,13 +557,6 @@ function ScrollImprints(props: ScrollProps): JSX.Element {
     fresh,
     dialog: dateDialog,
   } = useDateDialogs({ list, contents, today, changes, onSaved: savedDate });
-  useEffect(() => {
-    if (fresh !== undefined) {
-      listRef.current
-        ?.querySelector('.date-mark[data-fresh="true"]')
-        ?.scrollIntoView({ block: "nearest" });
-    }
-  }, [fresh]);
   let fallback: RefObject<HTMLElement | null> = inputRef;
   if (pinned) {
     fallback = addRef;
@@ -466,59 +633,71 @@ function ScrollImprints(props: ScrollProps): JSX.Element {
     },
     [clear, text],
   );
-  const togglePast = useCallback(
-    (event: SyntheticEvent<HTMLDetailsElement>): void => {
-      setPastOpen(event.currentTarget.open);
-    },
-    [],
-  );
   const search = text.trim();
   let layout: "rows" | "cards" = "rows";
   if (type === "tally") {
     layout = "cards";
   }
-  function row(item: ListItem): JSX.Element {
-    let dated: DatedRow | undefined;
-    if (isDate && today !== undefined && item.day !== null) {
-      dated = {
-        words: dayWords(item.day, today),
-        fresh: fresh?.day === item.day && fresh.text === item.text,
-        change: changeDate,
-      };
-    }
-    return (
-      <ListItemRow
-        key={item.id}
-        item={item}
-        list={list}
-        run={run}
-        busy={busy}
-        dated={dated}
-        card={tally.cardOf(item)}
-        match={search}
-        showMove={showMove}
-        onEditItem={editItem}
-      />
-    );
-  }
-  function group(
-    rows: readonly ListItem[],
-    label: string,
-    reorder = false,
-  ): JSX.Element | null {
-    if (rows.length === 0) {
-      return null;
-    }
-    let onMove: typeof place | undefined;
-    if (reorder && !isDate && search === "") {
-      onMove = place;
-    }
-    return (
-      <EditableList label={label} layout={layout} onMove={onMove}>
-        {rows.map(row)}
-      </EditableList>
-    );
-  }
+  const row = useCallback(
+    (item: ListItem): JSX.Element => {
+      let dated: DatedRow | undefined;
+      if (isDate && today !== undefined && item.day !== null) {
+        dated = {
+          words: dayWords(item.day, today),
+          fresh: fresh?.day === item.day && fresh.text === item.text,
+          change: changeDate,
+        };
+      }
+      return (
+        <ListItemRow
+          key={item.id}
+          item={item}
+          list={list}
+          run={run}
+          busy={busy}
+          dated={dated}
+          card={tally.cardOf(item)}
+          match={search}
+          showMove={showMove}
+          onEditItem={editItem}
+        />
+      );
+    },
+    [
+      busy,
+      changeDate,
+      editItem,
+      fresh,
+      isDate,
+      list,
+      run,
+      search,
+      showMove,
+      tally,
+      today,
+    ],
+  );
+  const group = useCallback(
+    (
+      rows: readonly ListItem[],
+      label: string,
+      reorder = false,
+    ): JSX.Element | null => {
+      if (rows.length === 0) {
+        return null;
+      }
+      let onMove: typeof place | undefined;
+      if (reorder && !isDate && search === "") {
+        onMove = place;
+      }
+      return (
+        <EditableList label={label} layout={layout} onMove={onMove}>
+          {rows.map(row)}
+        </EditableList>
+      );
+    },
+    [isDate, layout, place, row, search],
+  );
   const notices = <ListChangeNotices changes={changes} tally={tally} />;
   let body: JSX.Element;
   if (props.view === "pinned") {
@@ -552,98 +731,37 @@ function ScrollImprints(props: ScrollProps): JSX.Element {
     );
   } else {
     const found = contents.filter((item) => holds(item, search));
-    let datesByDay: ReturnType<typeof splitPast<ListItem>> | undefined;
-    if (isDate && today !== undefined) {
-      datesByDay = splitPast(found, today);
-    }
-    const open = found.filter(({ checkedOff }) => !checkedOff);
-    const done = found.filter(({ checkedOff }) => checkedOff);
-    const same = contents.find((item) => sameText(item, search));
-    let hint = LIST_PAGE_COPY.hint(type, addCadence);
-    if (isDate) {
-      ({ hint } = DATES_COPY);
-      if (search !== "") {
-        hint = DATES_COPY.matches(found.length, search);
-      }
-    } else if (same !== undefined) {
-      hint = LIST_PAGE_COPY.already(same.text, same.checkedOff);
-    } else if (search !== "") {
-      hint = LIST_PAGE_COPY.matches(type, found.length, search, addCadence);
-    }
-    let hintClass = "text-muted";
-    if (problem !== undefined) {
-      hint = problem;
-      hintClass = "font-medium text-danger";
-    }
-    const field = LIST_PAGE_COPY.searchIn(type, list.name);
     body = (
       <>
-        <AddBox aria-label={field} onSubmit={submitEntry}>
-          <AddBoxRow icon="search" cadence={type === "task"}>
-            <AddBoxField
-              ref={inputRef}
-              type="search"
-              aria-label={field}
-              aria-describedby={hintId}
-              aria-invalid={problem !== undefined || undefined}
-              placeholder={LIST_PAGE_COPY.search(type)}
-              value={text}
-              onChange={changeText}
-              onKeyDown={clearOnEscape}
-            />
-            {type === "task" && (
-              <CadenceMenu
-                inAddBox={true}
-                cadence={addCadence}
-                onChange={setCadence}
-                inputRef={inputRef}
-                disabled={busy}
-              />
-            )}
-            <Button type="submit" disabled={busy}>
-              {LIST_PAGE_COPY.add}
-            </Button>
-          </AddBoxRow>
-          <AddBoxHint id={hintId} className={hintClass} aria-live="polite">
-            {hint}
-          </AddBoxHint>
-          {notices}
-        </AddBox>
+        <ScrollSearch
+          type={type}
+          name={list.name}
+          entries={contents}
+          found={found}
+          text={text}
+          search={search}
+          problem={problem}
+          inputRef={inputRef}
+          changeText={changeText}
+          clearOnEscape={clearOnEscape}
+          submitEntry={submitEntry}
+          cadence={addCadence}
+          setCadence={setCadence}
+          busy={busy}
+          notices={notices}
+        />
         <FolioDivider />
-        {datesByDay !== undefined && (
-          <div ref={listRef} className="date-list">
-            {datesByDay.past.length > 0 && (
-              <details
-                aria-labelledby={pastHeadingId}
-                className="date-past group/past mb-1 border-line/60 border-b border-dashed pb-1"
-                open={pastOpen}
-                onToggle={togglePast}
-              >
-                <summary
-                  className="flex min-h-(--target-size) cursor-pointer list-none items-center gap-1.5 rounded-control px-2.5 font-semibold text-muted text-sm hover:text-foreground [&::-webkit-details-marker]:hidden"
-                  id={pastHeadingId}
-                >
-                  <Icon
-                    className="group-open/past:rotate-90 motion-safe:transition-transform"
-                    name="chevron-right"
-                  />
-                  {DATES_COPY.pastCount(datesByDay.past.length)}
-                </summary>
-                {group(datesByDay.past, DATES_COPY.past)}
-              </details>
-            )}
-            {group(datesByDay.coming, list.name)}
-          </div>
-        )}
-        {!isDate && group(open, list.name, true)}
-        {found.length === 0 && search !== "" && (
-          <ScrollEmpty>{LIST_PAGE_COPY.noMatch(type, search)}</ScrollEmpty>
-        )}
-        {!isDate && done.length > 0 && (
-          <ScrollSection title={LISTS_COPY.done} count={done.length}>
-            {group(done, LISTS_COPY.done)}
-          </ScrollSection>
-        )}
+        <ScrollSearchResults
+          found={found}
+          name={list.name}
+          type={type}
+          today={today}
+          fresh={fresh}
+          pastOpen={pastOpen}
+          setPastOpen={setPastOpen}
+          group={group}
+          search={search}
+        />
       </>
     );
   }

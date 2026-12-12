@@ -1,11 +1,9 @@
 import { chooseOption } from "../../../support/stable/combobox.browser.ts";
 // The Timer's setup and a running timer, in Chromium, WebKit and Firefox,
-// with a clock the test sets. The presence action is mocked; the server test
-// (timer-presence.server.test.ts) checks what it counts.
+// with a clock the test sets.
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { reportTimerPresenceAction } from "@/timer/presence-action.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import { TIMER_COPY } from "@/ui/copy/timer.ts";
 import { timerPreferences } from "../../../support/parts/timer-preferences/browser.ts";
@@ -49,10 +47,6 @@ describe("Timer", () => {
   beforeEach(() => {
     sessionStorage.clear();
     pushTimerRoute.mockReset();
-    vi.mocked(reportTimerPresenceAction).mockResolvedValue({
-      kind: "count",
-      others: 0,
-    });
   });
 
   describe("use_case_timer_start", () => {
@@ -136,36 +130,9 @@ describe("Timer", () => {
         .element(page.getByRole(...named("link", TIMER_COPY.invalidAction)))
         .toHaveAttribute("href", "/timer");
     });
-  });
 
-  describe("use_case_timer_see_others", () => {
-    test("the timer shows how many others follow its schedule", {
-      tags: ["discoverability"],
-    }, async () => {
-      vi.mocked(reportTimerPresenceAction).mockResolvedValue({
-        kind: "count",
-        others: 2,
-      });
-      await renderTimer(FIFTY_TEN);
-
-      await expect.element(page.getByText("2 others here")).toBeVisible();
-
-      await timerPreferences.open();
-
-      await expect
-        .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
-        .toBeVisible();
-      expect(reportTimerPresenceAction).toHaveBeenCalledWith(FIFTY_TEN);
-    });
-
-    test("a signed-out visitor runs the timer and copies its link, but neither reports nor sees the count", async () => {
-      vi.mocked(reportTimerPresenceAction).mockClear().mockResolvedValue({
-        kind: "count",
-        others: 2,
-      });
-      await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, PARTWAY), {
-        signedIn: false,
-      });
+    test("the running timer offers its link in preferences", async () => {
+      await renderTimer(FIFTY_TEN, minutesAfter(FIFTY_TEN, PARTWAY));
 
       await expect.element(countdown()).toHaveTextContent("45:00");
 
@@ -174,10 +141,6 @@ describe("Timer", () => {
       await expect
         .element(page.getByRole(...named("button", TIMER_COPY.copyLink)))
         .toBeVisible();
-      await expect
-        .element(page.getByText(TIMER_COPY.others(2)))
-        .not.toBeInTheDocument();
-      expect(reportTimerPresenceAction).not.toHaveBeenCalled();
     });
   });
 

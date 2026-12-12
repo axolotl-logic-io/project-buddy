@@ -1,4 +1,9 @@
-import { useMemo, useSyncExternalStore } from "react";
+import {
+  createBrowserPreferences,
+  parsePreferenceJson,
+  type StorageScope,
+  useBrowserPreference,
+} from "@/browser-preferences.ts";
 import type { QuestId, UserId } from "@/ids.ts";
 import type { TimerSchedule } from "@/timer/schedule.ts";
 import {
@@ -9,47 +14,13 @@ import {
 } from "@/timer/sprints.ts";
 
 const EMPTY: readonly FollowedTimer[] = [];
-const listeners = new Set<() => void>();
-const fallback = new Map<string, string>();
-
-function notify(): void {
-  for (const listener of listeners) {
-    listener();
-  }
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  globalThis.addEventListener("storage", listener);
-  return (): void => {
-    listeners.delete(listener);
-    globalThis.removeEventListener("storage", listener);
-  };
-}
-
-function stored(account: UserId, questId?: QuestId): string {
-  const key = timerKey(account, questId);
-  try {
-    return timerStorage(questId).getItem(key) ?? "";
-  } catch {
-    return fallback.get(key) ?? "";
-  }
-}
-
-function empty(): string {
-  return "";
-}
-
-function parse(storedTimers: string): readonly FollowedTimer[] {
-  if (storedTimers !== "") {
-    try {
-      return FOLLOWED_TIMERS.parse(JSON.parse(storedTimers));
-    } catch {
-      return EMPTY;
-    }
-  }
-  return EMPTY;
-}
+const preferences = createBrowserPreferences(
+  (stored) =>
+    FOLLOWED_TIMERS.safeParse(parsePreferenceJson(stored)).data ?? EMPTY,
+  "failed-write",
+  "localStorage",
+  "",
+);
 
 function useFollowedTimers(
   account: UserId,
@@ -58,12 +29,11 @@ function useFollowedTimers(
   readonly schedule: TimerSchedule | undefined;
   readonly history: readonly FollowedTimer[];
 } {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => stored(account, questId),
-    empty,
+  const history = useBrowserPreference(
+    preferences,
+    timerKey(account, questId),
+    timerScope(questId),
   );
-  const history = useMemo(() => parse(snapshot), [snapshot]);
   return { schedule: activeTimer(history), history };
 }
 
@@ -71,11 +41,11 @@ function timerKey(account: UserId, questId?: QuestId): string {
   return `timer:following:${account}:${questId ?? "global"}`;
 }
 
-function timerStorage(questId: QuestId | undefined): Storage {
+function timerScope(questId: QuestId | undefined): StorageScope {
   if (questId === undefined) {
-    return localStorage;
+    return "localStorage";
   }
-  return sessionStorage;
+  return "sessionStorage";
 }
 
 function followTimer(
@@ -84,19 +54,14 @@ function followTimer(
   at: number,
   questId?: QuestId,
 ): void {
-  const previous = parse(stored(account, questId));
+  const key = timerKey(account, questId);
+  const scope = timerScope(questId);
+  const previous = preferences.decode(preferences.snapshot(key, scope));
   const following = changeFollowedTimer(previous, schedule, at);
   if (following === previous) {
     return;
   }
-  const key = timerKey(account, questId);
-  const value = JSON.stringify(following);
-  try {
-    timerStorage(questId).setItem(key, value);
-  } catch {
-    fallback.set(key, value);
-  }
-  notify();
+  preferences.write(key, JSON.stringify(following), scope);
 }
 
 export { followTimer, useFollowedTimers };

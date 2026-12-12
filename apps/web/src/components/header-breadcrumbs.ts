@@ -12,7 +12,6 @@ import {
   type TimerSchedule,
   timerPhaseAt,
 } from "@/timer/schedule.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
 import { PROFILE_COPY } from "@/ui/copy/profile.ts";
@@ -41,10 +40,6 @@ const BADLANDS: Breadcrumb & { readonly href: Route } = {
   label: FIGHTS_COPY.badlands,
   href: "/badlands",
 };
-const ACTIVITY_LOG: Breadcrumb & { readonly href: Route } = {
-  label: ACTIVITY_LOG_COPY.heading,
-  href: "/activity-log",
-};
 const TIMER_ROOT: Breadcrumb & { readonly href: Route } = {
   label: TIMER_COPY.heading,
   href: TIMER_PATH,
@@ -54,18 +49,13 @@ const ROOTS: ReadonlyMap<string, Breadcrumb & { readonly href: Route }> =
   new Map([
     ["quests", QUESTS],
     ["badlands", BADLANDS],
-    ["activity-log", ACTIVITY_LOG],
     ["profile", { label: PROFILE_COPY.heading, href: "/profile" }],
     ["settings", { label: SETTINGS_COPY.heading, href: "/settings" }],
   ]);
 
 // The sections whose trails start at Home for a signed-in user. Profile
 // and Settings stand alone.
-const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([
-  QUESTS,
-  ACTIVITY_LOG,
-  BADLANDS,
-]);
+const UNDER_HOME: ReadonlySet<Breadcrumb> = new Set([QUESTS, BADLANDS]);
 
 // A timer link's trail: the Timer, then the schedule it names. Once the
 // schedule has started, its crumb carries it for the band's timer tools; a

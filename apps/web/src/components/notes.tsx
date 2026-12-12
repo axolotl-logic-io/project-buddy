@@ -56,7 +56,9 @@ function Notes(subject: MarginNotes): JSX.Element | null {
     )?.focus();
     focusRef.current = undefined;
   });
-  const add = useCallback((): void => setEditor("new"), []);
+  const add = useCallback((): void => {
+    setEditor("new");
+  }, []);
   const edit = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
       const { noteFocus } = event.currentTarget.dataset;

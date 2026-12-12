@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { getDb } from "@/db/client.ts";
 import { circleStart } from "@/experience/experience.ts";
 import { recordEvents } from "@/experience/experience-store.ts";
+import { badlandsHref } from "@/fights/fight-view.ts";
 import { ACTIVE_MONSTERS, type Monster } from "@/fights/monsters.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { addDays, localDate, startOfDate } from "@/streaks/streaks.ts";
@@ -148,10 +149,14 @@ test.describe("use_case_bestiary", () => {
       quest: quest.id,
       slainAt,
     });
-    await open(page, PROFILE);
+    await logIn(page, account, PROFILE);
     const imp = row(page, SNOOZE_IMP.name);
     await expect(imp.getByText("Slain once", { exact: true })).toBeVisible();
-    await expect(imp.getByText(DATE.format(slainAt), { exact: true })).toBeVisible();
+    await expect(
+      imp.getByText(DATE.format(new Date(localDate(slainAt, setup.timeZone))), {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(imp.getByRole(...named("link", quest.name))).toHaveAttribute(
       "href",
       `/quests/${quest.id}`,

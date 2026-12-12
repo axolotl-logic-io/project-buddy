@@ -148,14 +148,6 @@ beforeEach(({ onTestFailed }) => {
 // The site panel's Quick Note dialog and a quest's Quick Notes tab reach these
 // from every signed-in page. Tests of those flows supply their own results.
 
-// A running timer reports its presence as it opens, so a test that runs
-// one supplies the answer.
-vi.mock(import("@/timer/presence-action.ts"), () => ({
-  reportTimerPresenceAction: vi.fn<
-    typeof import("@/timer/presence-action.ts").reportTimerPresenceAction
-  >(unmocked("reportTimerPresenceAction")),
-}));
-
 vi.mock(import("@/timer/sprint-action.ts"), () => ({
   readSprintWordsAction: vi.fn<typeof SprintAction.readSprintWordsAction>(
     unmocked("readSprintWordsAction"),

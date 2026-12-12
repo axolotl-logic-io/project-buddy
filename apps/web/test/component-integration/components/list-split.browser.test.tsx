@@ -17,6 +17,7 @@ import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { pasteText } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 
 const QUEST_ID = questIdFixture();
 const LIST: List = {
@@ -85,10 +86,9 @@ describe("list split", () => {
 
   describe("use_case_split_list_item", () => {
     test("shows the task on Split, takes a part for each new task and saves them", async () => {
-      vi.mocked(changeListItemAction).mockResolvedValue({
-        kind: "saved",
-        undoVersion: LIST.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValue(
+        savedWithHistory(QUEST_ID, LIST.id, LIST.version + 1),
+      );
       const shop = task(SHOP);
       await render(list([shop]));
 

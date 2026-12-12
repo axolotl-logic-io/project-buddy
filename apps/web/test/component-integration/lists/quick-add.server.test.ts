@@ -18,6 +18,7 @@ import {
   writeAndReadList,
 } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { writeExpiresRead } from "../test-database/read-cache-test-kit.ts";
 import { signIn } from "../test-database/session-test-kit.ts";
 
 const DAYS_UNTIL_DEADLINE = 7;
@@ -37,11 +38,29 @@ async function ownerWithQuest(name: string): Promise<{
 }
 
 describe("Quick Add", () => {
+  test("a saved item expires the cached list for quest members", async () => {
+    const { owner, quest, listId } = await ownerWithQuest("Pottery");
+    const member = await testUser();
+    await addMember(owner, quest.id, member);
+
+    await expect(
+      writeExpiresRead(
+        () => readListItemsNow(member.id, quest.id, listId),
+        () =>
+          saveQuickAdd({ questId: quest.id, listId, text: "Wedge the clay" }),
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      readListItemsNow(member.id, quest.id, listId),
+    ).resolves.toMatchObject([{ text: "Wedge the clay" }]);
+  });
+
   test("use_case_quick_add", async () => {
     const { owner, quest } = await ownerWithQuest("Pottery");
     const [offered] = await listQuickAddQuests();
     const ideas = offered?.lists.find(({ name }) => name === "Ideas");
     requireTestCondition(ideas !== undefined, "Ideas was not offered");
+
     expect(offered).toMatchObject({
       id: quest.id,
       lists: [

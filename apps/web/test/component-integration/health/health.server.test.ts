@@ -1,9 +1,8 @@
-import { saveList } from "@/lists/list-store.ts";
 // Health and Badlands fight replay through the real stores.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import { saveUserName, type User } from "@/accounts/users-store.ts";
+import type { User } from "@/accounts/users-store.ts";
 import { getDb } from "@/db/client.ts";
 import { fighters, fightRecords } from "@/db/tables/fights.ts";
 import { listItems } from "@/db/tables/lists.ts";
@@ -15,12 +14,7 @@ import { readExperience } from "@/experience/experience-store.ts";
 import { type BadlandsView, readBadlands } from "@/fights/badlands.ts";
 import type { Bestiary } from "@/fights/bestiary.ts";
 import { fightView } from "@/fights/fight-view.ts";
-import {
-  type Activity,
-  type ActivityEntry,
-  HEALING,
-  MAX_HEALTH,
-} from "@/health/health.ts";
+import { type Activity, HEALING, MAX_HEALTH } from "@/health/health.ts";
 import {
   changeFight,
   readActivity,
@@ -29,7 +23,7 @@ import {
 import type { ListId } from "@/lists/list.ts";
 import type { ListItem } from "@/lists/list-item-store.ts";
 import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
+import { readLists, saveList } from "@/lists/list-store.ts";
 import { removeFromQuest } from "@/quests/membership-store.ts";
 import { changeQuestStatus } from "@/quests/quest-status-store.ts";
 import type { Quest } from "@/quests/store.ts";
@@ -86,21 +80,12 @@ async function morning(): Promise<Morning> {
   const owner = await testUser();
   const data = testData(owner);
   const quest = await data.quest("Morning");
-  const stretch = await data.task(quest, "Stretch");
-  const floss = await data.task(quest, "Floss");
+  const stretch = await data.task(quest, "Stretch", "daily");
+  const floss = await data.task(quest, "Floss", "daily");
   const [tasks] = await readLists(owner.id, quest.id);
   if (tasks === undefined) {
     throw new Error("The starting lists were not saved");
   }
-  await Promise.all(
-    [stretch, floss].map(({ id }) =>
-      writeListContents(owner.id, quest.id, tasks.id, {
-        kind: "recurring",
-        id,
-        cadence: "daily",
-      }),
-    ),
-  );
   await getDb()
     .update(listItems)
     .set({ createdAt: await testDatabaseTime(-TASK_AGE_DAYS) })
@@ -159,7 +144,7 @@ async function markFloss(
   const marked = await markTaskPeriod(
     by.id,
     quest.id,
-    { localDate: day, number: floss.taskNumber ?? 0, done },
+    { date: day, number: floss.taskNumber ?? 0, done },
     NOW,
   );
   if (!marked) {
@@ -167,51 +152,16 @@ async function markFloss(
   }
 }
 
-function entries(activity: Activity, quest: Quest): readonly ActivityEntry[] {
-  return activity.days
-    .flatMap((day) => day.entries)
-    .filter((entry) => entry.quest?.id === quest.id);
-}
-
-function missed(activity: Activity, quest: Quest): readonly ActivityEntry[] {
-  return entries(activity, quest).filter((entry) => entry.kind === "missing");
-}
-
-function healing(activity: Activity, quest: Quest): readonly ActivityEntry[] {
-  return entries(activity, quest).filter((entry) => entry.health > 0);
-}
-
 describe("use_case_health", () => {
   test("each midnight a recurring task passed unchecked does damage on the day it ended", async () => {
     const morningQuest = await morning();
-    const { owner, quest, tasksList } = morningQuest;
+    const { owner, tasksList } = morningQuest;
     await atFixedInstants(morningQuest);
     const activity = await readActivity(owner.id, NOW);
-    const today = "2026-03-10";
 
-    expect(activity.today).toBe(today);
-    // Newest day first: last midnight closed yesterday.
-    expect(missed(activity, quest)).toStrictEqual([
-      expect.objectContaining({
-        at: new Date(`${today}T00:00:00Z`),
-        health: -2 * SNOOZE_IMP.missedRecurring,
-        tasks: ["Stretch", "Floss"],
-        cadence: "daily",
-      }),
-      expect.objectContaining({
-        at: new Date(`${addDays(today, -1)}T00:00:00Z`),
-        health: -2 * SNOOZE_IMP.missedRecurring,
-        tasks: ["Stretch", "Floss"],
-      }),
-    ]);
     expect(activity.health).toBe(
       MAX_HEALTH - 2 * 2 * SNOOZE_IMP.missedRecurring,
     );
-    expect(activity.days.map((day) => day.date)).toStrictEqual([
-      today,
-      addDays(today, -1),
-      addDays(today, -2),
-    ]);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({
         tasks: [
@@ -240,10 +190,7 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, "2026-03-09", true);
     const activity = await readActivity(owner.id, NOW);
 
-    expect(healing(activity, quest)).toStrictEqual([
-      expect.objectContaining({ task: "Stretch", health: HEALING }),
-      expect.objectContaining({ task: "Floss", health: HEALING }),
-    ]);
+    expect(activity.fight?.healingToday).toBe(2 * HEALING);
     expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 2);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({
@@ -271,28 +218,13 @@ describe("use_case_health", () => {
       experience + EVENT_KIND_WEIGHTS["checking-off"],
     );
 
-    const [, yesterday] = activity.days;
-
-    expect(yesterday?.date).toBe(addDays(today, -1));
-    expect(yesterday?.entries).toStrictEqual([
-      expect.objectContaining({
-        kind: "checking-off",
-        task: "Floss",
-        at: new Date(`${addDays(today, -1)}T23:59:59.999Z`),
-        madeOn: today,
-      }),
-      expect.objectContaining({
-        kind: "missing",
-        at: new Date(`${today}T00:00:00Z`),
-        tasks: ["Stretch"],
-      }),
-    ]);
+    expect(activity.fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints - 1);
   });
 
   // Issue #1296's second scenario.
   test("a check-off for an earlier day takes back that day's damage, until it is unchecked", async () => {
     const morningQuest = await morning();
-    const { owner, quest } = morningQuest;
+    const { owner } = morningQuest;
     await atFixedInstants(morningQuest);
     const today = "2026-03-10";
     const damaged = MAX_HEALTH - 2 * 2 * SNOOZE_IMP.missedRecurring;
@@ -303,18 +235,6 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, addDays(today, -2), true);
     let activity = await readActivity(owner.id, NOW);
 
-    expect(missed(activity, quest)).toStrictEqual([
-      expect.objectContaining({
-        at: new Date(`${today}T00:00:00Z`),
-        health: -SNOOZE_IMP.missedRecurring,
-        tasks: ["Stretch"],
-      }),
-      expect.objectContaining({
-        at: new Date(`${addDays(today, -1)}T00:00:00Z`),
-        health: -SNOOZE_IMP.missedRecurring,
-        tasks: ["Stretch"],
-      }),
-    ]);
     expect(activity.health).toBe(
       damaged + 2 * (SNOOZE_IMP.missedRecurring + HEALING),
     );
@@ -322,9 +242,6 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, addDays(today, -2), false);
     activity = await readActivity(owner.id, NOW);
 
-    expect(missed(activity, quest)[1]).toStrictEqual(
-      expect.objectContaining({ tasks: ["Stretch", "Floss"] }),
-    );
     expect(activity.health).toBe(
       damaged + SNOOZE_IMP.missedRecurring + HEALING,
     );
@@ -332,13 +249,6 @@ describe("use_case_health", () => {
     await markFloss(morningQuest, addDays(today, -1), false);
     activity = await readActivity(owner.id, NOW);
 
-    expect(missed(activity, quest)[0]).toStrictEqual(
-      expect.objectContaining({
-        at: new Date(`${today}T00:00:00Z`),
-        tasks: ["Stretch", "Floss"],
-      }),
-    );
-    expect(healing(activity, quest)).toStrictEqual([]);
     expect(activity.health).toBe(damaged);
     expect((await readExperience(owner.id)).experience).toBe(experience);
   });
@@ -374,21 +284,9 @@ describe("use_case_health", () => {
       readActivity(member.id, NOW),
     ]);
 
-    expect(missed(activity, quest)[0]).toStrictEqual(
-      expect.objectContaining({ tasks: ["Stretch"] }),
-    );
     expect(activity.health).toBe(
       ownerBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
-    expect(healing(activity, quest)).toStrictEqual([
-      expect.objectContaining({
-        kind: "healing",
-        task: "Floss",
-        health: HEALING,
-        experience: 0,
-        at: NOW,
-      }),
-    ]);
     expect(theirs.health).toBe(
       memberBefore.health + SNOOZE_IMP.missedRecurring + HEALING,
     );
@@ -419,16 +317,13 @@ describe("use_case_health", () => {
 
     expect(healed.health).toBe(HEALING);
     expect(healed.fight).toBeUndefined();
-    expect(healing(healed, quest)).toStrictEqual([
-      expect.objectContaining({ task: "Floss", health: HEALING }),
-    ]);
 
     await markFloss(setup, "2026-03-09", false);
 
     expect((await readActivity(owner.id, NOW)).health).toBe(0);
   });
 
-  test("an earlier timed quest fight shares one deadline and releases its slot on expiration", async () => {
+  test("an expired quest fight remains visible in history after a solo fight starts", async () => {
     const { owner, quest } = await morning();
     const member = await testUser();
     await addMember(owner, quest.id, member);
@@ -449,8 +344,7 @@ describe("use_case_health", () => {
     expect(memberFight?.id).toBe(fight.id);
     expect(memberFight?.deadline?.at).toStrictEqual(fight.deadline.at);
 
-    // Move the fight as a whole into the past so the action's real clock
-    // sees an expiration without the test waiting for one.
+    // Model an earlier fight that expired before the migration released its fighters.
     const db = getDb();
     const startedAt = await testDatabaseTime(-PAST_FIGHT_DAYS);
     const deadline = await testDatabaseTime(-2);
@@ -460,16 +354,13 @@ describe("use_case_health", () => {
       .where(eq(fightRecords.id, fight.id));
     await db
       .update(fighters)
-      .set({ joinedAt: startedAt })
+      .set({
+        joinedAt: startedAt,
+        leftAt: await testDatabaseTime(-1),
+        reason: "release",
+      })
       .where(eq(fighters.fightId, fight.id));
 
-    await expect(
-      changeFight(member.id, {
-        kind: "join",
-        fight: fight.id,
-        quest: quest.id,
-      }),
-    ).resolves.toBe(false);
     await expect(
       changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
     ).resolves.toBe(true);
@@ -485,10 +376,14 @@ describe("use_case_health", () => {
       changeFight(member.id, {
         kind: "start",
         monster: SKELETON.id,
-        quest: quest.id,
       }),
     ).resolves.toBe(true);
-    expect((await readActivityNow(member.id)).fight?.deadline).toBeUndefined();
+
+    const { fight: solo } = await readActivityNow(member.id);
+
+    expect(solo?.monster.id).toBe(SKELETON.id);
+    expect(solo?.quest).toBeUndefined();
+    expect(solo?.deadline).toBeUndefined();
   });
 
   test("a fighter takes no damage and deals no hits before joining a quest fight", async () => {
@@ -521,7 +416,6 @@ describe("use_case_health", () => {
     );
     const activity = await readActivity(member.id, NOW);
 
-    expect(missed(activity, quest)).toHaveLength(1);
     expect(activity.health).toBe(MAX_HEALTH - 2 * SNOOZE_IMP.missedRecurring);
     expect(activity.fight).toMatchObject({
       id: fight,
@@ -681,7 +575,6 @@ describe("use_case_health", () => {
     });
     const activity = await readActivityNow(owner.id);
 
-    expect(missed(activity, quest)).toStrictEqual([]);
     expect(activity.atStake).toStrictEqual([
       expect.objectContaining({ kind: "bite", health: -SKELETON.bite }),
     ]);
@@ -703,10 +596,8 @@ describe("Badlands quest access", () => {
     const { owner } = await morning();
     const other = await morning();
     await changeFight(owner.id, { kind: "start", monster: SKELETON.id });
-    await changeFight(other.owner.id, {
-      kind: "start",
+    await seedFight(other.owner, BURNOUT_WISP.id, await testDatabaseTime(), {
       quest: other.quest.id,
-      monster: SKELETON.id,
     });
     const view = await readBadlands(owner.id, other.quest.id);
 
@@ -720,10 +611,8 @@ describe("fight blockers", () => {
     const { owner, quest } = await morning();
     const member = await testUser();
     await addMember(owner, quest.id, member);
-    await changeFight(owner.id, {
-      kind: "start",
+    await seedFight(owner, BURNOUT_WISP.id, await testDatabaseTime(), {
       quest: quest.id,
-      monster: SKELETON.id,
     });
     await changeFight(member.id, { kind: "start", monster: SKELETON.id });
     const activity = await readActivityNow(member.id);
@@ -740,7 +629,7 @@ describe("fight blockers", () => {
 
 describe("quest fight replay", () => {
   test.each(["owner", "member"] as const)(
-    "shared fight writes expire the %s's reads",
+    "check-offs in a historical quest fight expire the %s's reads",
     async (reader) => {
       const setup = await morning();
       const { owner, quest, stretch } = setup;
@@ -751,187 +640,23 @@ describe("quest fight replay", () => {
         return readActivityNow(viewer.id);
       }
 
-      await expect(
-        writeExpiresRead(read, () =>
-          changeFight(owner.id, {
-            kind: "start",
-            monster: SKELETON.id,
-            quest: quest.id,
-          }),
-        ),
-      ).resolves.toBe(true);
-
-      const {
-        questFights: [fight],
-      } = await read();
-      requireTestCondition(
-        fight !== undefined,
-        "The shared fight did not start",
-      );
-      const join = { kind: "join", fight: fight.id, quest: quest.id } as const;
-
-      await expect(
-        writeExpiresRead(read, () => changeFight(member.id, join)),
-      ).resolves.toBe(true);
-      expect((await read()).fight?.fighters).toHaveLength(2);
+      await seedFight(owner, SNOOZE_IMP.id, await testDatabaseTime(), {
+        quest: quest.id,
+        members: [member],
+      });
 
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, true, member)),
       ).resolves.toBe(true);
-      expect((await read()).fight?.hitPointsLeft).toBe(SKELETON.hitPoints - 2);
+      expect((await read()).fight?.hitPointsLeft).toBe(
+        SNOOZE_IMP.hitPoints - 1,
+      );
       await expect(
         writeExpiresRead(read, () => check(setup, stretch, false)),
       ).resolves.toBe(true);
-      await expect(
-        writeExpiresRead(read, () =>
-          changeFight(member.id, {
-            kind: "flee",
-            fight: fight.id,
-            quest: quest.id,
-          }),
-        ),
-      ).resolves.toBe(true);
-      expect((await read()).questFights[0]?.fighters).toHaveLength(1);
-      await expect(
-        writeExpiresRead(read, () =>
-          changeFight(member.id, {
-            kind: "undo-flee",
-            fight: fight.id,
-            quest: quest.id,
-          }),
-        ),
-      ).resolves.toBe(true);
-      expect((await read()).fight?.fighters).toHaveLength(2);
-      await expect(
-        writeExpiresRead(read, () =>
-          removeFromQuest(owner.id, { questId: quest.id, person: member.id }),
-        ),
-      ).resolves.toBe(true);
-      await expect(
-        writeExpiresRead(read, () => addMember(owner, quest.id, member)),
-      ).resolves.toBe(true);
-      expect((await read()).questFights[0]?.fighters).toHaveLength(1);
-      await expect(
-        writeExpiresRead(read, () => changeFight(member.id, join)),
-      ).resolves.toBe(true);
-
-      const rejoined = await readActivityNow(member.id);
-
-      expect(rejoined.fight?.fighters).toHaveLength(2);
-      expect(
-        entries(rejoined, quest).filter(({ kind }) => kind === "fight-started"),
-      ).toHaveLength(2);
-      await expect(
-        writeExpiresRead(read, () =>
-          changeQuestStatus(owner.id, {
-            questId: quest.id,
-            fromStatus: "active",
-            toStatus: "completed",
-            revision: quest.statusRevision,
-          }),
-        ),
-      ).resolves.toBe(true);
+      expect((await read()).fight?.hitPointsLeft).toBe(SNOOZE_IMP.hitPoints);
     },
   );
-
-  test("a former member's name change expires the fight start shown to current participants", async () => {
-    const { owner, quest } = await morning();
-    const starter = await testUser();
-    const member = await testUser();
-    await addMember(owner, quest.id, starter);
-    await addMember(owner, quest.id, member);
-    const fight = await seedFight(
-      starter,
-      BURNOUT_WISP.id,
-      await testDatabaseTime(),
-      {
-        quest: quest.id,
-        members: [owner, member],
-      },
-    );
-
-    expect((await readActivityNow(owner.id)).fight?.id).toBe(fight);
-
-    await removeFromQuest(owner.id, { questId: quest.id, person: starter.id });
-
-    await expect(
-      writeExpiresRead(
-        () => readActivityNow(owner.id),
-        () => saveUserName(starter.id, "Alex"),
-      ),
-    ).resolves.toBe(true);
-    await expect(
-      writeExpiresRead(
-        () => readActivityNow(member.id),
-        () => saveUserName(starter.id, "Jamie"),
-      ),
-    ).resolves.toBe(true);
-
-    const log = entries(await readActivityNow(owner.id), quest);
-
-    expect(log).toContainEqual(
-      expect.objectContaining({ kind: "fight-started", actor: "Jamie" }),
-    );
-  });
-
-  test("members cannot start two quest fights concurrently", async () => {
-    const { owner, quest } = await morning();
-    const member = await testUser();
-    await addMember(owner, quest.id, member);
-    const started = await Promise.all(
-      [owner, member].map(({ id }) =>
-        changeFight(id, {
-          kind: "start",
-          monster: SKELETON.id,
-          quest: quest.id,
-        }),
-      ),
-    );
-
-    expect(started.filter((each) => each)).toHaveLength(1);
-
-    const [a, b] = await Promise.all(
-      [owner, member].map(({ id }) => readActivityNow(id)),
-    );
-
-    requireTestCondition(
-      a !== undefined && b !== undefined,
-      "Both fighters must have activity",
-    );
-
-    expect(a.questFights).toHaveLength(1);
-    expect(b.questFights[0]?.id).toBe(a.questFights[0]?.id);
-    expect(
-      [a.fight, b.fight].filter((fight) => fight !== undefined),
-    ).toHaveLength(1);
-  });
-
-  test("concurrent Home start and quest Join give a user one fight", async () => {
-    const { owner, quest } = await morning();
-    const member = await testUser();
-    await addMember(owner, quest.id, member);
-    const fight = await seedFight(
-      member,
-      BURNOUT_WISP.id,
-      await testDatabaseTime(),
-      {
-        quest: quest.id,
-      },
-    );
-    const outcomes = await Promise.all([
-      changeFight(owner.id, { kind: "start", monster: SKELETON.id }),
-      changeFight(owner.id, { kind: "join", fight, quest: quest.id }),
-    ]);
-
-    expect(outcomes.filter(Boolean)).toHaveLength(1);
-
-    const { fight: current } = await readActivityNow(owner.id);
-
-    expect([
-      current?.monster.id === SKELETON.id,
-      current?.id === fight,
-    ]).toStrictEqual(outcomes);
-  });
 
   test.each<"owner" | "member">(["owner", "member"])(
     "the deciding quest hit expires the %s's Bestiary and replay takes back the slaying after unchecking",
@@ -982,9 +707,6 @@ describe("quest fight replay", () => {
       expect(activeFighter.experience.slayingExperience).toBe(
         SNOOZE_IMP.hitPoints,
       );
-      expect(entries(activeFighter, quest)).toContainEqual(
-        expect.objectContaining({ kind: "slaying", fightId: fight }),
-      );
 
       const earlyDeparture = await readActivityNow(departed.id);
 
@@ -996,9 +718,6 @@ describe("quest fight replay", () => {
       expect(fightView(earlyDeparture).result).toBeUndefined();
       expect(earlyDeparture.bestiary.total).toBe(0);
       expect(earlyDeparture.experience.slayingExperience).toBe(0);
-      expect(entries(earlyDeparture, quest)).not.toContainEqual(
-        expect.objectContaining({ kind: "slaying" }),
-      );
 
       await expect(
         writeExpiresRead(read, () =>
@@ -1020,9 +739,6 @@ describe("quest fight replay", () => {
       });
       expect(fightView(restored, quest).result).toBeUndefined();
       expect(restored.experience.slayingExperience).toBe(0);
-      expect(entries(restored, quest)).not.toContainEqual(
-        expect.objectContaining({ kind: "slaying" }),
-      );
       await expect(
         writeExpiresRead(read, () =>
           markFloss(setup, "2026-03-08", true, member),
@@ -1030,22 +746,27 @@ describe("quest fight replay", () => {
       ).resolves.toBe(true);
       expect((await read()).total).toBe(1);
 
+      // The migration releases fighters while preserving their historical hits.
+      await getDb()
+        .update(fighters)
+        .set({ reason: "release", leftAt: await testDatabaseTime(-1) })
+        .where(and(eq(fighters.fightId, fight), isNull(fighters.leftAt)));
+
       await expect(
-        changeFight(member.id, {
-          kind: "start",
-          monster: SKELETON.id,
-          quest: quest.id,
-        }),
+        changeFight(member.id, { kind: "start", monster: SKELETON.id }),
       ).resolves.toBe(true);
+
+      expect((await readActivityNow(member.id)).fight?.monster.id).toBe(
+        SKELETON.id,
+      );
 
       await markFloss(setup, "2026-03-08", false, member);
       const activities = await Promise.all(
         [owner, member].map(({ id }) => readActivityNow(id)),
       );
-      for (const { bestiary, experience, questFights } of activities) {
+      for (const { bestiary, experience } of activities) {
         expect(bestiary.total).toBe(0);
         expect(experience.slayingExperience).toBe(0);
-        expect(questFights[0]?.monster.id).toBe(SKELETON.id);
       }
       await removeFromQuest(owner.id, { questId: quest.id, person: member.id });
       const formerMember = await readActivityNow(member.id);
@@ -1117,18 +838,12 @@ describe("word hits from saved prose", () => {
 
     expect(rewrite.kind).toBe("saved");
 
-    const { days, fight } = await readActivity(
+    const { fight } = await readActivity(
       owner.id,
       new Date(midnight.getTime() + readHour * hourMs),
     );
     const remainingHitPoints = 8;
 
     expect(fight?.hitPointsLeft).toBe(remainingHitPoints);
-    expect(
-      days[0]?.entries.filter(({ kind }) => kind === "word-save"),
-    ).toMatchObject([
-      { words: 120, experience: 1 },
-      { words: 80, experience: 1 },
-    ]);
   });
 });

@@ -1,4 +1,5 @@
 import { chooseOption } from "../../support/stable/combobox.browser.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 // "use_case_quest_lists" in use-cases/lists.md, in the browser: a list's
 // page searches and adds its items from one box, reorders items with the
 // keyboard, shows done items under Done and keeps its settings in a dialog
@@ -145,19 +146,25 @@ describe("use_case_quest_lists", () => {
       ...named("dialog", LISTS_COPY.editListItem("task")),
     );
     const text = dialog.getByRole("textbox");
+
     await expect.element(text).toHaveValue(PASSPORT);
+
     await text.fill("Pick up the passport");
     await dialog.getByRole(...named("button", "Repeat: One-off")).click();
     await page.getByRole(...named("menuitemradio", "Repeat weekly")).click();
+
     await expect
       .element(dialog.getByRole(...named("button", "Repeat: Weekly")))
       .toBeVisible();
     await expect.element(text).toHaveFocus();
+
     await dialog.getByRole(...named("button", LISTS_COPY.cancel)).click();
 
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(opener).toHaveFocus();
+
     await opener.click();
+
     await expect.element(text).toHaveValue(PASSPORT);
     await expect
       .element(dialog.getByRole(...named("button", "Repeat: One-off")))
@@ -339,7 +346,7 @@ describe("use_case_quest_lists", () => {
     ]);
     expect(changeListItemAction).toHaveBeenCalledTimes(1);
 
-    add.answer({ kind: "saved", undoVersion: TASKS.version + 1 });
+    add.answer(savedWithHistory(QUEST_ID, TASKS.id, TASKS.version + 1));
 
     await expect.element(searchBox()).toHaveValue("");
     await expect

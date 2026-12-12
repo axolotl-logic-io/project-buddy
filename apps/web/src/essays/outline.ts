@@ -80,7 +80,7 @@ function prosePreview(text: string): string {
 // (including descendants of a removed topic) stay out of the outline.
 function outlineChildren<T extends { readonly parentId: NodeId | null }>(
   nodes: readonly T[],
-): ReadonlyMap<NodeId | null, readonly T[]> {
+): Map<NodeId | null, T[]> {
   return Map.groupBy(nodes, ({ parentId }) => parentId);
 }
 
@@ -89,18 +89,61 @@ function outlineBranch<T extends { readonly id: NodeId }>(
   parentId: NodeId | null,
 ): T[] {
   const branch: T[] = [];
-  const pending = [...(children.get(parentId) ?? [])].reverse();
+  const pending = (children.get(parentId) ?? []).toReversed();
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
     branch.push(node);
-    const inside = children.get(node.id) ?? [];
-    for (let index = inside.length - 1; index >= 0; index -= 1) {
-      const child = inside[index];
-      if (child !== undefined) {
-        pending.push(child);
-      }
+    for (const child of (children.get(node.id) ?? []).toReversed()) {
+      pending.push(child);
     }
   }
   return branch;
+}
+
+// The returned rows keep sibling order, including rows hidden by removal.
+function moveOutline<
+  T extends OutlineNode & { readonly removal?: string | null },
+>(
+  nodes: readonly T[],
+  id: NodeId,
+  { parentId, before }: Destination,
+): T[] | "unavailable" | "destination" | "cycle" | "saved" {
+  const visible = outlineChildren(
+    nodes.filter(({ removal }) => removal === undefined || removal === null),
+  );
+  const active = new Map(
+    outlineBranch(visible, null).map((each) => [each.id, each]),
+  );
+  const node = active.get(id);
+  if (node === undefined) {
+    return "unavailable";
+  }
+  if (
+    parentId === id ||
+    outlineBranch(visible, id).some((child) => child.id === parentId)
+  ) {
+    return "cycle";
+  }
+  if (
+    (parentId !== null && active.get(parentId)?.kind !== "topic") ||
+    (before !== undefined && active.get(before)?.parentId !== parentId)
+  ) {
+    return "destination";
+  }
+  // Look past other branches, but keep removed siblings in the order for Undo.
+  const next = nodes
+    .slice(nodes.indexOf(node) + 1)
+    .find((each) => each.parentId === parentId);
+  if (before === id || (node.parentId === parentId && next?.id === before)) {
+    return "saved";
+  }
+  const ordered = nodes.filter((each) => each.id !== id);
+  const anchor = ordered.findIndex((each) => each.id === before);
+  if (anchor < 0) {
+    ordered.push({ ...node, parentId });
+  } else {
+    ordered.splice(anchor, 0, { ...node, parentId });
+  }
+  return ordered;
 }
 
 function outlineSummary(nodes: readonly OutlineNode[]): {
@@ -122,10 +165,11 @@ function outlineSummary(nodes: readonly OutlineNode[]): {
   return { words, paragraphs, topics };
 }
 
-export type { Destination, NodeId, OutlineChange, OutlineNode };
+export type { Destination, NodeContent, NodeId, OutlineChange, OutlineNode };
 export {
   CITATION_MARKER,
   CONTENT,
+  moveOutline,
   NODE_ID,
   nodeLabel,
   OUTLINE_CHANGE,

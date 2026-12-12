@@ -1,15 +1,13 @@
 "use client";
 
-import { type JSX, useCallback, useId } from "react";
+import { type JSX, useCallback, useId, useState } from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
-import { MONSTER_NAME_CLASSES } from "@/components/fight-classes.ts";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
 import { MonsterArt } from "@/components/monster-art.tsx";
 import { MONSTER_INK } from "@/components/monster-art-classes.ts";
 import {
   MonsterAttackStat,
   MonsterMedallion,
-  MonsterStats,
   UnlockCircle,
 } from "@/components/monster-details.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -21,7 +19,7 @@ import type { BadlandsView } from "@/fights/badlands.ts";
 import type { BestiaryRow } from "@/fights/bestiary.ts";
 import { changeFightAction } from "@/fights/fight-actions.ts";
 import { fightPlace } from "@/fights/fight-view.ts";
-import { canHit, type Monster, type MonsterId } from "@/fights/monsters.ts";
+import { canHit, type MonsterId } from "@/fights/monsters.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
 
@@ -94,24 +92,29 @@ function MonsterTile({
 }
 
 function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
-  const {
-    quest,
-    fight,
-    result,
-    blockers,
-    work,
-    withinReach,
-    lockedCircles,
-  } = view;
+  const { quest, fight, result, blockers, work, withinReach, lockedCircles } =
+    view;
   const { start, busy, problem } = useQuestAction(
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
+  const [startedFight, setStartedFight] = useState(false);
+  const focusFightLink = useCallback(
+    (link: HTMLAnchorElement | null): void => {
+      if (startedFight === true) {
+        link?.focus();
+      }
+    },
+    [startedFight],
+  );
+  const showFight = useCallback((): void => {
+    setStartedFight(true);
+  }, []);
   const choose = useCallback(
     (monster: MonsterId): void => {
-      start({ kind: "start", monster, quest: quest?.id });
+      start({ kind: "start", monster }, { keep: showFight });
     },
-    [quest?.id, start],
+    [showFight, start],
   );
   let fightChoice: typeof choose | undefined;
   if (fight === undefined && blockers.length === 0) {
@@ -131,6 +134,7 @@ function Badlands({ view }: { readonly view: BadlandsView }): JSX.Element {
               <TextLink
                 className="wrap-anywhere min-w-(--target-size) font-semibold"
                 href="/"
+                ref={focusFightLink}
               >
                 {fightPlace(fight)}
               </TextLink>

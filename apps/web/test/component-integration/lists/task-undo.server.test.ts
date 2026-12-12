@@ -1,7 +1,13 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
+import { getDb } from "@/db/client.ts";
+import { listChanges } from "@/db/tables/list-changes.ts";
+import { listItems } from "@/db/tables/lists.ts";
 import { readExperience } from "@/experience/experience-store.ts";
+import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { readListItemsNow } from "@/lists/list-item-store.ts";
 import { readLists } from "@/lists/list-store.ts";
+import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import {
   addInvitee,
   addMember,
@@ -13,8 +19,114 @@ import {
   writeAndReadList,
 } from "../../support/test-database/data-test-kit.ts";
 import { testUser } from "../../support/test-database/user-test-kit.ts";
+import { signIn } from "../test-database/session-test-kit.ts";
 
 describe("task undo", () => {
+  test("the returned Undo and Redo work once each", async () => {
+    const owner = await testUser();
+    const quest = await testData(owner).quest();
+    const [list] = await readLists(owner.id, quest.id);
+    requireTestCondition(list !== undefined, "Missing list");
+    await signIn(owner);
+
+    const added = await changeListItemAction({
+      questId: quest.id,
+      listId: list.id,
+      change: { kind: "add", text: "Buy flour" },
+    });
+    requireTestCondition(
+      added.kind === "saved" && added.historyRequest?.change.kind === "undo",
+      "The add offered no Undo",
+    );
+    const undone = await changeListItemAction(added.historyRequest);
+    requireTestCondition(
+      undone.kind === "saved" && undone.historyRequest?.change.kind === "redo",
+      "The Undo offered no Redo",
+    );
+
+    await expect(
+      readListItemsNow(owner.id, quest.id, list.id),
+    ).resolves.toStrictEqual([]);
+    await expect(
+      changeListItemAction(added.historyRequest),
+    ).resolves.toMatchObject({ kind: "problem" });
+    await expect(
+      changeListItemAction(undone.historyRequest),
+    ).resolves.toMatchObject({ kind: "saved" });
+    await expect(
+      changeListItemAction(undone.historyRequest),
+    ).resolves.toMatchObject({ kind: "problem" });
+    await expect(
+      readListItemsNow(owner.id, quest.id, list.id),
+    ).resolves.toMatchObject([{ text: "Buy flour" }]);
+  });
+
+  test("a persisted recurring change still undoes and redoes", async () => {
+    const owner = await testUser();
+    const quest = await testData(owner).quest();
+    const [list] = await readLists(owner.id, quest.id);
+    requireTestCondition(list !== undefined, "Missing list");
+    const added = await writeAndReadList(owner.id, quest.id, list.id, {
+      kind: "add",
+      text: "Water the plants",
+    });
+    requireTestCondition(added.list?.version === 1, "Missing add change");
+    const [before] = await getDb()
+      .select()
+      .from(listItems)
+      .where(eq(listItems.listId, list.id));
+    requireTestCondition(before !== undefined, "Missing task row");
+    await signIn(owner);
+
+    await expect(
+      changeListItemAction({
+        questId: quest.id,
+        listId: list.id,
+        change: { kind: "recurring", id: before.id, cadence: "weekly" },
+      }),
+    ).resolves.toMatchObject({
+      kind: "problem",
+      text: LISTS_COPY.invalidChange,
+    });
+
+    const [after] = await getDb()
+      .update(listItems)
+      .set({
+        recurring: true,
+        cadence: "weekly",
+        recurringSince: before.createdAt,
+      })
+      .where(eq(listItems.id, before.id))
+      .returning();
+    requireTestCondition(after !== undefined, "Missing recurring task row");
+    await getDb()
+      .update(listChanges)
+      .set({ inverse: { kind: "recurring", before, after } })
+      .where(eq(listChanges.listId, list.id));
+
+    const undone = await writeAndReadList(owner.id, quest.id, list.id, {
+      kind: "undo",
+      version: 1,
+    });
+    const redoVersion = undone.list?.version;
+    requireTestCondition(redoVersion !== undefined, "Missing redo change");
+
+    expect(undone.list?.listItems[0]).toMatchObject({
+      recurring: false,
+      cadence: "daily",
+    });
+
+    const redone = await writeAndReadList(owner.id, quest.id, list.id, {
+      kind: "redo",
+      version: redoVersion,
+    });
+
+    expect(redone.list?.listItems[0]).toMatchObject({
+      recurring: true,
+      cadence: "weekly",
+    });
+  });
+
   test("use_case_change_tasks", async () => {
     const [owner, member, pending, removed] = await Promise.all([
       testUser(),
@@ -163,6 +275,7 @@ describe("task undo", () => {
       id: task.id,
       text: "Mix rye dough",
     });
+
     expect(renamed.list?.listItems).toMatchObject([
       { text: "Mix rye dough", recurring: true, cadence: "weekly" },
     ]);
@@ -172,6 +285,7 @@ describe("task undo", () => {
       version: edited.version,
     });
     requireTestCondition(undone.result === "saved", "Missing Undo");
+
     expect(undone.list?.listItems).toMatchObject([
       { text: "Mix rye dough", recurring: false },
     ]);
@@ -180,6 +294,7 @@ describe("task undo", () => {
       kind: "redo",
       version: undone.version,
     });
+
     expect(redone.list?.listItems).toMatchObject([
       { text: "Mix rye dough", recurring: true, cadence: "weekly" },
     ]);

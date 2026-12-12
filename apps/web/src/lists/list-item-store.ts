@@ -90,9 +90,8 @@ function toListItem(row: Row): {
 
 type ListItem = ReturnType<typeof toListItem>;
 
-type ChangeResult = "saved" | "missing" | "invalid-text" | "unchanged";
+type RefusedChange = "missing" | "invalid-text" | "unchanged";
 type ForwardChange = Exclude<ListItemChange, { kind: "undo" | "redo" }>;
-type RefusedChange = Exclude<ChangeResult, "saved">;
 type StoredChange =
   | RefusedChange
   | { readonly after?: Row | undefined; readonly added?: Row[] };
@@ -366,14 +365,6 @@ async function applyExisting(
       };
       break;
     }
-    case "recurring": {
-      const recurrence = cadenceUpdate(row, change.cadence);
-      if (write.type !== "task" || recurrence === undefined) {
-        return "unchanged";
-      }
-      update = recurrence;
-      break;
-    }
     case "remove":
       await tx.delete(listItems).where(target);
       return {};
@@ -550,6 +541,13 @@ async function applyWithInverse(
   };
 }
 
+interface QuickAddWrite {
+  readonly kind: "quick-add";
+  readonly text: string;
+  readonly day?: string | undefined;
+  readonly checkedOff?: boolean | undefined;
+}
+
 // The caller holds the acting account's key-share lock before taking any
 // quest lock. Account deletion locks the account before cascading to quests.
 async function changeWithin(
@@ -558,22 +556,23 @@ async function changeWithin(
   {
     questId,
     listId,
-    activeOnly = false,
     affected,
     affectedAccounts,
-    atTop = false,
-    checkAdded,
   }: {
     readonly questId: QuestId;
     readonly listId: ListId;
-    readonly activeOnly?: boolean;
     readonly affected?: Set<QuestId>;
     readonly affectedAccounts?: Set<UserId>;
-    readonly atTop?: boolean;
-    readonly checkAdded?: boolean;
   },
-  change: ListItemChange,
+  operation: ListItemChange | QuickAddWrite,
 ): Promise<number | RefusedChange> {
+  const quickAdd = operation.kind === "quick-add";
+  let change: ListItemChange;
+  if (quickAdd) {
+    change = { kind: "add", text: operation.text, day: operation.day };
+  } else {
+    change = operation;
+  }
   let reversal: PreparedReversal | undefined;
   if (change.kind === "undo" || change.kind === "redo") {
     reversal = await prepareListReversal(tx, user, { questId, listId }, change);
@@ -600,7 +599,7 @@ async function changeWithin(
     change.cadence !== undefined;
   if (
     quest === undefined ||
-    ((activeOnly === true || taskCadence) && quest.status !== "active")
+    ((quickAdd || taskCadence) && quest.status !== "active")
   ) {
     return "missing";
   }
@@ -647,7 +646,7 @@ async function changeWithin(
     { questId, listId, lock: true, itemId },
     LIST_ITEM_COLUMNS,
   );
-  const write: ListWrite = { tx, user, questId, listId, atTop, type };
+  const write: ListWrite = { tx, user, questId, listId, atTop: quickAdd, type };
   const applied = await applyWithInverse(write, rows, change);
   if (typeof applied === "string") {
     return applied;
@@ -655,8 +654,8 @@ async function changeWithin(
   const version = await saveListInverse(tx, user, listId, applied.inverse);
   const added = applied.after;
   if (
-    checkAdded === true &&
-    change.kind === "add" &&
+    quickAdd &&
+    operation.checkedOff === true &&
     type === "task" &&
     added !== undefined
   ) {
@@ -689,7 +688,7 @@ async function writeListContents(
   user: UserId,
   questId: QuestId,
   listId: ListId,
-  change: ListItemChange,
+  change: ListItemChange | QuickAddWrite,
 ): Promise<ListWriteResult> {
   const affected = new Set([questId]);
   const affectedAccounts = new Set([user]);
@@ -745,52 +744,5 @@ async function writeListContents(
   return written;
 }
 
-// Adds to a list of an active quest, at the top, as quick add does. A task
-// added checked off is then checked off as its own list change, as if
-// checked off in its list; checkedOff means nothing for other list items.
-async function quickAdd(
-  user: UserId,
-  target: { readonly questId: QuestId; readonly listId: ListId },
-  {
-    text,
-    day,
-    checkedOff,
-  }: {
-    readonly text: string;
-    readonly day?: string | undefined;
-    readonly checkedOff?: boolean | undefined;
-  },
-): Promise<ChangeResult> {
-  const within = {
-    ...target,
-    activeOnly: true,
-    atTop: true,
-    checkAdded: checkedOff === true,
-  };
-  const result = await withAppErrors("quickAdd", () =>
-    inTransaction(async (tx) => {
-      if (!(await lockAccountForWrite(tx, user))) {
-        return "missing";
-      }
-      return changeWithin(tx, user, within, {
-        kind: "add",
-        text,
-        day,
-      });
-    }),
-  );
-  expireReads({ accounts: [user], quests: [target.questId] });
-  if (typeof result === "number") {
-    return "saved";
-  }
-  return result;
-}
-
 export type { ListItem };
-export {
-  changeWithin,
-  quickAdd,
-  readListItems,
-  readListItemsNow,
-  writeListContents,
-};
+export { changeWithin, readListItems, readListItemsNow, writeListContents };

@@ -66,7 +66,8 @@ function ListMoveSettings({
   quests,
   count,
 }: ImprintScrollSettings): JSX.Element | null {
-  const [destination, setDestination] = useState<string>(questId);
+  const [chosenQuest, setChosenQuest] = useState<string | undefined>(undefined);
+  const destination = chosenQuest ?? questId;
   const source = quests.find(({ id }) => id === questId);
   if (source === undefined) {
     return null;
@@ -78,7 +79,7 @@ function ListMoveSettings({
         label={LISTS_COPY.fields.quest}
         name="destination"
         value={destination}
-        onValueChange={setDestination}
+        onValueChange={setChosenQuest}
         options={quests.map(({ id, name, active, sharing }) => ({
           value: id,
           label: QUEST_SHARING_COPY.option(name, sharing),
@@ -182,42 +183,11 @@ function SettingsConfirmation({
   );
 }
 
-function SettingsForm({
+function RemoveSettings({
   settings,
-  onSaved,
 }: {
   readonly settings: Settings;
-  readonly onSaved?: () => void;
-}): JSX.Element {
-  const isZotero = "zotero" in settings;
-  const save = useCallback(
-    async (_previous: FormState, form: FormData): Promise<FormState> => {
-      if (isZotero) {
-        return await saveZoteroListSettingsAction({}, form);
-      }
-      const result = await saveListAction({}, form);
-      if (result.saved === true) {
-        onSaved?.();
-      }
-      return result;
-    },
-    [isZotero, onSaved],
-  );
-  const { state, nativeAction, submit, pending, problem } = useFormAction(
-    save,
-    {},
-    true,
-  );
-  const {
-    name: draftName,
-    type: draftType,
-    checkable: draftCheckable,
-    tag: draftTag,
-  } = state.draft ?? {};
-  const [checkable, setCheckable] = useState(
-    draftCheckable === "on" ||
-      (isZotero && settings.zotero.checkmarkTag !== undefined),
-  );
+}): JSX.Element | null {
   const [working, startWork] = useTransition();
   const [outcome, setOutcome] = useState<{
     readonly ok: boolean;
@@ -261,26 +231,8 @@ function SettingsForm({
     change(false);
   }, [change]);
 
-  let questId: QuestId;
-  let listId: List["id"];
-  let name: string;
-  let nameLabel: string = LISTS_COPY.fields.name;
-  let nameHint: string | undefined;
-  let nameLimit: number | undefined;
-  let label: string = LISTS_COPY.settings;
-  let submitLabel: string = LISTS_COPY.save;
-  let formLayout = "grid gap-4";
-  let footerLayout = "flex justify-end border-line/30 border-t pt-3";
-  let fields: ReactNode;
   let destructive: ReactNode;
   if ("essay" in settings) {
-    ({ questId, essayId: listId } = settings.essay);
-    name = settings.title;
-    nameLabel = ESSAY_COPY.title;
-    nameLimit = LIST_WORD_MAX;
-    formLayout += " sm:grid-cols-row-actions sm:items-end";
-    footerLayout = "flex";
-    fields = <input type="hidden" name="type" value="essay" />;
     destructive = (
       <SettingsConfirmation
         label={ESSAY_COPY.removeEssay}
@@ -295,6 +247,96 @@ function SettingsForm({
         danger={true}
       />
     );
+  } else if ("zotero" in settings) {
+    const { zotero } = settings;
+    destructive = (
+      <>
+        {zotero.pending > 0 && (
+          <SettingsConfirmation
+            label={ZOTERO.discard}
+            copy={ZOTERO.discardConfirm}
+            confirm={discard}
+            busy={working}
+          />
+        )}
+        <SettingsConfirmation
+          label={ZOTERO.remove}
+          copy={ZOTERO.removeConfirm}
+          confirm={remove}
+          busy={working}
+          danger={true}
+        />
+      </>
+    );
+  } else {
+    return null;
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">{destructive}</div>
+      {outcome.ok === true && <FormStatus>{outcome.message}</FormStatus>}
+      {outcome.ok === false && outcome.message !== undefined && (
+        <Alert>{outcome.message}</Alert>
+      )}
+    </>
+  );
+}
+
+function SettingsForm({
+  settings,
+  onSaved,
+}: {
+  readonly settings: Settings;
+  readonly onSaved?: () => void;
+}): JSX.Element {
+  const isZotero = "zotero" in settings;
+  const save = useCallback(
+    async (_previous: FormState, form: FormData): Promise<FormState> => {
+      if (isZotero) {
+        return await saveZoteroListSettingsAction({}, form);
+      }
+      const result = await saveListAction({}, form);
+      if (result.saved === true) {
+        onSaved?.();
+      }
+      return result;
+    },
+    [isZotero, onSaved],
+  );
+  const { state, nativeAction, submit, pending, problem } = useFormAction(
+    save,
+    {},
+    true,
+  );
+  const {
+    name: draftName,
+    type: draftType,
+    checkable: draftCheckable,
+    tag: draftTag,
+  } = state.draft ?? {};
+  const [checkable, setCheckable] = useState(
+    draftCheckable === "on" ||
+      (isZotero && settings.zotero.checkmarkTag !== undefined),
+  );
+  let questId: QuestId;
+  let listId: List["id"];
+  let name: string;
+  let nameLabel: string = LISTS_COPY.fields.name;
+  let nameHint: string | undefined;
+  let nameLimit: number | undefined;
+  let label: string = LISTS_COPY.settings;
+  let submitLabel: string = LISTS_COPY.save;
+  let formLayout = "grid gap-4";
+  let footerLayout = "flex justify-end border-line/30 border-t pt-3";
+  let fields: ReactNode;
+  if ("essay" in settings) {
+    ({ questId, essayId: listId } = settings.essay);
+    name = settings.title;
+    nameLabel = ESSAY_COPY.title;
+    nameLimit = LIST_WORD_MAX;
+    formLayout += " sm:grid-cols-row-actions sm:items-end";
+    footerLayout = "flex";
+    fields = <input type="hidden" name="type" value="essay" />;
   } else if (isZotero) {
     ({ questId } = settings);
     const { zotero } = settings;
@@ -312,25 +354,6 @@ function SettingsForm({
           checkable={checkable}
           tag={draftTag ?? zotero.checkmarkTag}
           onCheckable={setCheckable}
-        />
-      </>
-    );
-    destructive = (
-      <>
-        {zotero.pending > 0 && (
-          <SettingsConfirmation
-            label={ZOTERO.discard}
-            copy={ZOTERO.discardConfirm}
-            confirm={discard}
-            busy={working}
-          />
-        )}
-        <SettingsConfirmation
-          label={ZOTERO.remove}
-          copy={ZOTERO.removeConfirm}
-          confirm={remove}
-          busy={working}
-          danger={true}
         />
       </>
     );
@@ -385,13 +408,7 @@ function SettingsForm({
           <FormStatus>{state.saved}</FormStatus>
         )}
       </form>
-      {destructive !== undefined && (
-        <div className="flex flex-wrap items-center gap-3">{destructive}</div>
-      )}
-      {outcome.ok === true && <FormStatus>{outcome.message}</FormStatus>}
-      {outcome.ok === false && outcome.message !== undefined && (
-        <Alert>{outcome.message}</Alert>
-      )}
+      <RemoveSettings settings={settings} />
     </div>
   );
 }

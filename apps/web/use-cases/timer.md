@@ -21,7 +21,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Prerequisites:** someone shared a timer's link with them ([`use_case_timer_start`](#use_case_timer_start) or [`use_case_timer_join_global`](#use_case_timer_join_global)).
 - **Steps:**
   - They open the link, at any time after the timer began, signed in or not.
-- **Outcome:** they see the schedule's current period and the time left of it, not a new countdown, and refreshing keeps the same schedule. A signed-out visitor sees the same timer and Copy link in Timer preferences, with no sign-in first. A link may name any whole number of minutes from 1 up for either period, written in digits, such as `/timer/52/7/START_MS` for 52 minutes of work and a 7-minute break, where `START_MS` is the start in milliseconds since the Unix epoch; leading zeros are allowed, so `05` means 5. Such a timer runs, plays its sounds, counts others and copies its link like one with the menus' lengths. A link that doesn't name a timer, such as one with a missing part, a length of 0, a length that isn't all digits (such as `-5`, `2.5` or `ten`), a length too long for the timer to work out, or a start more than a minute ahead of their clock, says so and offers the way to set up a timer, with no countdown. Opening a link changes no one else's timer.
+- **Outcome:** they see the schedule's current period and the time left of it, not a new countdown, and refreshing keeps the same schedule. A signed-out visitor sees the same timer and Copy link in Timer preferences, with no sign-in first. A link may name any whole number of minutes from 1 up for either period, written in digits, such as `/timer/52/7/START_MS` for 52 minutes of work and a 7-minute break, where `START_MS` is the start in milliseconds since the Unix epoch; leading zeros are allowed, so `05` means 5. Such a timer runs, plays its sounds and copies its link like one with the menus' lengths. A link that doesn't name a timer, such as one with a missing part, a length of 0, a length that isn't all digits (such as `-5`, `2.5` or `ten`), a length too long for the timer to work out, or a start more than a minute ahead of their clock, says so and offers the way to set up a timer, with no countdown. Opening a link changes no one else's timer.
 - **Next:**
   - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): follow the cycle.
   - [`use_case_timer_return_to_setup`](#use_case_timer_return_to_setup): leave it for another schedule.
@@ -34,7 +34,7 @@ The conventions for these cases are in [the index](README.md#conventions). The T
   - They open Timer, choose the lengths and choose Join global timer.
 - **Outcome:** they join the schedule that everyone choosing the same lengths shares, which started at the Unix epoch, so they may join partway through work or a break. The setup page explains this beside the button. Joining restarts nothing, and different lengths make a different global schedule.
 - **Next:**
-  - [`use_case_timer_see_others`](#use_case_timer_see_others): see who else follows it.
+  - [`use_case_timer_follow_cycle`](#use_case_timer_follow_cycle): follow the cycle.
 
 ## use_case_timer_follow_cycle
 
@@ -46,16 +46,6 @@ The conventions for these cases are in [the index](README.md#conventions). The T
 - **Next:**
   - [`use_case_timer_return_to_setup`](#use_case_timer_return_to_setup): change the timer.
   - [`use_case_choose_sounds`](appearance.md#use_case_choose_sounds): switch the timer's sounds off or on.
-
-## use_case_timer_see_others
-
-- **Intent:** Know that others are following the same schedule.
-- **Prerequisites:** an open timer ([`use_case_timer_start`](#use_case_timer_start), [`use_case_timer_join_link`](#use_case_timer_join_link) or [`use_case_timer_join_global`](#use_case_timer_join_global)), opened while signed in.
-- **Steps:**
-  - They read the count, such as 3 others here, at the right of the bar with the page's trail.
-- **Outcome:** the count is of other signed-in accounts that had this exact schedule open in the last 2 minutes. A signed-out visitor is not counted and sees no count. An open timer reports every minute and as its tab comes back into view. An account counts once however many tabs or devices it has open, and the user never counts themselves. The count names no one and shows no quest. When a report fails the count says it is unavailable, never a stale number or a made-up zero, and the timer keeps running; the next report that succeeds shows the count again.
-- **Next:**
-  - [`use_case_timer_join_link`](#use_case_timer_join_link): share the link with someone else.
 
 ## use_case_timer_return_to_setup
 

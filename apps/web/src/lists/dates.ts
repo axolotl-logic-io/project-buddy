@@ -102,8 +102,15 @@ function splitPast<Item extends { readonly day: LocalDate | null }>(
   items: readonly Item[],
   today: LocalDate,
 ): { readonly past: Item[]; readonly coming: Item[] } {
-  const past = items.filter(({ day }) => day !== null && isPast(day, today));
-  const coming = items.filter((item) => !past.includes(item));
+  const past: Item[] = [];
+  const coming: Item[] = [];
+  for (const item of items) {
+    if (item.day !== null && isPast(item.day, today)) {
+      past.push(item);
+    } else {
+      coming.push(item);
+    }
+  }
   return { past, coming };
 }
 

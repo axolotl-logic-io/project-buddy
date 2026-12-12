@@ -22,12 +22,6 @@ const LIST_ITEM_CHANGE = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("undo"), version: z.number().int().positive() }),
   z.object({ kind: z.literal("redo"), version: z.number().int().positive() }),
-  // A task made recurring with a cadence, or one-off with none.
-  z.object({
-    kind: z.literal("recurring"),
-    id: LIST_ITEM_ID,
-    cadence: z.enum(CADENCES).nullable(),
-  }),
   // A text edit can also set a task's cadence. Omit it to keep the cadence.
   z.object({
     kind: z.literal("edit"),
@@ -79,8 +73,16 @@ const LIST_CHANGE_REQUEST = z.object({
   change: LIST_ITEM_CHANGE,
 });
 type ListChangeRequest = z.infer<typeof LIST_CHANGE_REQUEST>;
+type ListHistoryRequest = Pick<ListChangeRequest, "questId" | "listId"> & {
+  readonly change: Extract<ListItemChange, { kind: "undo" | "redo" }>;
+};
 
-export type { ListChangeRequest, ListItemChange, ListItemId };
+export type {
+  ListChangeRequest,
+  ListHistoryRequest,
+  ListItemChange,
+  ListItemId,
+};
 export {
   LIST_CHANGE_REQUEST,
   LIST_ITEM_CHANGE,

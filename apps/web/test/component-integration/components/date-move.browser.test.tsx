@@ -21,6 +21,7 @@ import { holdAction } from "../../support/hold-action-test-kit.ts";
 import { questIdFixture } from "../../support/id-fixtures.ts";
 import { chooseOption } from "../../support/stable/combobox.browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 
 const QUEST_ID = questIdFixture();
 const TODAY = "2026-11-30";
@@ -136,7 +137,7 @@ describe("date move", () => {
         },
       ]);
 
-      move.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+      move.answer(savedWithHistory(QUEST_ID, IDEAS.id, IDEAS.version + 1));
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect
@@ -181,7 +182,7 @@ describe("date move", () => {
 
       await expect(retry.called).resolves.toStrictEqual(request);
 
-      retry.answer({ kind: "saved", undoVersion: IDEAS.version + 1 });
+      retry.answer(savedWithHistory(QUEST_ID, IDEAS.id, IDEAS.version + 1));
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect
@@ -236,7 +237,9 @@ describe("date move", () => {
         },
       ]);
 
-      move.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+      move.answer(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
 
       await expect
         .element(
@@ -351,9 +354,8 @@ describe("date move", () => {
       ]);
 
       retry.answer({
-        kind: "saved",
+        ...savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
         message: LISTS_COPY.movedHere(BIRTHDAYS.name),
-        undoVersion: DEADLINES.version + 1,
       });
 
       await expect.element(moveDialog).not.toBeInTheDocument();

@@ -29,6 +29,7 @@ import {
   setViewport,
 } from "../../support/stable/browser.ts";
 import { named } from "../../support/stable/named.ts";
+import { savedWithHistory } from "../lists/saved-list-change.ts";
 import { applyTheme } from "../themes/theme-test-kit.ts";
 
 const QUEST_ID = questIdFixture();
@@ -324,7 +325,9 @@ describe("date list page", () => {
         change: { kind: "add", text: "Abstract due", day: "2026-12-03" },
       });
 
-      add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+      add.answer(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(searchBox).toHaveValue("");
@@ -347,10 +350,9 @@ describe("date list page", () => {
       await searchBox.fill("Lab meeting");
       await addButton.click();
       await dayButton("2026-11-20").click();
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        undoVersion: DEADLINES.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
       await dialog.getByRole(...named("button", DATES_COPY.dialog.add)).click();
 
       await expect.element(dialog).not.toBeInTheDocument();
@@ -453,10 +455,9 @@ describe("date list page", () => {
 
       await userEvent.keyboard("{ArrowRight}");
       await userEvent.keyboard("{Enter}");
-      vi.mocked(changeListItemAction).mockResolvedValueOnce({
-        kind: "saved",
-        undoVersion: DEADLINES.version + 1,
-      });
+      vi.mocked(changeListItemAction).mockResolvedValueOnce(
+        savedWithHistory(QUEST_ID, DEADLINES.id, DEADLINES.version + 1),
+      );
       await change
         .getByRole(...named("button", DATES_COPY.dialog.save))
         .click();

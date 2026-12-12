@@ -174,35 +174,34 @@ function CitationDetails({
   readonly remove: () => void;
   readonly replace: () => void;
 }): JSX.Element {
-  const [text, setText] = useState(citation.text);
-  const [edited, setEdited] = useState(false);
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const text = draft ?? citation.text;
   const [invalid, setInvalid] = useState(false);
   const id = useId();
   const hint = `${id}-hint`;
   const submit = useCallback(
     (event: SubmitEvent<HTMLFormElement>): void => {
       event.preventDefault();
-      if (edited === false) {
+      if (draft === undefined) {
         done(citation.ownText);
         return;
       }
-      if (text.trim() === "") {
+      if (draft.trim() === "") {
         done(null);
         return;
       }
-      const own = CITATION_TEXT.safeParse(text).data;
+      const own = CITATION_TEXT.safeParse(draft).data;
       if (own === undefined) {
         setInvalid(true);
       } else {
         done(own);
       }
     },
-    [citation.ownText, done, edited, text],
+    [citation.ownText, done, draft],
   );
   const change = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     setInvalid(false);
-    setEdited(true);
-    setText(event.currentTarget.value);
+    setDraft(event.currentTarget.value);
   }, []);
   return (
     <form className="wrap-anywhere grid min-w-0 gap-3" onSubmit={submit}>

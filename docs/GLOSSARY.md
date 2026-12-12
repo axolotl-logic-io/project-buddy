@@ -176,10 +176,6 @@ What a [monster](#monster) costs the user when a recurring task's period ends un
 
 A recurring check-off restores 3 health, up to 100, to the quest owner and members at the time of the check-off. Unchecking the task takes back the healing from everyone who received it and the experience from whoever checked it off. [Health use case](../apps/web/use-cases/health.md#use_case_health)
 
-### Activity Log
-
-The page under Home that lists each event and attack since the user's health began. It shows the health and experience changes, starts and results of fights, check-offs that hit a monster, and each day's starting and ending totals. Its days use the user's time zone. Tonight shows damage still at stake for tasks in a fight at their next midnight. [Activity Log use case](../apps/web/use-cases/health.md#use_case_activity_log)
-
 ## Monsters and fights
 
 ### Badlands
@@ -216,7 +212,7 @@ A decorative drawing in the corner of a monster's medallion or Fight card portra
 
 ### Fight
 
-An encounter with one monster. Current fights are solo Badlands fights. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, the user flees or is defeated, or an earlier timed fight reaches its deadline. Historical quest fights remain in saved outcomes and are still readable in the Activity Log and Bestiary.
+An encounter with one monster. Current fights are solo Badlands fights. Starting a fight needs work in scope that can hit that monster. The stat sheet determines how the fighter and monster deal damage. The fight ends when the monster is slain, the user flees or is defeated, or an earlier timed fight reaches its deadline. The Bestiary includes Slayings from historical quest fights.
 
 ### Fight deadline
 
@@ -224,7 +220,7 @@ The moment a historical timed [Fight](#fight) expires if the monster is still st
 
 ### Fight result
 
-How the user's latest fight ended: **Slain**, **Defeated**, **Fled** or **Escaped**. The Fight card shows it in the monster's place with a sentence about how it ended, the experience and health it changed and the next thing the user can do. A quest's Fight card shows the quest fight's result and, when the user left it early, their own outcome. It comes from the same events as the Activity Log, so unchecking a task can change it. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
+How the user's latest fight ended: **Slain**, **Defeated**, **Fled** or **Escaped**. The Fight card shows it in the monster's place with a sentence about how it ended, the experience and health it changed and the next thing the user can do. A quest's Fight card shows the quest fight's result and, when the user left it early, their own outcome. Unchecking a task can change the result. [Slay a monster use case](../apps/web/use-cases/fights.md#use_case_slay_monster)
 
 ### Fighter
 
@@ -275,10 +271,6 @@ A shared schedule with a common fixed start at the Unix epoch. Signed-in users w
 ### Header timer
 
 The global timer's phase and time remaining in the site's header, on every page, while this browser follows the global timer. When the user has an essay, it also shows the current [sprint](ESSAY-GLOSSARY.md#sprint)'s words. It links to the Timer page, where the user can stop following. [Header timer use case](../apps/web/use-cases/timer.md#use_case_timer_header)
-
-### Timer presence
-
-The count of other signed-in accounts recently following the same schedule. The count treats multiple tabs or devices on one account as one and displays no names. [Timer presence use case](../apps/web/use-cases/timer.md#use_case_timer_see_others)
 
 ## Sounds
 

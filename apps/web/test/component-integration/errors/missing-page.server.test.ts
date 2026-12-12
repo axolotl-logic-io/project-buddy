@@ -14,7 +14,7 @@ describe("missing pages", () => {
     const quest = await testData(user).quest();
     await signIn(user);
 
-    expect(await questShowsNotFound(crypto.randomUUID())).toBe(true);
+    await expect(questShowsNotFound(crypto.randomUUID())).resolves.toBe(true);
 
     await expect(listQuests(user.id)).resolves.toStrictEqual([quest]);
   });

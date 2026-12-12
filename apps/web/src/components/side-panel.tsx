@@ -48,20 +48,6 @@ function containDrawerFocus(event: KeyboardEvent<HTMLDialogElement>): void {
   }
 }
 
-function onBackdrop(event: MouseEvent<HTMLDialogElement>): boolean {
-  const dialog = event.currentTarget;
-  if (event.target !== dialog || !dialog.matches(":modal")) {
-    return false;
-  }
-  const { left, right, top, bottom } = dialog.getBoundingClientRect();
-  return (
-    event.clientX < left ||
-    event.clientX > right ||
-    event.clientY < top ||
-    event.clientY > bottom
-  );
-}
-
 type IconName = Parameters<typeof Icon>[0]["name"];
 
 // A controlled side panel, which opens like a drawer: a tab at the screen's
@@ -107,6 +93,10 @@ function SidePanel({
   const panelId = useId();
   const closeId = `${panelId}-close`;
   const titleId = useId();
+  let closedBy: "any" | "closerequest" = "any";
+  if (wide) {
+    closedBy = "closerequest";
+  }
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const focusOnChangeRef = useRef<"trigger" | "close" | undefined>(undefined);
@@ -174,14 +164,6 @@ function SidePanel({
     (event: SyntheticEvent<HTMLDialogElement>): void => {
       if (event.target === event.currentTarget) {
         event.preventDefault();
-        collapse();
-      }
-    },
-    [collapse],
-  );
-  const closeFromBackdrop = useCallback(
-    (event: MouseEvent<HTMLDialogElement>): void => {
-      if (onBackdrop(event)) {
         collapse();
       }
     },
@@ -257,12 +239,11 @@ function SidePanel({
         className={`side-panel bg-(image:--panel-decoration) motion-safe:data-slides:panel-sliding motion-safe:data-slides:not-open:panel-closing fixed start-0 end-auto top-0 m-0 h-dvh max-h-none w-side-panel max-w-none overflow-visible border-line border-e bg-(--side-panel-surface) p-0 text-foreground shadow-raised backdrop:bg-transparent data-[side=right]:start-auto data-[side=right]:end-0 data-[side=right]:border-s data-[side=right]:border-e-0 motion-safe:data-slides:not-open:data-[side=left]:translate-x-panel-left motion-safe:data-slides:not-open:data-[side=right]:translate-x-panel-right motion-safe:data-slides:not-open:invisible motion-safe:data-slides:not-open:block [:root:has(&:modal)]:overflow-hidden ${className}`}
         data-side-panel=""
         data-side-panel-kind={kind}
-        closedby="closerequest"
+        closedby={closedBy}
         data-side={side}
         data-settling={settling}
         id={panelId}
         onCancel={cancel}
-        onClick={closeFromBackdrop}
         onClose={syncClosed}
         onKeyDown={containDrawerFocus}
         ref={dialogRef}

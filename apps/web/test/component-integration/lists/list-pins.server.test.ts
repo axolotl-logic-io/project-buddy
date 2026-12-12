@@ -75,6 +75,7 @@ describe("use_case_pin_lists", () => {
     const owner = await testUser();
     const { quest, tasks, ideas, quotes, dates } = await questOfFour(owner);
     const all = [tasks, ideas, quotes, dates];
+
     await expect(pinnedNames(owner, quest, all)).resolves.toStrictEqual([
       tasks.name,
     ]);

@@ -370,7 +370,6 @@
   );
   --border-width-log-heading: 1.5px;
   --spacing-log-cell: 0.4375rem;
-  --text-activity-log: 0.9375rem;
   --content-log-date: "· ";
   --background-image-radio-dot: radial-gradient(
     circle,

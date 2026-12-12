@@ -15,15 +15,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { saveTimeZone, type User } from "@/accounts/users-store.ts";
-import { longWeekdayOf, periodName } from "@/components/calendar-days.ts";
+import { periodName } from "@/components/calendar-days.ts";
 import { getDb } from "@/db/client.ts";
 import { listItems } from "@/db/tables/lists.ts";
 import { questMembers } from "@/db/tables/quest-members.ts";
 import { EVENT_KIND_WEIGHTS } from "@/experience/experience.ts";
 import { readExperience } from "@/experience/experience-store.ts";
 import { HEALING } from "@/health/health.ts";
-import { writeListContents } from "@/lists/list-item-store.ts";
-import { readLists } from "@/lists/list-store.ts";
 import type { Quest } from "@/quests/store.ts";
 import { HOME_PATH } from "@/routes.ts";
 import { markTaskPeriod } from "@/streaks/streak-store.ts";
@@ -33,17 +31,15 @@ import {
   localDate,
   startOfDate,
 } from "@/streaks/streaks.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { HEALTH_COPY } from "@/ui/copy/health.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
 import { SNOOZE_IMP } from "../support/fights-test-kit.ts";
 import { test } from "../support/playwright/fixtures.ts";
 import { logIn } from "../support/playwright/log-in.ts";
 import { addMember } from "../support/quests/quest-members-test-kit.ts";
-import { containing, named } from "../support/stable/named.ts";
-import { click, open } from "../support/stable/playwright.ts";
+import { named } from "../support/stable/named.ts";
+import { click } from "../support/stable/playwright.ts";
 import {
   noonZone,
   testDatabaseTime,
@@ -51,7 +47,6 @@ import {
 import type { TestData } from "../support/test-database/data-test-kit.ts";
 import { seedFight } from "../support/test-database/fight-test-kit.ts";
 
-const ACTIVITY_LOG_PATH = "/activity-log";
 // The Background's health before yesterday's damage.
 const WORN = 70;
 // The days since the user's health began, each of which Floss missed.
@@ -77,21 +72,11 @@ async function morning(owner: User, testData: TestData): Promise<Morning> {
     throw new Error(`The time zone ${timeZone} was not saved`);
   }
   const quest = await testData.quest("Morning");
-  const floss = await testData.task(quest, "Floss");
-  const stretch = await testData.task(quest, "Stretch");
-  const [tasks] = await readLists(owner.id, quest.id);
-  if (tasks === undefined || stretch.taskNumber === null) {
+  const floss = await testData.task(quest, "Floss", "daily");
+  const stretch = await testData.task(quest, "Stretch", "daily");
+  if (stretch.taskNumber === null) {
     throw new Error("The starting lists were not saved");
   }
-  await Promise.all(
-    [floss, stretch].map(({ id }) =>
-      writeListContents(owner.id, quest.id, tasks.id, {
-        kind: "recurring",
-        id,
-        cadence: "daily",
-      }),
-    ),
-  );
   const today = localDate(now, timeZone);
   const healthSince = startOfDate(addDays(today, -DAYS_OF_HEALTH), timeZone);
   const db = getDb();
@@ -139,19 +124,8 @@ function stretchSquare(page: Page, { today }: Morning): Locator {
   );
 }
 
-// The Activity Log's table for a day, by its heading's weekday.
-function logDay(page: Page, date: LocalDate): Locator {
-  return page.getByRole(
-    ...named("table", new RegExp(`^${longWeekdayOf(date)}`, "u")),
-  );
-}
-
-function logRow(table: Locator, text: string): Locator {
-  return table.getByRole("row").filter({ hasText: text });
-}
-
 test.describe("use_case_health", () => {
-  test("the Activity Log places a late hit before midnight", async ({
+  test("a late check-off restores health and earns experience", async ({
     account,
     page,
     testData,
@@ -166,11 +140,6 @@ test.describe("use_case_health", () => {
     await expect(experienceShown(page, experience)).toBeVisible();
 
     await click(stretchSquare(page, setup));
-    const dailies = page.getByRole(
-      ...named("region", CADENCE_COPY.words("daily").heading),
-    );
-    await expect(dailies.getByRole("status")).toHaveText(LISTS_COPY.checkedOff);
-
     await expect(healthBar(page)).toHaveAttribute(
       "value",
       String(WORN + HEALING),
@@ -178,31 +147,10 @@ test.describe("use_case_health", () => {
     await expect(
       experienceShown(page, experience + EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
-
-    await open(page, ACTIVITY_LOG_PATH);
-    const yesterday = logDay(page, addDays(setup.today, -1));
-    const midnight = logRow(
-      yesterday,
-      ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name),
+    const dailies = page.getByRole(
+      ...named("region", CADENCE_COPY.words("daily").heading),
     );
-    await expect(midnight).toContainText("Floss");
-    await expect(midnight).not.toContainText("Stretch");
-    const checkOffRow = logRow(
-      yesterday,
-      `${ACTIVITY_LOG_COPY.checkedOff}Stretch`,
-    );
-    await expect(checkOffRow).toContainText(
-      ACTIVITY_LOG_COPY.madeOn(periodName("daily", setup.today)),
-    );
-    await expect(checkOffRow).toContainText(
-      ACTIVITY_LOG_COPY.hit(SNOOZE_IMP.name),
-    );
-    const today = page.getByRole(
-      ...named("table", containing(ACTIVITY_LOG_COPY.today)),
-    );
-    await expect(
-      logRow(today, `${ACTIVITY_LOG_COPY.healedBy}Stretch`),
-    ).toBeVisible();
+    await expect(dailies.getByRole("status")).toBeEmpty();
   });
 
   test("unchecking the late check-off brings the damage back", async ({
@@ -215,7 +163,7 @@ test.describe("use_case_health", () => {
       account.id,
       setup.quest.id,
       {
-        localDate: addDays(setup.today, -1),
+        date: addDays(setup.today, -1),
         number: setup.stretchNumber,
         done: true,
       },
@@ -242,14 +190,6 @@ test.describe("use_case_health", () => {
     await expect(
       experienceShown(page, experience - EVENT_KIND_WEIGHTS["checking-off"]),
     ).toBeVisible();
-    await open(page, ACTIVITY_LOG_PATH);
-    const yesterday = logDay(page, addDays(setup.today, -1));
-    await expect(
-      logRow(yesterday, ACTIVITY_LOG_COPY.attacked(SNOOZE_IMP.name)),
-    ).toContainText("Floss, Stretch");
-    await expect(
-      logRow(yesterday, ACTIVITY_LOG_COPY.checkedOff),
-    ).not.toBeAttached();
   });
 
   test("a member's late check-off undoes the damage and heals everyone", async ({

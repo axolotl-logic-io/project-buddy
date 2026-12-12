@@ -581,7 +581,7 @@ describe("use_case_remove_quest_member", () => {
 
     await expect(getQuest(member.id, first.id)).resolves.toBeUndefined();
 
-    expect(await questShowsNotFound(first.id)).toBe(true);
+    await expect(questShowsNotFound(first.id)).resolves.toBe(true);
   });
 });
 

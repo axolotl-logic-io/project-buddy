@@ -115,11 +115,15 @@ function QuickAddForm({
   readonly questId: string;
   readonly saveAction: SaveQuickAdd;
 }): JSX.Element {
-  const [chosenId, setChosenId] = useState(questId);
-  const [listId, setListId] = useState(
-    () => quests.find((quest) => quest.id === questId)?.lists[0]?.id ?? "",
+  const [selectedQuest, setSelectedQuest] = useState<string | undefined>(
+    undefined,
   );
+  const [selectedList, setSelectedList] = useState<string | undefined>(
+    undefined,
+  );
+  const chosenId = selectedQuest ?? questId;
   const chosen = quests.find(({ id }) => id === chosenId);
+  const listId = selectedList ?? chosen?.lists.at(0)?.id ?? "";
   const chosenList = chosen?.lists.find(({ id }) => id === listId);
   const today = chosen?.today;
   const listType = chosenList?.type;
@@ -128,13 +132,10 @@ function QuickAddForm({
   const [checkedOff, setCheckedOff] = useState<boolean>(false);
   const addsCheckedOff = checkedOff && chosenList?.type === "task";
   const { run, status } = useQuestAction(saveAction, QUICK_ADD_COPY.failed);
-  const chooseQuest = useCallback(
-    (id: string): void => {
-      setChosenId(id);
-      setListId(quests.find((each) => each.id === id)?.lists[0]?.id ?? "");
-    },
-    [quests],
-  );
+  const chooseQuest = useCallback((id: string): void => {
+    setSelectedQuest(id);
+    setSelectedList(undefined);
+  }, []);
   const changeCheckedOff = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
       setCheckedOff(event.target.checked);
@@ -197,7 +198,7 @@ function QuickAddForm({
             label={QUICK_ADD_COPY.listLabel}
             name="listId"
             value={listId}
-            onValueChange={setListId}
+            onValueChange={setSelectedList}
             options={(chosen?.lists ?? []).map(({ id, name, type }) => ({
               value: id,
               label: name,

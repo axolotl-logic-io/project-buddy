@@ -39,6 +39,6 @@ describe("use_case_open_quest", () => {
     const { otherData } = await twoUsers();
     const foreign = await otherData.quest("Private den");
 
-    expect(await questShowsNotFound(foreign.id)).toBe(true);
+    await expect(questShowsNotFound(foreign.id)).resolves.toBe(true);
   });
 });

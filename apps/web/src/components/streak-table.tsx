@@ -7,36 +7,26 @@ import {
   useCallback,
   useId,
   useOptimistic,
-  useRef,
   useState,
 } from "react";
 
-import { reportAsyncEventFailure } from "@/components/async-event.ts";
 import { periodName } from "@/components/calendar-days.ts";
 import { PeriodHeading } from "@/components/date-heading.tsx";
 import { HomeImprintAdd } from "@/components/imprint-composer.tsx";
-import type { ImprintDraft, Refuse } from "@/components/imprint-draft.ts";
+import { ListChangeNotice } from "@/components/list-change-notice.tsx";
 import { useListChangeAction } from "@/components/list-changes.ts";
 import { SectionRule } from "@/components/section-rule.tsx";
 import { STREAKS_ID } from "@/components/streaks-id.ts";
-import { Button } from "@/components/ui/button.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { CheckSquare } from "@/components/ui/check-square.tsx";
-import { Alert, FormStatus } from "@/components/ui/form-message.tsx";
 import { Icon } from "@/components/ui/icon.tsx";
-import { NoticeSlot } from "@/components/ui/notice-slot.tsx";
 import { Heading, TextLink } from "@/components/ui/typography.tsx";
 import { useBrowserToday } from "@/components/use-browser-today.ts";
 import { useSettling } from "@/components/use-hydrated.ts";
 import { useQuestAction } from "@/components/use-quest-action.ts";
 import type { QuestId } from "@/ids.ts";
-import type { ListItemChange } from "@/lists/list-item.ts";
-import { changeListItemAction } from "@/lists/list-item-actions.ts";
 import { markTaskPeriodAction } from "@/streaks/streak-actions.ts";
-import type {
-  StreakTaskList,
-  StreakTaskLists,
-} from "@/streaks/streak-add-store.ts";
+import type { StreakTaskLists } from "@/streaks/streak-add-store.ts";
 import type { StreakQuest } from "@/streaks/streak-store.ts";
 import {
   CADENCES,
@@ -54,14 +44,6 @@ import {
 import { CADENCE_COPY } from "@/ui/copy/cadence.ts";
 import { formatCount } from "@/ui/copy/count.ts";
 import { HOME_COPY } from "@/ui/copy/home.ts";
-import { LISTS_COPY } from "@/ui/copy/lists.ts";
-
-type AddTask = (
-  list: StreakTaskList,
-  draft: ImprintDraft,
-  refuse: Refuse,
-  section: Cadence,
-) => Promise<boolean>;
 
 // The marks a square can be checked or unchecked on: every period up to the
 // quest's current one, before the task was added too.
@@ -120,12 +102,12 @@ function Square({
   readonly date: LocalDate;
   readonly mark: DayMark;
   readonly current: boolean;
-  readonly onMark: (change: Mark) => void;
+  readonly onMark: (change: Mark, cadence: Cadence) => void;
 }): JSX.Element {
   const done = mark === "done";
   const toggle = useCallback((): void => {
-    onMark({ questId, number, date, done: !done });
-  }, [onMark, questId, number, date, done]);
+    onMark({ questId, number, date, done: !done }, cadence);
+  }, [onMark, questId, number, date, done, cadence]);
   const period = periodName(cadence, date);
   let square = (
     <CheckSquare mark={STREAK_MARK_STYLE[mark]}>
@@ -174,7 +156,7 @@ function QuestRows({
   readonly entry: StreakQuest;
   readonly cadence: Cadence;
   readonly dates: readonly LocalDate[];
-  readonly onMark: (change: Mark) => void;
+  readonly onMark: (change: Mark, cadence: Cadence) => void;
 }): JSX.Element {
   const { quest, history, tasks } = entry;
   const lengths = streakLengths(history, tasks);
@@ -241,31 +223,17 @@ function CadenceTable({
   cadence,
   quests,
   today,
-  taskLists,
-  busy,
-  notice,
-  onAdd,
+  children,
   onMark,
 }: {
   readonly cadence: Cadence;
   readonly quests: readonly StreakQuest[];
   readonly today: string;
-  readonly taskLists: StreakTaskLists;
-  readonly busy: boolean;
-  readonly notice: ReactNode;
-  readonly onAdd: AddTask;
-  readonly onMark: (change: Mark) => void;
+  readonly children: ReactNode;
+  readonly onMark: (change: Mark, cadence: Cadence) => void;
 }): JSX.Element {
   const headingId = useId();
   const { heading, starts } = CADENCE_COPY.words(cadence);
-  const add = useCallback(
-    (
-      list: StreakTaskList,
-      draft: ImprintDraft,
-      refuse: Refuse,
-    ): Promise<boolean> => onAdd(list, draft, refuse, cadence),
-    [cadence, onAdd],
-  );
   const dates = sharedPeriods(
     quests.map(({ history }) => history.today),
     cadence,
@@ -320,17 +288,7 @@ function CadenceTable({
         </table>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <HomeImprintAdd
-          title={HOME_COPY.addTask(cadence)}
-          field={{ label: HOME_COPY.taskField }}
-          type="task"
-          choices={taskLists.choices}
-          defaultList={taskLists.defaults[cadence]}
-          defaultCadence={cadence}
-          busy={busy}
-          onAdd={add}
-        />
-        {notice}
+        {children}
       </div>
     </Card>
   );
@@ -369,79 +327,28 @@ function StreakTable({
   const today = useBrowserToday();
   // Today, in the browser's time zone, is known once hydrated.
   const settling = useSettling();
-  const { start: startCheck, ...check } = useQuestAction(changeListItemAction);
-  const { start: startRecord, ...record } =
-    useQuestAction(markTaskPeriodAction);
-  const { run, historyAction, busy, ...add } = useListChangeAction();
+  const { start, ...mark } = useQuestAction(markTaskPeriodAction);
+  const add = useListChangeAction();
   const [latest, setLatest] = useState<{
-    readonly kind: "add" | "check" | "record";
+    readonly kind: "add" | "mark";
     readonly cadence: Cadence;
   } | null>(null);
-  const noticesRef = useRef<HTMLDivElement>(null);
-  const onAdd = useCallback(
-    (
-      { questId, questName, id, name }: StreakTaskList,
-      { text, cadence }: ImprintDraft,
-      formProblem: Refuse,
-      section: Cadence,
-    ): Promise<boolean> => {
-      setLatest({ kind: "add", cadence: section });
-      return run(
-        { questId, listId: id, change: { kind: "add", text, cadence } },
-        {
-          formProblem,
-          savedStatus: HOME_COPY.taskAdded(text, questName, name),
-        },
-      );
-    },
-    [run],
-  );
-  const reverse = useCallback((): void => {
-    noticesRef.current?.focus();
-    reportAsyncEventFailure(historyAction?.run());
-  }, [historyAction]);
+  const onAdding = useCallback((cadence: Cadence): void => {
+    setLatest({ kind: "add", cadence });
+  }, []);
   const onMark = useCallback(
-    (change: Mark): void => {
-      const entry = quests.find(({ quest }) => quest.id === change.questId);
-      const task = entry?.tasks.find(({ number }) => number === change.number);
-      if (entry === undefined || task === undefined) {
-        return;
-      }
-      function show(): void {
-        showMark(change);
-      }
-      const checked: ListItemChange = {
-        kind: "check",
-        id: task.id,
-        checkedOff: change.done,
-      };
-      const status = LISTS_COPY.changed(checked, "task");
-      if (
-        periodOf(change.date, task.cadence) ===
-        periodOf(entry.history.today, task.cadence)
-      ) {
-        setLatest({ kind: "check", cadence: task.cadence });
-        startCheck(
-          { questId: change.questId, listId: task.listId, change: checked },
-          { status, show },
-        );
-        return;
-      }
-      setLatest({ kind: "record", cadence: task.cadence });
-      startRecord(
-        {
-          questId: change.questId,
-          localDate: change.date,
-          number: change.number,
-          done: change.done,
+    (change: Mark, cadence: Cadence): void => {
+      setLatest({ kind: "mark", cadence });
+      start(change, {
+        show: () => {
+          showMark(change);
         },
-        { savedStatus: status, show },
-      );
+      });
     },
-    [quests, showMark, startCheck, startRecord],
+    [showMark, start],
   );
 
-  const feedback = { add, check, record };
+  const feedback = { add, mark };
   return (
     <div
       className="@container flex flex-col gap-3"
@@ -450,53 +357,25 @@ function StreakTable({
     >
       {CADENCES.flatMap((cadence, index) => {
         let kind: keyof typeof feedback | undefined;
-        if (latest !== null && latest.cadence === cadence) {
-          ({ kind } = latest);
-        }
         let notice: (typeof feedback)[keyof typeof feedback] | undefined;
-        if (kind !== undefined) {
+        if (latest?.cadence === cadence) {
+          ({ kind } = latest);
           notice = feedback[kind];
-        }
-        let focusRef: typeof noticesRef | undefined;
-        if (kind === "add") {
-          focusRef = noticesRef;
         }
         const table = (
           <CadenceTable
-            busy={busy}
             cadence={cadence}
             key={cadence}
-            notice={
-              <NoticeSlot fresh={kind ?? ""}>
-                <div ref={focusRef} tabIndex={-1}>
-                  <FormStatus
-                    actions={
-                      kind === "add" &&
-                      historyAction !== undefined && (
-                        <Button
-                          variant="secondary"
-                          onClick={reverse}
-                          disabled={busy}
-                        >
-                          {LISTS_COPY[historyAction.kind]}
-                        </Button>
-                      )
-                    }
-                  >
-                    {notice?.status}
-                  </FormStatus>
-                  {notice?.problem !== undefined && (
-                    <Alert>{notice.problem}</Alert>
-                  )}
-                </div>
-              </NoticeSlot>
-            }
-            onAdd={onAdd}
             onMark={onMark}
             quests={questsOf(shown, cadence)}
-            taskLists={taskLists}
             today={today}
-          />
+          >
+            <HomeImprintAdd
+              action={add}
+              destination={{ lists: taskLists, cadence, onAdding }}
+            />
+            <ListChangeNotice feedback={notice} fresh={kind} />
+          </CadenceTable>
         );
         if (index === 0) {
           return [table];

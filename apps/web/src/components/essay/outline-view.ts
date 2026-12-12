@@ -1,6 +1,7 @@
 import type { TreeEdge } from "@/components/ui/placement-types.ts";
 import {
   type Destination,
+  moveOutline,
   type NodeId,
   type OutlineNode,
   outlineBranch,
@@ -99,21 +100,14 @@ function movePreview(
   id: NodeId,
   to: Destination,
 ): readonly OutlineNode[] {
-  const node = nodes.find((each) => each.id === id);
-  if (node === undefined || to.before === id) {
-    return nodes;
+  const move = moveOutline(nodes, id, to);
+  if (typeof move !== "string") {
+    const ordered = outlineBranch(outlineChildren(move), null);
+    if (ordered.length === nodes.length) {
+      return ordered;
+    }
   }
-  const rest = nodes.filter((each) => each.id !== id);
-  let index = rest.findIndex((each) => each.id === to.before);
-  if (index < 0) {
-    index = rest.length;
-  }
-  rest.splice(index, 0, { ...node, parentId: to.parentId });
-  const ordered = outlineBranch(outlineChildren(rest), null);
-  if (ordered.length !== nodes.length) {
-    return nodes;
-  }
-  return ordered;
+  return nodes;
 }
 
 export type { OutlineDialogMode, OutlineRow };

@@ -2,7 +2,16 @@
 
 import { ArrowRight, Feather } from "lucide-react";
 import Link from "next/link";
-import { type JSX, use, useCallback, useId, useRef, useState } from "react";
+import {
+  type JSX,
+  type ReactNode,
+  type RefObject,
+  use,
+  useCallback,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { FightBlockers } from "@/components/fight-blockers.tsx";
 import { MONSTER_NAME_CLASSES } from "@/components/fight-classes.ts";
 import { FightTimeLeft } from "@/components/fight-time-left.tsx";
@@ -218,54 +227,156 @@ interface FightCardProps {
   readonly onHome?: boolean;
 }
 
-function FightCardContents({
-  view: { fight, result, work, atStake, blockers },
-  quest,
-  onHome = false,
-}: FightCardProps): JSX.Element | null {
-  const follow = use(QuestPanelNavigationContext);
-  const headingId = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const [undoFight, setUndoFight] = useState<
-    | {
-        readonly id: FightId;
-        readonly quest: QuestId | undefined;
-      }
-    | undefined
-  >(undefined);
+function FightScope({
+  here,
+  hasResult,
+  work,
+  blockers,
+}: Pick<FightView, "work" | "blockers"> & {
+  readonly hasResult: boolean;
+  readonly here: string | undefined;
+}): JSX.Element {
+  return (
+    <>
+      {!hasResult && blockers.length > 0 && (
+        <p className="mt-1 mb-2.5 text-sm">{FIGHTS_COPY.emptyQuestFight}</p>
+      )}
+      {blockers.length > 0 && <FightBlockers blockers={blockers} here={here} />}
+      {blockers.length === 0 && !hasResult && (
+        <p className="mt-1 mb-2.5 text-sm">{FIGHTS_COPY.scopePreview(work)}</p>
+      )}
+    </>
+  );
+}
+
+function CurrentFightDetails({
+  onHome,
+  here,
+  fight,
+  atStake,
+  blockers,
+}: Pick<FightView, "atStake" | "blockers"> & {
+  readonly fight: FightInProgress;
+  readonly onHome: boolean;
+  readonly here: string | undefined;
+}): JSX.Element {
+  const { monster, participating } = fight;
+  return (
+    <>
+      {fight.quest !== undefined && (
+        <p className="wrap-anywhere mb-2 text-muted text-sm">
+          {FIGHTS_COPY.fighters(fight.fighters)}
+        </p>
+      )}
+      {onHome === false && participating === true && (
+        <FightToday atStake={atStake} fight={fight} />
+      )}
+      {onHome === false && (
+        <p className="mt-2 text-muted text-sm">
+          {FIGHTS_COPY.hitBySentence(monster)}
+        </p>
+      )}
+      {!participating && fight.defeated && (
+        <p className="mt-1 mb-2.5 text-sm">
+          {FIGHTS_COPY.defeated(monster.name)}
+        </p>
+      )}
+      {!participating && blockers.length > 0 && (
+        <FightBlockers blockers={blockers} here={here} />
+      )}
+    </>
+  );
+}
+
+function FightPortrait({
+  monster,
+  onHome,
+  showStatSheet,
+  result,
+  canFlee,
+  busy,
+  flee,
+}: {
+  readonly monster: Monster | undefined;
+  readonly onHome: boolean;
+  readonly showStatSheet: boolean;
+  readonly result: boolean;
+  readonly canFlee: boolean;
+  readonly busy: boolean;
+  readonly flee: () => void;
+}): JSX.Element | null {
+  if (monster === undefined) {
+    return null;
+  }
+  let figureLayout = "area-fight-portrait w-fight-portrait";
+  let portraitStyle =
+    "aspect-square rounded-box border border-line bg-background";
+  if (showStatSheet) {
+    figureLayout = "w-fight-illustration";
+    portraitStyle = `min-h-16 flex-1 ${MONSTER_INK}`;
+  } else if (result) {
+    portraitStyle += " text-muted";
+    if (onHome === true) {
+      figureLayout += " max-w-18";
+    }
+  } else {
+    portraitStyle += " text-foreground";
+  }
+  return (
+    <div className={`flex flex-col ${figureLayout}`}>
+      <div
+        className={`has-[+button]:border-(length:--action-line-width) relative w-full p-2.5 has-[+button]:rounded-t-action has-[+button]:rounded-b-none has-[+button]:border-line ${portraitStyle}`}
+        data-testid="fight-portrait"
+      >
+        <MonsterArt monster={monster} />
+        {onHome === false && <MonsterBadge monster={monster} />}
+      </div>
+      {canFlee === true && (
+        <Button
+          className="w-full rounded-t-none border-t-0 px-2 text-sm focus-visible:-outline-offset-2"
+          disabled={busy}
+          onClick={flee}
+          variant="outline"
+        >
+          {FIGHTS_COPY.flee}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface SoloFightActions {
+  readonly undoFight: FightId | undefined;
+  readonly busy: boolean;
+  readonly status: string | undefined;
+  readonly problem: string | undefined;
+  readonly flee: () => void;
+  readonly undo: () => void;
+}
+
+function useSoloFightActions(
+  fight: FightInProgress | undefined,
+  headingRef: RefObject<HTMLHeadingElement | null>,
+): SoloFightActions {
+  const [undoFight, setUndoFight] = useState<FightId | undefined>(undefined);
   const { start, busy, status, problem } = useQuestAction(
     changeFightAction,
     FIGHTS_COPY.unavailable,
   );
-  let shown = result;
-  if (fight !== undefined) {
-    shown = undefined;
-  }
-  let label: string = FIGHTS_COPY.heading;
-  const fightQuest = fight?.quest;
-  if (shown !== undefined) {
-    label = FIGHTS_COPY.resultHeading;
-  } else if (
-    fightQuest !== undefined ||
-    (fight === undefined && quest !== undefined)
-  ) {
-    label = FIGHTS_COPY.questHeading;
-  }
   const focusHeading = useCallback((): void => {
     headingRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [headingRef]);
   const flee = useCallback((): void => {
-    if (fight === undefined) {
+    if (fight === undefined || fight.quest !== undefined) {
       return;
     }
     const { id, monster } = fight;
-    const scope = fight.quest?.id;
     focusHeading();
     start(
-      { kind: "flee", fight: id, quest: scope },
+      { kind: "flee", fight: id },
       {
         keep: () => {
-          setUndoFight({ id, quest: scope });
+          setUndoFight(id);
         },
         savedStatus: FIGHTS_COPY.fled(monster.name),
       },
@@ -277,7 +388,7 @@ function FightCardContents({
     }
     focusHeading();
     start(
-      { kind: "undo-flee", fight: undoFight.id, quest: undoFight.quest },
+      { kind: "undo-flee", fight: undoFight },
       {
         keep: () => {
           setUndoFight(undefined);
@@ -286,106 +397,39 @@ function FightCardContents({
       },
     );
   }, [focusHeading, start, undoFight]);
-  if (
-    onHome === true &&
-    fight === undefined &&
-    shown === undefined &&
-    status === undefined &&
-    problem === undefined
+  return { undoFight, busy, status, problem, flee, undo };
+}
+
+function FightIdentity({
+  id,
+  headingRef,
+  fight,
+  monster,
+  result,
+  quest,
+  onHome,
+  showStatSheet,
+}: {
+  readonly id: string;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
+  readonly fight: FightInProgress | undefined;
+  readonly monster: Monster | undefined;
+  readonly result: FightResult | undefined;
+  readonly quest: QuestId | undefined;
+  readonly onHome: boolean;
+  readonly showStatSheet: boolean;
+}): JSX.Element {
+  const fightQuest = fight?.quest;
+  let label: string = FIGHTS_COPY.heading;
+  if (result !== undefined) {
+    label = FIGHTS_COPY.resultHeading;
+  } else if (
+    fightQuest !== undefined ||
+    (fight === undefined && quest !== undefined)
   ) {
-    return null;
+    label = FIGHTS_COPY.questHeading;
   }
-  let here: string | undefined;
-  if (quest !== undefined) {
-    here = `/quests/${quest}`;
-  }
-  let body: JSX.Element | undefined;
-  if (fight === undefined && (onHome === false || shown !== undefined)) {
-    body = (
-      <>
-        {shown === undefined && blockers.length > 0 && (
-          <p className="mt-1 mb-2.5 text-sm">{FIGHTS_COPY.emptyQuestFight}</p>
-        )}
-        {blockers.length > 0 && (
-          <FightBlockers blockers={blockers} here={here} />
-        )}
-        {blockers.length === 0 && shown === undefined && (
-          <p className="mt-1 mb-2.5 text-sm">
-            {FIGHTS_COPY.scopePreview(work)}
-          </p>
-        )}
-      </>
-    );
-  }
-  if (fight !== undefined) {
-    const { monster, participating } = fight;
-    body = (
-      <>
-        {fightQuest !== undefined && (
-          <p className="wrap-anywhere mb-2 text-muted text-sm">
-            {FIGHTS_COPY.fighters(fight.fighters)}
-          </p>
-        )}
-        {onHome === false && participating === true && (
-          <FightToday atStake={atStake} fight={fight} />
-        )}
-        {onHome === false && (
-          <p className="mt-2 text-muted text-sm">
-            {FIGHTS_COPY.hitBySentence(monster)}
-          </p>
-        )}
-        {!participating && fight.defeated && (
-          <p className="mt-1 mb-2.5 text-sm">
-            {FIGHTS_COPY.defeated(monster.name)}
-          </p>
-        )}
-        {!participating && blockers.length > 0 && (
-          <FightBlockers blockers={blockers} here={here} />
-        )}
-      </>
-    );
-  }
-  const monster = fight?.monster ?? shown?.monster;
-  const showStatSheet = onHome === true && fight !== undefined;
-  let figure: JSX.Element | undefined;
-  if (monster !== undefined) {
-    let figureLayout = "area-fight-portrait w-fight-portrait";
-    let portraitStyle =
-      "aspect-square rounded-box border border-line bg-background";
-    if (showStatSheet) {
-      figureLayout = "w-fight-illustration";
-      portraitStyle = `min-h-16 flex-1 ${MONSTER_INK}`;
-    } else if (shown === undefined) {
-      portraitStyle += " text-foreground";
-    } else {
-      portraitStyle += " text-muted";
-      if (onHome === true) {
-        figureLayout += " max-w-18";
-      }
-    }
-    figure = (
-      <div className={`flex flex-col ${figureLayout}`}>
-        <div
-          className={`has-[+button]:border-(length:--action-line-width) relative w-full p-2.5 has-[+button]:rounded-t-action has-[+button]:rounded-b-none has-[+button]:border-line ${portraitStyle}`}
-          data-testid="fight-portrait"
-        >
-          <MonsterArt monster={monster} />
-          {onHome === false && <MonsterBadge monster={monster} />}
-        </div>
-        {fight?.participating === true && (
-          <Button
-            className="w-full rounded-t-none border-t-0 px-2 text-sm focus-visible:-outline-offset-2"
-            disabled={busy}
-            onClick={flee}
-            variant="outline"
-          >
-            {FIGHTS_COPY.flee}
-          </Button>
-        )}
-      </div>
-    );
-  }
-  const labelQuest = fightQuest ?? shown?.quest;
+  const labelQuest = fightQuest ?? result?.quest;
   let headingClass = FIGHT_LABEL;
   if (monster !== undefined) {
     headingClass = MONSTER_NAME_CLASSES;
@@ -397,6 +441,211 @@ function FightCardContents({
     headingClass = "sr-only";
   }
   let Heading: "h2" | "h3" = "h2";
+  if (onHome === false) {
+    Heading = "h3";
+  }
+  return (
+    <div className="area-fight-identity">
+      <Heading className={headingClass} id={id} ref={headingRef} tabIndex={-1}>
+        {monster?.name ?? label}
+      </Heading>
+      {monster !== undefined && (
+        <p className={FIGHT_LABEL}>
+          {label}
+          {labelQuest !== undefined && quest !== labelQuest.id && (
+            <>
+              {FIGHTS_COPY.questLabelSeparator}
+              <span className="wrap-anywhere normal-case">
+                {labelQuest.name}
+              </span>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function FightOutcome({
+  result,
+  questFight,
+  onHome,
+}: {
+  readonly result: FightResult;
+  readonly questFight: boolean;
+  readonly onHome: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <p className="area-fight-action self-start justify-self-end rounded-full border border-current px-2.5 py-0.5 font-heading font-semibold text-muted text-sm group-data-[outcome=defeated]/fight:text-health group-data-[outcome=slaying]/fight:text-experience">
+        {FIGHTS_COPY.outcome[result.outcome]}
+      </p>
+      <ResultLine questFight={questFight} result={result} />
+      {(onHome === true || result.yours !== undefined) && (
+        <ResultEffects result={result} />
+      )}
+    </>
+  );
+}
+
+function FightProgress({
+  fight,
+  onHome,
+}: {
+  readonly fight: FightInProgress;
+  readonly onHome: boolean;
+}): JSX.Element {
+  return (
+    <>
+      {fight.monster.line !== "" && (
+        <p className={FIGHT_LINE}>{fight.monster.line}</p>
+      )}
+      <div className="area-fight-progress in-data-[stat-sheet=true]:mt-2">
+        <FightHitPoints
+          hitPointsLeft={fight.hitPointsLeft}
+          monster={fight.monster}
+        />
+        <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm in-data-[stat-sheet=true]:empty:hidden">
+          {onHome === false && <MonsterAttacks monster={fight.monster} />}
+          {fight.deadline !== undefined && (
+            <FightTimeLeft
+              className="basis-full"
+              key={fight.id}
+              {...fight.deadline}
+            />
+          )}
+        </div>
+      </div>
+      {onHome === true && <FightStatSheet monster={fight.monster} />}
+    </>
+  );
+}
+
+function FightCardBody({
+  quest,
+  onHome,
+  fight,
+  hasResult,
+  atStake,
+  work,
+  blockers,
+}: Pick<FightView, "fight" | "atStake" | "work" | "blockers"> & {
+  readonly quest: QuestId | undefined;
+  readonly onHome: boolean;
+  readonly hasResult: boolean;
+}): JSX.Element | null {
+  let here: string | undefined;
+  if (quest !== undefined) {
+    here = `/quests/${quest}`;
+  }
+  if (fight !== undefined) {
+    return (
+      <CurrentFightDetails
+        fight={fight}
+        here={here}
+        onHome={onHome}
+        atStake={atStake}
+        blockers={blockers}
+      />
+    );
+  }
+  if (onHome && !hasResult) {
+    return null;
+  }
+  return (
+    <FightScope
+      here={here}
+      hasResult={hasResult}
+      work={work}
+      blockers={blockers}
+    />
+  );
+}
+
+function FightCardActions({
+  quest,
+  onHome,
+  fight,
+  hasResult,
+  blocked,
+  undoFight,
+  busy,
+  problem,
+  status,
+  undo,
+}: Pick<
+  SoloFightActions,
+  "busy" | "problem" | "status" | "undo" | "undoFight"
+> & {
+  readonly quest: QuestId | undefined;
+  readonly onHome: boolean;
+  readonly fight: FightInProgress | undefined;
+  readonly hasResult: boolean;
+  readonly blocked: boolean;
+}): JSX.Element {
+  const canChoose = fight === undefined && !blocked && (!onHome || hasResult);
+  const canUndo = fight?.participating !== true && undoFight !== undefined;
+  let chooseHref = badlandsHref(quest);
+  if (onHome === true) {
+    chooseHref = badlandsHref();
+  }
+  const follow = use(QuestPanelNavigationContext);
+  return (
+    <>
+      {problem !== undefined && <Alert>{problem}</Alert>}
+      <div className="flex flex-wrap items-center gap-2">
+        {canChoose === true && (
+          <Button
+            asChild={true}
+            className="self-start text-sm"
+            variant="outline"
+          >
+            <Link href={chooseHref} onNavigate={follow}>
+              {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        )}
+        <FormStatus
+          layout="inline"
+          actions={
+            canUndo === true && (
+              <Button
+                className="text-sm"
+                disabled={busy}
+                onClick={undo}
+                variant="outline"
+              >
+                {LISTS_COPY.undo}
+              </Button>
+            )
+          }
+        >
+          {status}
+        </FormStatus>
+      </div>
+    </>
+  );
+}
+
+function FightCardLayout({
+  headingId,
+  onHome,
+  showStatSheet,
+  outcome,
+  active,
+  figure,
+  identity,
+  children,
+}: {
+  readonly headingId: string;
+  readonly onHome: boolean;
+  readonly showStatSheet: boolean;
+  readonly outcome: FightResult["outcome"] | undefined;
+  readonly active: boolean;
+  readonly figure: JSX.Element;
+  readonly identity: JSX.Element;
+  readonly children: ReactNode;
+}): JSX.Element {
   let Surface: typeof Card | "section" = Card;
   let surfaceClass = "@container min-w-0";
   let layout = "";
@@ -413,7 +662,6 @@ function FightCardContents({
     summary = "group/fight grid grid-fight-sheet items-center gap-x-3";
   }
   if (onHome === false) {
-    Heading = "h3";
     Surface = "section";
     surfaceClass +=
       " rounded-box border border-line bg-(color:--content-surface) p-3.5";
@@ -430,115 +678,113 @@ function FightCardContents({
           <div className={details}>
             <div
               className={summary}
-              data-active={monster !== undefined}
-              data-outcome={shown?.outcome}
+              data-active={active}
+              data-outcome={outcome}
             >
               {!showStatSheet && figure}
-              <div className="area-fight-identity">
-                <Heading
-                  className={headingClass}
-                  id={headingId}
-                  ref={headingRef}
-                  tabIndex={-1}
-                >
-                  {monster?.name ?? label}
-                </Heading>
-                {monster !== undefined && (
-                  <p className={FIGHT_LABEL}>
-                    {label}
-                    {labelQuest !== undefined && quest !== labelQuest.id && (
-                      <>
-                        {FIGHTS_COPY.questLabelSeparator}
-                        <span className="wrap-anywhere normal-case">
-                          {labelQuest.name}
-                        </span>
-                      </>
-                    )}
-                  </p>
-                )}
-              </div>
-              {shown !== undefined && (
-                <>
-                  <p className="area-fight-action self-start justify-self-end rounded-full border border-current px-2.5 py-0.5 font-heading font-semibold text-muted text-sm group-data-[outcome=defeated]/fight:text-health group-data-[outcome=slaying]/fight:text-experience">
-                    {FIGHTS_COPY.outcome[shown.outcome]}
-                  </p>
-                  <ResultLine questFight={quest !== undefined} result={shown} />
-                  {(onHome === true || shown.yours !== undefined) && (
-                    <ResultEffects result={shown} />
-                  )}
-                </>
-              )}
-              {fight !== undefined && (
-                <>
-                  {fight.monster.line !== "" && (
-                    <p className={FIGHT_LINE}>{fight.monster.line}</p>
-                  )}
-                  <div className="area-fight-progress in-data-[stat-sheet=true]:mt-2">
-                    <FightHitPoints
-                      hitPointsLeft={fight.hitPointsLeft}
-                      monster={fight.monster}
-                    />
-                    <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-muted text-sm in-data-[stat-sheet=true]:empty:hidden">
-                      {onHome === false && (
-                        <MonsterAttacks monster={fight.monster} />
-                      )}
-                      {fight.deadline !== undefined && (
-                        <FightTimeLeft
-                          className="basis-full"
-                          key={fight.id}
-                          {...fight.deadline}
-                        />
-                      )}
-                    </div>
-                  </div>
-                  {onHome === true && (
-                    <FightStatSheet monster={fight.monster} />
-                  )}
-                </>
-              )}
+              {identity}
             </div>
-            {body}
-            {problem !== undefined && <Alert>{problem}</Alert>}
-            <div className="flex flex-wrap items-center gap-2">
-              {fight === undefined &&
-                (onHome === false || shown !== undefined) &&
-                blockers.length === 0 && (
-                  <Button
-                    asChild={true}
-                    className="self-start text-sm"
-                    variant="outline"
-                  >
-                    <Link
-                      href={badlandsHref(onHome ? undefined : quest)}
-                      onNavigate={follow}
-                    >
-                      {FIGHTS_COPY.choose} <ArrowRight aria-hidden="true" />
-                    </Link>
-                  </Button>
-                )}
-              <FormStatus
-                layout="inline"
-                actions={
-                  fight?.participating !== true &&
-                  undoFight !== undefined && (
-                    <Button
-                      className="text-sm"
-                      disabled={busy}
-                      onClick={undo}
-                      variant="outline"
-                    >
-                      {LISTS_COPY.undo}
-                    </Button>
-                  )
-                }
-              >
-                {status}
-              </FormStatus>
-            </div>
+            {children}
           </div>
         </div>
       </NoticeSlot>
     </Surface>
+  );
+}
+
+function FightCardContents({
+  view: { fight, result, work, atStake, blockers },
+  quest,
+  onHome = false,
+}: FightCardProps): JSX.Element | null {
+  const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  let shown = result;
+  if (fight !== undefined) {
+    shown = undefined;
+  }
+  const fightQuest = fight?.quest;
+  const { undoFight, busy, status, problem, flee, undo } = useSoloFightActions(
+    fight,
+    headingRef,
+  );
+  if (
+    onHome === true &&
+    fight === undefined &&
+    shown === undefined &&
+    status === undefined &&
+    problem === undefined
+  ) {
+    return null;
+  }
+  const monster = fight?.monster ?? shown?.monster;
+  const showStatSheet = onHome === true && fight !== undefined;
+  const figure = (
+    <FightPortrait
+      monster={monster}
+      onHome={onHome}
+      showStatSheet={showStatSheet}
+      result={shown !== undefined}
+      canFlee={fight?.participating === true && fightQuest === undefined}
+      busy={busy}
+      flee={flee}
+    />
+  );
+  return (
+    <FightCardLayout
+      headingId={headingId}
+      onHome={onHome}
+      showStatSheet={showStatSheet}
+      outcome={shown?.outcome}
+      active={monster !== undefined}
+      figure={figure}
+      identity={
+        <>
+          <FightIdentity
+            id={headingId}
+            headingRef={headingRef}
+            fight={fight}
+            monster={monster}
+            result={shown}
+            quest={quest}
+            onHome={onHome}
+            showStatSheet={showStatSheet}
+          />
+          {shown !== undefined && (
+            <FightOutcome
+              result={shown}
+              questFight={quest !== undefined}
+              onHome={onHome}
+            />
+          )}
+          {fight !== undefined && (
+            <FightProgress fight={fight} onHome={onHome} />
+          )}
+        </>
+      }
+    >
+      <FightCardBody
+        fight={fight}
+        hasResult={shown !== undefined}
+        quest={quest}
+        onHome={onHome}
+        atStake={atStake}
+        work={work}
+        blockers={blockers}
+      />
+      <FightCardActions
+        fight={fight}
+        hasResult={shown !== undefined}
+        blocked={blockers.length > 0}
+        undoFight={undoFight}
+        quest={quest}
+        onHome={onHome}
+        busy={busy}
+        problem={problem}
+        status={status}
+        undo={undo}
+      />
+    </FightCardLayout>
   );
 }
 

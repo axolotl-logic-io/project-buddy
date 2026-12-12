@@ -2,7 +2,6 @@ import { expect, type Page } from "@playwright/test";
 import { type EssayAddress, saveParagraph } from "@/essays/essay-store.ts";
 import { paragraphPath } from "@/essays/paragraph.ts";
 import { saveList } from "@/lists/list-store.ts";
-import { ACTIVITY_LOG_COPY } from "@/ui/copy/activity-log.ts";
 import { ESSAY_COPY } from "@/ui/copy/essay.ts";
 import { EXPERIENCE_COPY } from "@/ui/copy/experience.ts";
 import { FIGHTS_COPY } from "@/ui/copy/fights.ts";
@@ -24,7 +23,7 @@ const MORNING = 8;
 const FIRST_SAVE_WORDS = 120;
 const TODAY_WORDS = 400;
 const TODAY_WORDS_DAMAGE = 8;
-const DRAUGR_GOAL = 350;
+const DRAUGR_SLAYING_EXPERIENCE = 15;
 const SLAYING_WORDS = 750;
 
 async function essayFor({ account, quest }: Life): Promise<EssayAddress> {
@@ -59,11 +58,7 @@ function health(page: Page): ReturnType<Page["getByRole"]> {
 }
 
 test.describe("use_case_word_fight", () => {
-  test("saved words hit the Draugr and appear in the Activity Log", async ({
-    account,
-    page,
-    testData,
-  }) => {
+  test("saved words hit the Draugr", async ({ account, page, testData }) => {
     const setup = await life(account, testData);
     await seedFight(account, "draugr", daysAgo(setup, 0, 1));
     await saveWords(setup, TODAY_WORDS, 0);
@@ -79,13 +74,6 @@ test.describe("use_case_word_fight", () => {
         "Deals 1 damage per 50 words below the daily goal of 350 (round up)",
         { exact: true },
       ),
-    ).toBeVisible();
-
-    await open(page, "/activity-log");
-    await expect(
-      page.getByText(ACTIVITY_LOG_COPY.wordHit("Draugr", "400"), {
-        exact: true,
-      }),
     ).toBeVisible();
   });
 
@@ -141,17 +129,8 @@ test.describe("use_case_word_fight", () => {
     await seedFight(account, "draugr", daysAgo(setup, 1, 1));
     await saveWords(setup, FIRST_SAVE_WORDS, 1);
 
-    await logIn(page, account, "/activity-log");
+    await logIn(page, account);
     await expect(health(page)).toHaveAttribute("value", "95");
-    await expect(
-      page.getByText(
-        ACTIVITY_LOG_COPY.wordsWritten(FIRST_SAVE_WORDS, DRAUGR_GOAL),
-        { exact: true },
-      ),
-    ).toBeVisible();
-    await expect(
-      page.getByText("230 words short", { exact: true }),
-    ).toBeVisible();
   });
 
   test("the Skeleton is immune to saved words", async ({
@@ -189,10 +168,12 @@ test.describe("use_case_word_fight", () => {
     await expect(
       page.getByRole(...named("link", FIGHTS_COPY.fightOnHome)),
     ).toBeVisible();
-    await open(page, "/activity-log");
-    const slaying = page
-      .getByRole("row")
-      .filter({ hasText: `${ACTIVITY_LOG_COPY.slain}Draugr` });
-    await expect(slaying.getByRole(...named("cell", "+15"))).toBeVisible();
+    await open(page, "/profile");
+    const slaying = page.getByRole("listitem").filter({
+      has: page.getByText(EXPERIENCE_COPY.events.slaying, { exact: true }),
+    });
+    await expect(slaying).toContainText(
+      EXPERIENCE_COPY.worth(DRAUGR_SLAYING_EXPERIENCE),
+    );
   });
 });

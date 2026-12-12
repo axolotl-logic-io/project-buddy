@@ -1195,6 +1195,7 @@ describe("Zotero Collection lists", () => {
       target !== undefined,
       "Quest is missing from Quick Add",
     );
+
     expect(target.lists.map(({ id }) => id)).not.toContain(quest.listId);
 
     // An empty collection makes an empty list; a subcollection its own list.

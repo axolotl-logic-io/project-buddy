@@ -7,7 +7,6 @@
 
 import {
   and,
-  desc,
   eq,
   inArray,
   isNotNull,
@@ -16,6 +15,7 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import {
   listOpenTo,
   listOwnedBy,
@@ -55,7 +55,7 @@ import {
   findListNameConflict,
   type ListNameConflict,
 } from "@/lists/list-name-store.ts";
-import { arrivingPin } from "@/lists/list-pin-store.ts";
+import { arrivingListPlacement } from "@/lists/list-pin-store.ts";
 import type { List } from "@/lists/list-store.ts";
 import { NOTE_MAX, NOTE_TEXT } from "@/notes/plain-note.ts";
 import { formatCount } from "@/ui/copy/count.ts";
@@ -283,27 +283,25 @@ async function readZoteroReferences(
   });
 }
 
+const noteOwners = alias(users, "note_owners");
+
 // The list's notes as user sees them, by their item's key.
 async function readNotes(
-  db: Database | Transaction,
+  db: Database,
   user: UserId,
-  questId: QuestId,
   listId: ListId,
 ): Promise<Map<string, ZoteroReferenceNote[]>> {
-  const [owner] = await db
-    .select({ name: users.name })
-    .from(quests)
-    .innerJoin(users, eq(users.id, quests.userId))
-    .where(eq(quests.id, questId));
   const rows = await db
-    .select({ note: zoteroNotes, author: users.name })
+    .select({ note: zoteroNotes, author: users.name, owner: noteOwners.name })
     .from(zoteroNotes)
+    .innerJoin(quests, eq(quests.id, zoteroNotes.questId))
+    .innerJoin(noteOwners, eq(noteOwners.id, quests.userId))
     .leftJoin(users, eq(users.id, zoteroNotes.writtenBy))
     .where(and(eq(zoteroNotes.listId, listId), zoteroNoteOpenTo(user)))
     .orderBy(zoteroNotes.position, zoteroNotes.id);
   const byItem = new Map<string, ZoteroReferenceNote[]>();
-  for (const { note, author } of rows) {
-    let by = owner?.name ?? undefined;
+  for (const { note, author, owner } of rows) {
+    let by = owner ?? undefined;
     if (note.writtenBy !== null) {
       by = author ?? undefined;
     }
@@ -322,7 +320,7 @@ async function readNotes(
 }
 
 async function readOne(
-  db: Database | Transaction,
+  db: Database,
   user: UserId,
   questId: QuestId,
   listId: ListId,
@@ -342,14 +340,16 @@ async function readOne(
   if (row === undefined) {
     return undefined;
   }
-  const rows = await db
-    .select()
-    .from(zoteroReferences)
-    .where(
-      and(eq(zoteroReferences.listId, listId), zoteroReferenceOpenTo(user)),
-    )
-    .orderBy(zoteroReferences.position, zoteroReferences.id);
-  const notes = await readNotes(db, user, questId, listId);
+  const [rows, notes] = await Promise.all([
+    db
+      .select()
+      .from(zoteroReferences)
+      .where(
+        and(eq(zoteroReferences.listId, listId), zoteroReferenceOpenTo(user)),
+      )
+      .orderBy(zoteroReferences.position, zoteroReferences.id),
+    readNotes(db, user, listId),
+  ]);
   const references = rows.map((reference) =>
     toReference(reference, notes.get(reference.itemKey) ?? []),
   );
@@ -490,20 +490,17 @@ async function insertZoteroList(
       if (conflict !== undefined) {
         return conflict;
       }
-      const [last] = await tx
-        .select({ position: lists.position })
-        .from(lists)
-        .where(and(eq(lists.questId, questId), listOwnedBy(owner)))
-        .orderBy(desc(lists.position))
-        .limit(1);
-      const pinnedPosition = await arrivingPin(tx, questId);
+      const { position, pinnedPosition } = await arrivingListPlacement(
+        tx,
+        questId,
+      );
       const [added] = await tx
         .insert(lists)
         .values({
           questId,
           name,
           type: "zotero-collection",
-          position: (last?.position ?? -1) + 1,
+          position,
           pinnedPosition,
         })
         .returning({ id: lists.id });
@@ -1026,6 +1023,73 @@ async function removeZoteroList(
   return true;
 }
 
+// Capture both sets of revisions in one statement while the sync holds its list.
+async function syncRevisions(
+  tx: Transaction,
+  owner: UserId,
+  listId: ListId,
+): Promise<Pick<SyncStart, "references" | "notes">> {
+  const rows = await tx
+    .select({
+      kind: sql<"reference" | "note">`'reference'::text`,
+      id: zoteroReferences.id,
+      itemKey: zoteroReferences.itemKey,
+      position: zoteroReferences.position,
+      revision: zoteroReferences.markRevision,
+      entry: zoteroReferences.entry,
+      mark: zoteroReferences.pending,
+      noteKey: sql<string | null>`null::text`,
+      noteVersion: sql<number | null>`null::integer`,
+      noteText: sql<string | null>`null::text`,
+    })
+    .from(zoteroReferences)
+    .where(
+      and(eq(zoteroReferences.listId, listId), zoteroReferenceOwnedBy(owner)),
+    )
+    .unionAll(
+      tx
+        .select({
+          kind: sql<"reference" | "note">`'note'::text`,
+          id: zoteroNotes.id,
+          itemKey: zoteroNotes.itemKey,
+          position: zoteroNotes.position,
+          revision: zoteroNotes.revision,
+          entry: sql`null::jsonb`,
+          mark: sql<boolean | null>`null::boolean`,
+          noteKey: zoteroNotes.noteKey,
+          noteVersion: zoteroNotes.version,
+          noteText: zoteroNotes.pending,
+        })
+        .from(zoteroNotes)
+        .where(and(eq(zoteroNotes.listId, listId), zoteroNoteOwnedBy(owner))),
+    )
+    // Send pending checkmarks in Works Cited order.
+    .orderBy(zoteroReferences.position, zoteroReferences.id);
+  const references: SyncStart["references"][number][] = [];
+  const notes: StartNote[] = [];
+  for (const row of rows) {
+    if (row.kind === "reference") {
+      references.push({
+        id: row.id,
+        itemKey: row.itemKey,
+        entry: WORKS_CITED_ENTRY.parse(row.entry),
+        pending: orUndefined(row.mark),
+        markRevision: row.revision,
+      });
+    } else {
+      notes.push({
+        id: row.id,
+        itemKey: row.itemKey,
+        noteKey: orUndefined(row.noteKey),
+        version: orUndefined(row.noteVersion),
+        pending: orUndefined(row.noteText),
+        revision: row.revision,
+      });
+    }
+  }
+  return { references, notes };
+}
+
 // Holds the owner's list for a sync and answers what the sync starts from;
 // "already-syncing" while another sync holds it.
 function beginZoteroSync(
@@ -1054,42 +1118,14 @@ function beginZoteroSync(
       if (held === undefined) {
         return "already-syncing";
       }
-      const rows = await tx
-        .select()
-        .from(zoteroReferences)
-        .where(
-          and(
-            eq(zoteroReferences.listId, listId),
-            zoteroReferenceOwnedBy(owner),
-          ),
-        )
-        // Send pending changes in Works Cited order, not heap order.
-        .orderBy(zoteroReferences.position, zoteroReferences.id);
-      const notes = await tx
-        .select()
-        .from(zoteroNotes)
-        .where(and(eq(zoteroNotes.listId, listId), zoteroNoteOwnedBy(owner)));
+      const revisions = await syncRevisions(tx, owner, listId);
       return {
         questId,
         listId,
         zoteroUserId: zotero.zoteroUserId,
         collectionKey: zotero.collectionKey,
         checkmarkTag: orUndefined(zotero.checkmarkTag),
-        references: rows.map((row) => ({
-          id: row.id,
-          itemKey: row.itemKey,
-          entry: WORKS_CITED_ENTRY.parse(row.entry),
-          pending: orUndefined(row.pending),
-          markRevision: row.markRevision,
-        })),
-        notes: notes.map((note) => ({
-          id: note.id,
-          itemKey: note.itemKey,
-          noteKey: orUndefined(note.noteKey),
-          version: orUndefined(note.version),
-          pending: orUndefined(note.pending),
-          revision: note.revision,
-        })),
+        ...revisions,
       };
     }),
   );

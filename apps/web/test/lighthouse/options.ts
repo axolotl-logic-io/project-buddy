@@ -8,7 +8,6 @@ const PAGE = z.enum([
   "home",
   "quests",
   "overview",
-  "activity-log",
   "badlands",
   "timer",
   "profile",

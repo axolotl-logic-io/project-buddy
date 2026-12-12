@@ -80,6 +80,7 @@ describe("essay export", () => {
     ).resolves.toBe(true);
 
     const before = await readParagraphEditor(owner.id, address, { id });
+
     await expect(read()).resolves.toStrictEqual({
       title: "Rivers Remembered",
       omitted: ["Counterarguments"],

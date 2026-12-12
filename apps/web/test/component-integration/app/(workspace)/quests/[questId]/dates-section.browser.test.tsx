@@ -31,6 +31,7 @@ import {
   SIGNED_IN_USER,
   signInAs,
 } from "../../../../auth/current-user-test-kit.ts";
+import { savedWithHistory } from "../../../../lists/saved-list-change.ts";
 import {
   mockQuestOverview,
   PHRASES,
@@ -185,7 +186,9 @@ describe("dates section", () => {
         },
       ]);
 
-      add.answer({ kind: "saved", undoVersion: DEADLINES.version + 1 });
+      add.answer(
+        savedWithHistory(FOX_QUEST.id, DEADLINES.id, DEADLINES.version + 1),
+      );
 
       await expect.element(dialog).not.toBeInTheDocument();
       await expect.element(addDate).toHaveFocus();

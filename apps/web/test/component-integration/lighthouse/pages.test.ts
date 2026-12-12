@@ -28,7 +28,6 @@ const SEED: Seed = {
   questId: "quest",
   quest: "Quest",
   task: "Task",
-  checkedOff: "Checked off",
 };
 
 // Each signed-in route by its folders, without route groups, such as
