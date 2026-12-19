@@ -49,6 +49,7 @@ import { grimoirePath } from "@/shared/presentation/grimoires/grimoire-path.ts";
 import {
   type LibraryFolio,
   type LibraryMatch,
+  type LibraryProps,
   shownFolios,
 } from "@/shared/presentation/library/library-folios.ts";
 import { Card } from "@/shared/presentation/ui/card.tsx";
@@ -394,14 +395,7 @@ function Library({
   folios,
   query,
   matches,
-}: {
-  readonly entries: readonly LibraryEntry[];
-  readonly needsLife?: boolean;
-  readonly pins: readonly LibraryPin[];
-  readonly folios: readonly LibraryFolio[];
-  readonly query: string;
-  readonly matches: readonly LibraryMatch[];
-}): JSX.Element {
+}: LibraryProps): JSX.Element {
   const router = useRouter();
   const notify = useNotification();
   const fieldRef = useRef<HTMLInputElement>(null);

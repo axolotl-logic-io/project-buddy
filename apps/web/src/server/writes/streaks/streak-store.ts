@@ -2,11 +2,13 @@
 // (src/shared/domain/streaks/streaks.ts). The history and tasks Home reads
 // are in src/server/reads/streaks/streak-reads.ts.
 import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import { inTransaction } from "@/server/infrastructure/db/client.ts";
 import {
   databaseInstant,
   databaseNow,
 } from "@/server/infrastructure/db/database-clock.ts";
+import { lockPassageGrimoires } from "@/server/infrastructure/db/grimoire-write-lock.ts";
 import { spellOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { expireReads } from "@/server/infrastructure/db/read-cache.ts";
 import { events } from "@/server/infrastructure/db/tables/events.ts";
@@ -14,9 +16,7 @@ import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { spells } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import { recordCheckOff } from "@/server/writes/experience/experience-store.ts";
-import { lockPassageGrimoires } from "@/server/writes/passages/passage-moves.ts";
 import { changeWithin } from "@/server/writes/passages/spell-store.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import { PASSAGE_ID } from "@/shared/domain/passages/passage.ts";

@@ -1,4 +1,3 @@
-import type { Library } from "@/client/features/library/library.tsx";
 import {
   readGrimoireEntries,
   readLibraryTime,
@@ -26,6 +25,7 @@ import { LIBRARY_COPY } from "@/shared/presentation/copy/library.ts";
 import type {
   LibraryFolio,
   LibraryMatch,
+  LibraryProps,
 } from "@/shared/presentation/library/library-folios.ts";
 import { readPassageSummaries, readPassageSummary } from "./passage-summary.ts";
 
@@ -155,7 +155,7 @@ async function readLibrary(
   user: UserId,
   query: string,
 ): Promise<
-  Omit<Parameters<typeof Library>[0], "query"> & {
+  Omit<LibraryProps, "query"> & {
     readonly pending: Awaited<ReturnType<typeof listPendingGrimoires>>;
   }
 > {

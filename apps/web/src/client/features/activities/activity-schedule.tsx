@@ -5,6 +5,7 @@ import { type JSX, type MouseEvent, useCallback, useId, useState } from "react";
 import type { Activity } from "@/shared/contracts/activities.ts";
 import { activityMatchesDay } from "@/shared/contracts/activities.ts";
 import { ACTIVITIES_COPY as COPY } from "@/shared/presentation/copy/activities.ts";
+import { formatQuantity } from "@/shared/presentation/copy/count.ts";
 import { buttonAppearance } from "@/shared/presentation/ui/button-appearance.ts";
 import { Card } from "@/shared/presentation/ui/card.tsx";
 import { Heading, TextLink } from "@/shared/presentation/ui/typography.tsx";
@@ -33,22 +34,19 @@ function weekFor(today: string): readonly string[] {
   });
 }
 
-function quantity(count: number, singular: string, plural: string): string {
-  if (count === 1) {
-    return `1 ${singular}`;
-  }
-  return `${count} ${plural}`;
-}
-
 function linkedWork(activity: Activity): string {
   const sources: string[] = [];
   if (activity.passageIds.length > 0) {
     sources.push(
-      quantity(activity.passageIds.length, "task passage", "task passages"),
+      formatQuantity(
+        activity.passageIds.length,
+        "task passage",
+        "task passages",
+      ),
     );
   }
   if (activity.taskIds.length > 0) {
-    sources.push(quantity(activity.taskIds.length, "task", "tasks"));
+    sources.push(formatQuantity(activity.taskIds.length, "task", "tasks"));
   }
   return sources.join(" + ");
 }
@@ -116,7 +114,7 @@ function ActivitySchedule({
               <button
                 key={day}
                 type="button"
-                aria-label={`${dateLabel(day)}, ${quantity(scheduled.length, "activity", "activities")}`}
+                aria-label={`${dateLabel(day)}, ${formatQuantity(scheduled.length, "activity", "activities")}`}
                 aria-pressed={day === selected}
                 onClick={selectDay}
                 value={day}
@@ -156,7 +154,7 @@ function ActivitySchedule({
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <Heading id={scheduledId}>{COPY.scheduled}</Heading>
           <span className="text-muted text-sm">
-            {quantity(activities.length, "activity", "activities")}
+            {formatQuantity(activities.length, "activity", "activities")}
           </span>
         </div>
         {activities.length === 0 && (

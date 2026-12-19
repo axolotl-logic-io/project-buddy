@@ -12,10 +12,10 @@ import { sendEmail } from "@/server/infrastructure/email/send-email.ts";
 import { signInLinkEmail } from "@/server/infrastructure/email/sign-in-link-email.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import {
-  normalizeEmail,
   type SignUpDetails,
   signUpTimeZone,
 } from "@/server/writes/accounts/users-store.ts";
+import { normalizeEmail } from "@/shared/domain/accounts/email.ts";
 import { checkUserName } from "@/shared/domain/accounts/user-name.ts";
 import { type Clock, systemNow } from "@/shared/domain/clock.ts";
 import { parseUserId } from "@/shared/domain/ids.ts";

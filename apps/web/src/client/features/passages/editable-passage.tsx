@@ -22,11 +22,11 @@ import {
   useTallyCards,
 } from "@/client/features/passages/passage-changes.ts";
 import { PassageSettings } from "@/client/features/passages/passage-settings.tsx";
-import { PinnedPassageCard } from "@/client/features/passages/pinned-passage-card.tsx";
 import { SpellDialog } from "@/client/features/passages/spell-dialog.tsx";
 import { keepFocus } from "@/client/shared/keep-focus.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import { NoticeSlot } from "@/client/shared/ui/notice-slot.tsx";
+import { PinnedPassageCard } from "@/client/shared/ui/pinned-card.tsx";
 import { ReorderableList } from "@/client/shared/ui/placement.tsx";
 import { useEntry } from "@/client/shared/use-entry.ts";
 import type { MoveGrimoire } from "@/shared/contracts/passages/move-choices.ts";

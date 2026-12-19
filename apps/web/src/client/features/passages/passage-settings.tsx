@@ -17,8 +17,8 @@ import {
   removeZoteroPassageAction,
   saveZoteroPassageSettingsAction,
 } from "@/actions/zotero/zotero-actions.ts";
-import { grimoireOption } from "@/client/features/passages/passage-destination.ts";
 import { FormDialog } from "@/client/shared/form-dialog.tsx";
+import { grimoireOption } from "@/client/shared/passage-destination.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import { ConfirmDialog } from "@/client/shared/ui/confirm-dialog.tsx";
 import {
@@ -28,6 +28,7 @@ import {
 import { SelectField, TextField } from "@/client/shared/ui/field.tsx";
 import { useNotification } from "@/client/shared/ui/use-notification.ts";
 import { useFormAction } from "@/client/shared/use-form-action.ts";
+import { CheckableFields } from "@/client/shared/zotero/checkable-fields.tsx";
 import type { EssayAddress } from "@/shared/contracts/essays/essay-address.ts";
 import type { MoveGrimoire } from "@/shared/contracts/passages/move-choices.ts";
 import type { Passage } from "@/shared/contracts/passages/passage.ts";
@@ -110,55 +111,6 @@ function PassageMoveSettings({
         </Notice>
       )}
     </>
-  );
-}
-
-// The checkbox that makes a list checkable, and the tag field it shows.
-function CheckableFields({
-  checkable,
-  tag,
-  onCheckable,
-  offHint = ZOTERO_COPY.setup.checkableHint,
-}: {
-  readonly checkable: boolean;
-  readonly tag: string | undefined;
-  readonly onCheckable: (checkable: boolean) => void;
-  // The hint while the list isn't checkable.
-  readonly offHint?: string;
-}): JSX.Element {
-  let hint = offHint;
-  if (checkable) {
-    hint = ZOTERO_COPY.setup.checkableHint;
-  }
-  const change = useCallback(
-    (event: ChangeEvent<HTMLInputElement>): void => {
-      onCheckable(event.target.checked);
-    },
-    [onCheckable],
-  );
-  return (
-    <fieldset className="flex flex-col gap-1 border-0 p-0">
-      <label className="flex min-h-target items-center gap-2">
-        <input
-          type="checkbox"
-          name="checkable"
-          checked={checkable}
-          onChange={change}
-        />
-        <span>{ZOTERO_COPY.setup.checkable}</span>
-      </label>
-      <FieldHint>{hint}</FieldHint>
-      {checkable === true && (
-        <TextField
-          label={ZOTERO_COPY.setup.tag}
-          hint={ZOTERO_COPY.setup.tagHint}
-          name="tag"
-          defaultValue={tag}
-          required={true}
-          maxLength={100}
-        />
-      )}
-    </fieldset>
   );
 }
 
@@ -490,4 +442,4 @@ function PassageSettings(settings: Settings): JSX.Element {
   );
 }
 
-export { CheckableFields, PassageSettings };
+export { PassageSettings };

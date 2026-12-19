@@ -6,10 +6,7 @@ import {
   type PassageChangeAction,
   usePassageChangeAction,
 } from "@/client/features/passages/passage-changes.ts";
-import type {
-  Refuse,
-  SpellDraft,
-} from "@/client/features/passages/spell-draft.ts";
+import type { Refuse, SpellDraft } from "@/client/shared/spell-draft.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import { SelectControl } from "@/client/shared/ui/field.tsx";
 import type {

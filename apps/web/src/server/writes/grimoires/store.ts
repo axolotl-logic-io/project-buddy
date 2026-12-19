@@ -5,6 +5,7 @@
 // another user's is not found.
 
 import { and, desc, eq, sql } from "drizzle-orm";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import { getDb, inTransaction } from "@/server/infrastructure/db/client.ts";
 import { grimoireOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import {
@@ -18,7 +19,6 @@ import {
   toGrimoires,
 } from "@/server/reads/grimoires/grimoire-reads.ts";
 import { SHARING_COLUMNS } from "@/server/reads/grimoires/grimoire-sharing.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import { seedPassages } from "@/server/writes/passages/passage-store.ts";
 import type { Grimoire } from "@/shared/contracts/grimoires/grimoire.ts";
 import type { GrimoireName } from "@/shared/domain/grimoires/grimoire-name.ts";

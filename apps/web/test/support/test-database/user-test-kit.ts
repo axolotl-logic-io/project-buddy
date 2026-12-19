@@ -9,11 +9,9 @@ import { getDb } from "@/server/infrastructure/db/client.ts";
 import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { endRateLimitWindowsFor } from "@/server/writes/accounts/rate-limits.ts";
-import {
-  findUserByEmail,
-  normalizeEmail,
-} from "@/server/writes/accounts/users-store.ts";
+import { findUserByEmail } from "@/server/writes/accounts/users-store.ts";
 import type { User } from "@/shared/contracts/accounts/user.ts";
+import { normalizeEmail } from "@/shared/domain/accounts/email.ts";
 
 // The users this test has made and not yet deleted.
 const madeUsers: User[] = [];

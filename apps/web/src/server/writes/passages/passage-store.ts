@@ -1,4 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import {
   inTransaction,
   type Transaction,
@@ -7,6 +8,7 @@ import {
   grimoireTodayOf,
   SPELL_COLUMNS,
 } from "@/server/infrastructure/db/grimoire-today.ts";
+import { lockPassageGrimoires } from "@/server/infrastructure/db/grimoire-write-lock.ts";
 import {
   passageChangeOpenTo,
   passageOpenTo,
@@ -19,17 +21,16 @@ import {
   spells,
 } from "@/server/infrastructure/db/tables/passages.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import {
-  findPassageNameConflict,
-  type PassageNameConflict,
-} from "@/server/reads/passages/passage-name-store.ts";
+import { findPassageNameConflict } from "@/server/reads/passages/passage-name-store.ts";
 import {
   readPassage,
   toPassage,
 } from "@/server/reads/passages/passage-reads.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import { recordEvents } from "@/server/writes/experience/experience-store.ts";
-import type { Passage } from "@/shared/contracts/passages/passage.ts";
+import type {
+  Passage,
+  PassageNameConflict,
+} from "@/shared/contracts/passages/passage.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import {
   type NamedPassageSettings,
@@ -39,11 +40,7 @@ import {
   spellText,
 } from "@/shared/domain/passages/passage.ts";
 import { convertSpells } from "./convert-spells.ts";
-import {
-  lockPassageGrimoires,
-  moveItemHistory,
-  reserveTaskNumbers,
-} from "./passage-moves.ts";
+import { moveItemHistory, reserveTaskNumbers } from "./passage-moves.ts";
 import { arrivingPassagePlacement } from "./passage-pin-store.ts";
 
 // Gives a new quest its starting lists and items in order, with consecutive

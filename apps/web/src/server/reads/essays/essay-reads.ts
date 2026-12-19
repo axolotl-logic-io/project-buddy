@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
+import { keepGrimoireRead } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { passageOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import {
   essayCitations,
@@ -13,7 +14,6 @@ import {
   type StoredCitation,
   toCitation,
 } from "@/server/reads/essays/citation-reads.ts";
-import { keepGrimoireRead } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { EssayAddress } from "@/shared/contracts/essays/essay-address.ts";
 import type { EssayOutline } from "@/shared/contracts/essays/essay-outline.ts";
 import { citationMarker } from "@/shared/domain/essays/citation.ts";

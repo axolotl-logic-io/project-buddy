@@ -23,11 +23,11 @@ import {
   ZoteroProblem,
   type ZoteroTag,
 } from "@/server/infrastructure/zotero/zotero-api.ts";
-import type { PassageNameConflict } from "@/server/reads/passages/passage-name-store.ts";
 import {
   readZoteroKey,
   type ZoteroConnectionKey,
 } from "@/server/reads/zotero/zotero-key-reads.ts";
+import type { PassageNameConflict } from "@/shared/contracts/passages/passage.ts";
 import { type Clock, systemNow } from "@/shared/domain/clock.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import type { PassageId } from "@/shared/domain/passages/passage.ts";

@@ -1,12 +1,5 @@
-import { formatCount } from "./count.ts";
+import { formatCount, formatQuantity } from "./count.ts";
 import { SITE_COPY } from "./site.ts";
-
-function plural(count: number, one: string, many: string): string {
-  if (count === 1) {
-    return `1 ${one}`;
-  }
-  return `${formatCount(count)} ${many}`;
-}
 
 // Zotero setup in the New passage dialog, the Zotero Collection passage page,
 // and its section on the grimoire's overview.
@@ -23,7 +16,7 @@ const ZOTERO_COPY = {
       collection: "Collection",
       // How many works are directly in a collection, as a screen reader
       // reads the count beside it.
-      count: (count: number): string => plural(count, "work", "works"),
+      count: (count: number): string => formatQuantity(count, "work", "works"),
       checkmarks: "Checkmarks",
       optional: "optional",
       checkmarksOff: "Off. Turn on to check references off with a Zotero tag.",
@@ -101,10 +94,10 @@ const ZOTERO_COPY = {
     }): string => {
       const things: string[] = [];
       if (marks > 0) {
-        things.push(plural(marks, "checkmark", "checkmarks"));
+        things.push(formatQuantity(marks, "checkmark", "checkmarks"));
       }
       if (notes > 0) {
-        things.push(plural(notes, "note", "notes"));
+        things.push(formatQuantity(notes, "note", "notes"));
       }
       return `${things.join(" and ")} waiting`;
     },
@@ -122,10 +115,10 @@ const ZOTERO_COPY = {
       const parts: string[] = ["Synced."];
       const things: string[] = [];
       if (sent > 0) {
-        things.push(plural(sent, "checkmark", "checkmarks"));
+        things.push(formatQuantity(sent, "checkmark", "checkmarks"));
       }
       if (notesSent > 0) {
-        things.push(plural(notesSent, "note", "notes"));
+        things.push(formatQuantity(notesSent, "note", "notes"));
       }
       if (things.length > 0) {
         parts.push(`Sent ${things.join(" and ")} to Zotero.`);
@@ -151,10 +144,10 @@ const ZOTERO_COPY = {
       const parts: string[] = ["The last sync failed."];
       const things: string[] = [];
       if (sent > 0) {
-        things.push(plural(sent, "checkmark", "checkmarks"));
+        things.push(formatQuantity(sent, "checkmark", "checkmarks"));
       }
       if (notesSent > 0) {
-        things.push(plural(notesSent, "note", "notes"));
+        things.push(formatQuantity(notesSent, "note", "notes"));
       }
       if (things.length > 0) {
         parts.push(
@@ -162,7 +155,9 @@ const ZOTERO_COPY = {
         );
       }
       if (waiting > 0) {
-        parts.push(`${plural(waiting, "change", "changes")} still waiting.`);
+        parts.push(
+          `${formatQuantity(waiting, "change", "changes")} still waiting.`,
+        );
       }
       return parts.join(" ");
     },
@@ -188,7 +183,8 @@ const ZOTERO_COPY = {
     bury: "Bury",
     unbury: "Unbury",
     buried: "Buried",
-    count: (count: number): string => plural(count, "reference", "references"),
+    count: (count: number): string =>
+      formatQuantity(count, "reference", "references"),
   },
   // The Filter menu beside the search on a Zotero Collection passage's page,
   // and what it hides.
@@ -207,7 +203,7 @@ const ZOTERO_COPY = {
     uncheckedOrNotes: "Unchecked or with notes",
     clear: "Clear filters",
     hidden: (hidden: number, of: number): string =>
-      `${formatCount(hidden)} of ${plural(of, "reference", "references")} hidden by filters.`,
+      `${formatCount(hidden)} of ${formatQuantity(of, "reference", "references")} hidden by filters.`,
     noMatch: "No references match these filters.",
   },
   // Notes on references: Zotero child notes, shown beside their entries.

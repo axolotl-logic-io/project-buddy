@@ -1,10 +1,7 @@
 "use client";
 
 import type { ChangeEvent, JSX } from "react";
-import {
-  chooseSound,
-  useSoundChoices,
-} from "@/client/features/sounds/sound-effects.ts";
+import { chooseSound, useSoundChoices } from "@/client/shared/sound-effects.ts";
 import {
   SOUND_KINDS,
   type SoundKind,

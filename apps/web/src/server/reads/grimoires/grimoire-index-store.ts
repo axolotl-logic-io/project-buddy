@@ -2,6 +2,7 @@
 import { and, desc, eq, not, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import { databaseNow } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoiresReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { CHECKED_OFF_NOW } from "@/server/infrastructure/db/grimoire-today.ts";
 import {
   eventOwnedBy,
@@ -19,7 +20,6 @@ import {
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import {
   GRIMOIRE_COLUMNS,
-  keepGrimoiresReadToday,
   toGrimoires,
 } from "@/server/reads/grimoires/grimoire-reads.ts";
 import { SHARING_COLUMNS } from "@/server/reads/grimoires/grimoire-sharing.ts";

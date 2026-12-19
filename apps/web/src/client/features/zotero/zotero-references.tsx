@@ -15,9 +15,9 @@ import {
 } from "react";
 import { changeZoteroReferenceAction } from "@/actions/zotero/zotero-actions.ts";
 import { Notes } from "@/client/features/passages/notes.tsx";
-import { PinnedPassageCard } from "@/client/features/passages/pinned-passage-card.tsx";
 import { ActionsMenu, MenuAction } from "@/client/shared/ui/actions-menu.tsx";
 import { Button } from "@/client/shared/ui/button.tsx";
+import { PinnedPassageCard } from "@/client/shared/ui/pinned-card.tsx";
 import {
   ReorderableItem,
   ReorderableList,
@@ -55,6 +55,7 @@ import {
   shownCheck,
   splitReferences,
 } from "@/shared/presentation/zotero/reference-view.ts";
+import { WorksCitedText } from "@/shared/presentation/zotero/works-cited-text.tsx";
 
 const COPY: typeof ZOTERO_COPY.list = ZOTERO_COPY.list;
 const FILTERS_COPY: typeof ZOTERO_COPY.filters = ZOTERO_COPY.filters;
@@ -66,36 +67,6 @@ const WORKS_COLUMNS = "@container/works flex flex-col";
 const WORKS_LABEL =
   "flex items-center gap-2 after:h-px after:flex-1 after:bg-line/40";
 const WORKS_ROW = `${REFERENCE_ROW} flex-wrap @works/works:flex-nowrap @works/works:gap-4`;
-
-// A Works Cited entry as MLA sets it: its titles in italics, wrapping
-// anywhere a long address needs to, and anything that follows its last
-// word, such as the numerals of its notes.
-function WorksCitedText({
-  entry,
-  hanging = true,
-  children,
-}: {
-  readonly entry: WorksCitedEntry;
-  readonly hanging?: boolean;
-  readonly children?: ReactNode;
-}): JSX.Element {
-  let layout = "block wrap-anywhere";
-  if (hanging === true) {
-    layout += " ps-bibliography indent-bibliography";
-  }
-  return (
-    <span className={layout}>
-      {entry.map((run, index) => {
-        const key = `${index}-${run.text}`;
-        if (run.italic) {
-          return <i key={key}>{run.text}</i>;
-        }
-        return <span key={key}>{run.text}</span>;
-      })}
-      {children}
-    </span>
-  );
-}
 
 function ReferenceEntry({
   entry,
@@ -499,4 +470,4 @@ function ZoteroReferences({
   );
 }
 
-export { PinnedZoteroReferences, WorksCitedText, ZoteroReferences };
+export { PinnedZoteroReferences, ZoteroReferences };

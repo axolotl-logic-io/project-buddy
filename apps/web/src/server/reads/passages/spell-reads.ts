@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb, type Transaction } from "@/server/infrastructure/db/client.ts";
 import { databaseNow } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoireReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import {
   type SpellColumns,
   spellColumnsAt,
@@ -10,7 +11,6 @@ import {
 import { spellOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { spells } from "@/server/infrastructure/db/tables/passages.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoireReadToday } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { Spell } from "@/shared/contracts/passages/spell.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import type { PassageId } from "@/shared/domain/passages/passage.ts";

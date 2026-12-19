@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { GrimoireId } from "@/shared/domain/ids.ts";
 
 const ACTIVITY_COLORS = [0, 1, 2] as const;
 const ACTIVITY_COLOR = z.literal(ACTIVITY_COLORS);
@@ -20,6 +21,30 @@ type ActivityActionResult =
   | { readonly kind: "saved" }
   | { readonly kind: "problem"; readonly text: string };
 
+interface ActivityChoice {
+  readonly id: string;
+  readonly name: string;
+  readonly grimoire: string;
+  readonly tasks: readonly { readonly id: string; readonly text: string }[];
+}
+
+interface ActivityTask {
+  readonly id: string;
+  readonly text: string;
+  readonly checkedOff: boolean;
+  readonly passage: string;
+  readonly grimoire: string;
+  readonly questId: GrimoireId;
+  readonly listId: string;
+}
+
+interface TodayActivity {
+  readonly id: string;
+  readonly name: string;
+  readonly color: Activity["color"];
+  readonly tasks: readonly ActivityTask[];
+}
+
 function activityColor(count: number): z.infer<typeof ACTIVITY_COLOR> {
   return ACTIVITY_COLORS[count % ACTIVITY_COLORS.length] ?? ACTIVITY_COLORS[0];
 }
@@ -36,7 +61,13 @@ function activityMatchesDay(
   );
 }
 
-export type { Activity, ActivityActionResult };
+export type {
+  Activity,
+  ActivityActionResult,
+  ActivityChoice,
+  ActivityTask,
+  TodayActivity,
+};
 export {
   ACTIVITY,
   ACTIVITY_COLOR,

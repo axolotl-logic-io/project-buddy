@@ -5,10 +5,7 @@ import {
   editorFor,
   type PassageChanges,
 } from "@/client/features/passages/passage-changes.ts";
-import type {
-  Refuse,
-  SpellDraft,
-} from "@/client/features/passages/spell-draft.ts";
+import type { Refuse, SpellDraft } from "@/client/shared/spell-draft.ts";
 import type { Passage } from "@/shared/contracts/passages/passage.ts";
 import type { Spell } from "@/shared/contracts/passages/spell.ts";
 import { sameText } from "@/shared/domain/passages/passage.ts";

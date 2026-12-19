@@ -1,5 +1,6 @@
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import type { Transaction } from "@/server/infrastructure/db/client.ts";
 import { SPELL_COLUMNS } from "@/server/infrastructure/db/grimoire-today.ts";
 import {
@@ -17,7 +18,6 @@ import {
   spells,
 } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import {
   GRIMOIRE_ID,
   type GrimoireId,

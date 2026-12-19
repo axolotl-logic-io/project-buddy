@@ -1,10 +1,10 @@
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
+import { keepGrimoireRead } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { essayNotes } from "@/server/infrastructure/db/tables/essays.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { essayScope } from "@/server/reads/essays/essay-reads.ts";
-import { keepGrimoireRead } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { EssayAddress } from "@/shared/contracts/essays/essay-address.ts";
 import type { EssayNote } from "@/shared/contracts/essays/essay-note.ts";
 import type { UserId } from "@/shared/domain/ids.ts";

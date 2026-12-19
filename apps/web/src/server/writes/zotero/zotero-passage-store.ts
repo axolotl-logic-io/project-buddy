@@ -45,13 +45,11 @@ import {
 } from "@/server/infrastructure/db/tables/zotero.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import type { ZoteroNote } from "@/server/infrastructure/zotero/zotero-api.ts";
-import {
-  findPassageNameConflict,
-  type PassageNameConflict,
-} from "@/server/reads/passages/passage-name-store.ts";
+import { findPassageNameConflict } from "@/server/reads/passages/passage-name-store.ts";
 import type { ReferenceRow } from "@/server/reads/zotero/zotero-passage-reads.ts";
 import { orUndefined } from "@/server/shared/zotero/zotero-values.ts";
 import { arrivingPassagePlacement } from "@/server/writes/passages/passage-pin-store.ts";
+import type { PassageNameConflict } from "@/shared/contracts/passages/passage.ts";
 import type { Clock } from "@/shared/domain/clock.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import { NOTE_MAX, NOTE_TEXT } from "@/shared/domain/notes/plain-note.ts";

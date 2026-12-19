@@ -1,6 +1,10 @@
 import { and, eq, gte, lt, ne, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import {
+  keepGrimoireRead,
+  keepGrimoiresRead,
+} from "@/server/infrastructure/db/grimoire-read-cache.ts";
+import {
   grimoireOpenTo,
   passageOpenTo,
 } from "@/server/infrastructure/db/owner-scope.ts";
@@ -9,10 +13,6 @@ import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import {
-  keepGrimoireRead,
-  keepGrimoiresRead,
-} from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import {
   addDays,

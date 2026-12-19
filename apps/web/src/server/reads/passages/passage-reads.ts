@@ -2,10 +2,10 @@
 // one a save or move starts from.
 import { and, eq } from "drizzle-orm";
 import { type Database, getDb } from "@/server/infrastructure/db/client.ts";
+import { keepGrimoireRead } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { passageOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoireRead } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { Passage } from "@/shared/contracts/passages/passage.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import {

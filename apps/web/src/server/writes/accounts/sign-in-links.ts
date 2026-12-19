@@ -9,6 +9,7 @@ import { after } from "next/server";
 import { clientKeyFromHeaders } from "@/server/auth/client-key.ts";
 import { hashToken, linkOrigin, newToken } from "@/server/auth/emailed-link.ts";
 import type { SessionUser } from "@/server/auth/session-token.ts";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import { inTransaction } from "@/server/infrastructure/db/client.ts";
 import { signInLinks } from "@/server/infrastructure/db/tables/users.ts";
 import {
@@ -22,13 +23,10 @@ import { logEmailFailure } from "@/server/infrastructure/errors/error-log.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { countSignInLinkRequest } from "@/server/writes/accounts/rate-limits.ts";
 import { sendSignUpLink } from "@/server/writes/accounts/sign-up-links.ts";
-import {
-  findUserByEmail,
-  lockAccountForWrite,
-  normalizeEmail,
-} from "@/server/writes/accounts/users-store.ts";
+import { findUserByEmail } from "@/server/writes/accounts/users-store.ts";
 import type { User } from "@/shared/contracts/accounts/user.ts";
 import { AppError } from "@/shared/contracts/app-error.ts";
+import { normalizeEmail } from "@/shared/domain/accounts/email.ts";
 import { type Clock, systemNow } from "@/shared/domain/clock.ts";
 import {
   SIGN_IN_DESTINATION_PARAMETER,

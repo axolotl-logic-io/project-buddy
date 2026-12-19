@@ -4,7 +4,10 @@ import Link from "next/link";
 import { type JSX, useCallback, useId, useOptimistic } from "react";
 import { usePassageChangeAction } from "@/client/features/passages/passage-changes.ts";
 import { reportAsyncEventFailure } from "@/client/shared/async-event.ts";
-import type { GrimoireId } from "@/shared/domain/ids.ts";
+import type {
+  ActivityTask,
+  TodayActivity,
+} from "@/shared/contracts/activities.ts";
 import { PASSAGE_ID } from "@/shared/domain/passages/passage.ts";
 import { SPELL_ID } from "@/shared/domain/passages/spell.ts";
 import { ACTIVITIES_COPY } from "@/shared/presentation/copy/activities.ts";
@@ -17,23 +20,6 @@ import {
 } from "@/shared/presentation/dates/calendar-days.ts";
 import { grimoirePath } from "@/shared/presentation/grimoires/grimoire-path.ts";
 import { TaskCheck } from "@/shared/presentation/ui/task-check.tsx";
-
-interface ActivityTask {
-  readonly id: string;
-  readonly text: string;
-  readonly checkedOff: boolean;
-  readonly passage: string;
-  readonly grimoire: string;
-  readonly questId: GrimoireId;
-  readonly listId: string;
-}
-
-interface TodayActivity {
-  readonly id: string;
-  readonly name: string;
-  readonly color: 0 | 1 | 2;
-  readonly tasks: readonly ActivityTask[];
-}
 
 function withCheck(
   activities: readonly TodayActivity[],

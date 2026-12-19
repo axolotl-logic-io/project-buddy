@@ -6,6 +6,7 @@ import {
   databaseInstant,
   databaseNow,
 } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoiresReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import {
   checkedOffOnDate,
   dateInTimeZone,
@@ -21,7 +22,6 @@ import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { zoteroReferences } from "@/server/infrastructure/db/tables/zotero.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { readEssaySummary } from "@/server/reads/essays/essay-reads.ts";
-import { keepGrimoiresReadToday } from "@/server/reads/grimoires/grimoire-reads.ts";
 import {
   SHARING_COLUMNS,
   type SharingRow,

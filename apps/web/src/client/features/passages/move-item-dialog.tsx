@@ -1,8 +1,8 @@
 "use client";
 
 import type { JSX } from "react";
-import { grimoireOption } from "@/client/features/passages/passage-destination.ts";
 import { FormDialog } from "@/client/shared/form-dialog.tsx";
+import { grimoireOption } from "@/client/shared/passage-destination.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import {
   DialogActions,

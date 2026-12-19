@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { playSound } from "@/client/features/sounds/sound-effects.ts";
+import { playSound } from "@/client/shared/sound-effects.ts";
 import type {
   TimerPhase,
   TimerSchedule,

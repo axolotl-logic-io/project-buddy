@@ -10,8 +10,8 @@ import {
 } from "react";
 import type { DateDialogs } from "@/client/features/passages/date-dialog-state.ts";
 import type { PassageChanges } from "@/client/features/passages/passage-changes.ts";
-import { usePassageDestination } from "@/client/features/passages/passage-destination.ts";
 import { reportAsyncEventFailure } from "@/client/shared/async-event.ts";
+import { usePassageDestination } from "@/client/shared/passage-destination.ts";
 import type { SelectField } from "@/client/shared/ui/field.tsx";
 import type {
   MoveGrimoire,

@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import { databaseInstant } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoiresReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { dateInTimeZone } from "@/server/infrastructure/db/grimoire-today.ts";
 import { grimoireOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
-import { keepGrimoiresReadToday } from "@/server/reads/grimoires/grimoire-reads.ts";
 import {
   SHARING_COLUMNS,
   sharingOf,

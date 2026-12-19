@@ -8,6 +8,10 @@ import { and, asc, desc, eq, gte, isNotNull, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import { databaseInstant } from "@/server/infrastructure/db/database-clock.ts";
 import {
+  keepGrimoireReadToday,
+  keepGrimoiresReadToday,
+} from "@/server/infrastructure/db/grimoire-read-cache.ts";
+import {
   eventOwnedBy,
   grimoireOpenTo,
   passageOpenTo,
@@ -21,10 +25,6 @@ import {
 } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import {
-  keepGrimoireReadToday,
-  keepGrimoiresReadToday,
-} from "@/server/reads/grimoires/grimoire-reads.ts";
 import type {
   ComingDate,
   PropheciesPassages,

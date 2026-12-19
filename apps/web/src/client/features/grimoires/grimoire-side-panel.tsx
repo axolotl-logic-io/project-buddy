@@ -11,7 +11,7 @@ import {
 import {
   HeaderPanelContext,
   usePanelLayout,
-} from "@/client/features/site/header-panel-context.ts";
+} from "@/client/shared/header-panel-context.ts";
 import { SidePanel } from "@/client/shared/side-panel.tsx";
 import { useSettling } from "@/client/shared/use-hydrated.ts";
 import { usePanelLocation } from "@/client/shared/use-panel-location.ts";

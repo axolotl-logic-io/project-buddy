@@ -7,7 +7,7 @@ import type {
   signOutEverywhereAction,
 } from "@/actions/accounts/settings.ts";
 import SettingsPage from "@/app/settings/page.tsx";
-import { playSound } from "@/client/features/sounds/sound-effects.ts";
+import { playSound } from "@/client/shared/sound-effects.ts";
 import { ACCOUNT_COPY } from "@/shared/presentation/copy/account.ts";
 import { SOUNDS_COPY } from "@/shared/presentation/copy/sounds.ts";
 import { THEME_COPY } from "@/shared/presentation/copy/theme.ts";

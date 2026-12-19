@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { ExperienceFeedback } from "@/client/features/experience/experience-feedback.tsx";
-import { chooseSound } from "@/client/features/sounds/sound-effects.ts";
+import { chooseSound } from "@/client/shared/sound-effects.ts";
 import { SignedInHeader } from "@/server/views/site/signed-in-header.tsx";
 import type {
   MonsterDamage,

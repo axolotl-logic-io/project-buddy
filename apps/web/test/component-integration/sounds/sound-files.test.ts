@@ -3,7 +3,7 @@
 // licence notice Credits links to names, so its credit can be checked, and
 // every file there is one the site plays.
 import { describe, expect, test } from "vitest";
-import { SOUNDS } from "@/client/features/sounds/sound-effects.ts";
+import { SOUNDS } from "@/client/shared/sound-effects.ts";
 
 const FILES: readonly string[] = Object.keys(
   import.meta.glob("/public/sounds/*", { query: "?url", import: "default" }),

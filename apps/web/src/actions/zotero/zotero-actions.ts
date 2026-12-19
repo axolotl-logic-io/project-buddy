@@ -6,7 +6,6 @@ import { z } from "zod";
 import { requireUser } from "@/server/auth/current-user.ts";
 import { linkOrigin } from "@/server/auth/emailed-link.ts";
 import { getGrimoire } from "@/server/reads/grimoires/grimoire-reads.ts";
-import type { PassageNameConflict } from "@/server/reads/passages/passage-name-store.ts";
 import {
   beginZoteroConnection,
   disconnectZotero,
@@ -25,6 +24,7 @@ import {
   syncZoteroPassage,
 } from "@/server/writes/zotero/zotero-sync.ts";
 import { AppError } from "@/shared/contracts/app-error.ts";
+import type { PassageNameConflict } from "@/shared/contracts/passages/passage.ts";
 import {
   GRIMOIRE_ID,
   type GrimoireId,

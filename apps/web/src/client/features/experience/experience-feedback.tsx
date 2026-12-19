@@ -10,10 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  experienceSound,
-  playSound,
-} from "@/client/features/sounds/sound-effects.ts";
+import { experienceSound, playSound } from "@/client/shared/sound-effects.ts";
 import type {
   FeedbackTotals,
   MonsterDamage,

@@ -1,5 +1,9 @@
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
+import {
+  keepGrimoiresRead,
+  keepGrimoiresReadToday,
+} from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { CHECKED_OFF_NOW } from "@/server/infrastructure/db/grimoire-today.ts";
 import { keepRead } from "@/server/infrastructure/db/read-cache.ts";
 import {
@@ -15,20 +19,14 @@ import {
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { activeTaskPassage } from "@/server/reads/activities/activity-links.ts";
 import {
-  keepGrimoiresRead,
-  keepGrimoiresReadToday,
-} from "@/server/reads/grimoires/grimoire-reads.ts";
-import {
   ACTIVITY,
   type Activity,
+  type ActivityChoice,
   activityMatchesDay,
+  type TodayActivity,
 } from "@/shared/contracts/activities.ts";
 import { systemNow } from "@/shared/domain/clock.ts";
-import {
-  GRIMOIRE_ID,
-  type GrimoireId,
-  type UserId,
-} from "@/shared/domain/ids.ts";
+import { GRIMOIRE_ID, type UserId } from "@/shared/domain/ids.ts";
 
 const SECOND_MS = 1000;
 const MIDNIGHT_SEARCH_MS = 108_000_000;
@@ -125,14 +123,9 @@ async function readActivitySchedule(
   });
 }
 
-async function readActivityChoices(user: UserId): Promise<
-  readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly grimoire: string;
-    readonly tasks: readonly { readonly id: string; readonly text: string }[];
-  }[]
-> {
+async function readActivityChoices(
+  user: UserId,
+): Promise<readonly ActivityChoice[]> {
   "use cache";
   keepRead(user, []);
   return await withAppErrors("readActivityChoices", async () => {
@@ -209,20 +202,7 @@ async function readTodayActivities(
   timeZone: string,
 ): Promise<{
   readonly today: string;
-  readonly activities: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly color: 0 | 1 | 2;
-    readonly tasks: readonly {
-      readonly id: string;
-      readonly text: string;
-      readonly checkedOff: boolean;
-      readonly passage: string;
-      readonly grimoire: string;
-      readonly questId: GrimoireId;
-      readonly listId: string;
-    }[];
-  }[];
+  readonly activities: readonly TodayActivity[];
 }> {
   "use cache";
   keepRead(user, [], activityDay(timeZone).seconds);

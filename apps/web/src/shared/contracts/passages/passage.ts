@@ -15,4 +15,10 @@ interface Passage {
   readonly version: number;
 }
 
-export type { Passage };
+interface PassageNameConflict {
+  readonly kind: "name-taken";
+  readonly grimoireName: string;
+  readonly passageName: string;
+}
+
+export type { Passage, PassageNameConflict };

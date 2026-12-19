@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { HeaderPanelContext } from "@/client/features/site/header-panel-context.ts";
+import { HeaderPanelContext } from "@/client/shared/header-panel-context.ts";
 
 // The header and content route slots share their portal target here.
 function HeaderPanel({

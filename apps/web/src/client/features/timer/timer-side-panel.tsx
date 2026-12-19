@@ -8,8 +8,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { usePanelLayout } from "@/client/features/site/header-panel-context.ts";
 import { PanelTimer } from "@/client/features/timer/panel-timer.tsx";
+import { usePanelLayout } from "@/client/shared/header-panel-context.ts";
 import { SidePanel } from "@/client/shared/side-panel.tsx";
 import { useWideScreen } from "@/client/shared/use-wide-screen.ts";
 import {

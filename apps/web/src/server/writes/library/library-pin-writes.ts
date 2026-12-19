@@ -3,6 +3,7 @@ import {
   inTransaction,
   type Transaction,
 } from "@/server/infrastructure/db/client.ts";
+import { lockPassageGrimoires } from "@/server/infrastructure/db/grimoire-write-lock.ts";
 import { grimoireOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { expireReads } from "@/server/infrastructure/db/read-cache.ts";
 import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
@@ -10,7 +11,6 @@ import { libraryPins } from "@/server/infrastructure/db/tables/library-pins.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { lockPassageGrimoires } from "@/server/writes/passages/passage-moves.ts";
 import type { PinResult } from "@/shared/contracts/pins.ts";
 import {
   GRIMOIRE_ID,

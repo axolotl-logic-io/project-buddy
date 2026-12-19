@@ -1,6 +1,7 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import { databaseInstant } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoireReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { dateInTimeZone } from "@/server/infrastructure/db/grimoire-today.ts";
 import { passageOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import {
@@ -11,7 +12,6 @@ import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { passages } from "@/server/infrastructure/db/tables/passages.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoireReadToday } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { EssayAddress } from "@/shared/contracts/essays/essay-address.ts";
 import type { EssayToolsView } from "@/shared/domain/essays/essay-words.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";

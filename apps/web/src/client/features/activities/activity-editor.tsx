@@ -14,26 +14,14 @@ import { Button } from "@/client/shared/ui/button.tsx";
 import { TextField } from "@/client/shared/ui/field.tsx";
 import {
   type Activity,
+  type ActivityChoice,
   MAX_ACTIVITY_NAME_LENGTH,
 } from "@/shared/contracts/activities.ts";
 import { ACTIVITIES_COPY as COPY } from "@/shared/presentation/copy/activities.ts";
+import { formatQuantity } from "@/shared/presentation/copy/count.ts";
 import { Card } from "@/shared/presentation/ui/card.tsx";
 import { Alert } from "@/shared/presentation/ui/form-message.tsx";
 import { Heading, TextLink } from "@/shared/presentation/ui/typography.tsx";
-
-interface Choice {
-  readonly id: string;
-  readonly name: string;
-  readonly grimoire: string;
-  readonly tasks: readonly { readonly id: string; readonly text: string }[];
-}
-
-function quantity(count: number, singular: string, plural: string): string {
-  if (count === 1) {
-    return `1 ${singular}`;
-  }
-  return `${count} ${plural}`;
-}
 
 function ActivityEditor({
   today,
@@ -43,7 +31,7 @@ function ActivityEditor({
 }: {
   readonly today: string;
   readonly activity: Activity | undefined;
-  readonly choices: readonly Choice[];
+  readonly choices: readonly ActivityChoice[];
   readonly nextColor: 0 | 1 | 2;
 }): JSX.Element {
   const router = useRouter();
@@ -207,7 +195,7 @@ function ActivityEditor({
                       <span className="wrap-anywhere min-w-0">
                         <strong className="block">{choice.name}</strong>
                         <small className="text-muted">
-                          {`${choice.grimoire}${COPY.separator}${quantity(choice.tasks.length, "task", "tasks")}`}
+                          {`${choice.grimoire}${COPY.separator}${formatQuantity(choice.tasks.length, "task", "tasks")}`}
                         </small>
                       </span>
                     </label>

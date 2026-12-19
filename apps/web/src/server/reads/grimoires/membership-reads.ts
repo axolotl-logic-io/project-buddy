@@ -6,6 +6,7 @@ import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { hashToken, TOKEN_FORMAT } from "@/server/auth/emailed-link.ts";
 import { getDb } from "@/server/infrastructure/db/client.ts";
+import { keepGrimoireRead } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import {
   grimoireInvitationOpenTo,
   grimoireInvitationTo,
@@ -21,7 +22,6 @@ import {
 import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoireRead } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type {
   GrimoirePeople,
   GrimoirePerson,

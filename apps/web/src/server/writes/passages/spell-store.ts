@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import {
   inTransaction,
   type Transaction,
@@ -10,6 +11,7 @@ import {
   grimoireTodayOf,
   SPELL_COLUMNS,
 } from "@/server/infrastructure/db/grimoire-today.ts";
+import { lockPassageGrimoires } from "@/server/infrastructure/db/grimoire-write-lock.ts";
 import { moveBefore } from "@/server/infrastructure/db/move-before.ts";
 import {
   passageOpenTo,
@@ -23,7 +25,6 @@ import {
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { readPassage } from "@/server/reads/passages/passage-reads.ts";
 import { passageRows } from "@/server/reads/passages/spell-reads.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import {
   latestCheckOff,
   recordCheckOff,
@@ -52,7 +53,6 @@ import { convertSpells } from "./convert-spells.ts";
 import {
   insertionPosition,
   insertSplitParts,
-  lockPassageGrimoires,
   moveItemHistory,
   reserveTaskNumbers,
 } from "./passage-moves.ts";

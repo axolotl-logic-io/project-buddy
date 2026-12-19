@@ -1,7 +1,7 @@
 // Which sound a gain in experience plays: a chime by the range the gain
 // falls in, or a swell for a new circle.
 import { describe, expect, test } from "vitest";
-import { experienceSound } from "@/client/features/sounds/sound-effects.ts";
+import { experienceSound } from "@/client/shared/sound-effects.ts";
 import { circleStart } from "@/shared/domain/experience/experience.ts";
 
 // Experience well inside circle 10, so gains up to 20 stay in it.

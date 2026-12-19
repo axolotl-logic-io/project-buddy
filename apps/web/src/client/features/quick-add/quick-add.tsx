@@ -13,17 +13,14 @@ import {
   useState,
 } from "react";
 import { editorFor } from "@/client/features/passages/passage-changes.ts";
+import { SpellComposer } from "@/client/features/passages/spell-composer.tsx";
+import { closePanelAround } from "@/client/shared/close-panel-around.ts";
+import { FormDialog } from "@/client/shared/form-dialog.tsx";
 import {
   grimoireOption,
   usePassageDestination,
-} from "@/client/features/passages/passage-destination.ts";
-import { SpellComposer } from "@/client/features/passages/spell-composer.tsx";
-import type {
-  Refuse,
-  SpellDraft,
-} from "@/client/features/passages/spell-draft.ts";
-import { closePanelAround } from "@/client/shared/close-panel-around.ts";
-import { FormDialog } from "@/client/shared/form-dialog.tsx";
+} from "@/client/shared/passage-destination.ts";
+import type { Refuse, SpellDraft } from "@/client/shared/spell-draft.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import { SelectField } from "@/client/shared/ui/field.tsx";
 import {

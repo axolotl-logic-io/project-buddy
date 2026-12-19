@@ -1,10 +1,7 @@
 // For the browser tests: the sound effects the page plays, by file, heard
 // at the browser's media boundary rather than played aloud.
 import { vi } from "vitest";
-import {
-  SOUNDS,
-  type SoundEffect,
-} from "@/client/features/sounds/sound-effects.ts";
+import { SOUNDS, type SoundEffect } from "@/client/shared/sound-effects.ts";
 
 // Starts listening and returns the effects played since, in order. A file
 // that is no sound effect is listed by its address.

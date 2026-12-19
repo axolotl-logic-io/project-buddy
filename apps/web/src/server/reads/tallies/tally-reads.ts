@@ -5,6 +5,7 @@
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
 import { databaseInstant } from "@/server/infrastructure/db/database-clock.ts";
+import { keepGrimoireReadToday } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { dateInTimeZone } from "@/server/infrastructure/db/grimoire-today.ts";
 import {
   grimoireOpenTo,
@@ -20,7 +21,6 @@ import {
 import { tallyDays } from "@/server/infrastructure/db/tables/tallies.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoireReadToday } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import { PASSAGE_ID } from "@/shared/domain/passages/passage.ts";
 import { SPELL_ID } from "@/shared/domain/passages/spell.ts";

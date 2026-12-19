@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // One row per account. The email is stored normalized (trimmed and
-// lower-cased; see src/server/writes/accounts/users-store.ts), so each address has one
+// lower-cased; see src/shared/domain/accounts/email.ts), so each address has one
 // account however it was typed. A session carries the epoch it was signed
 // in at, and only sessions at the current epoch are signed in, so raising
 // it signs the user out everywhere.

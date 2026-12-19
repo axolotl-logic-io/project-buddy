@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useThemeChoice } from "@/client/features/appearance/use-theme-choice.ts";
 import { TimerFace } from "@/client/features/timer/timer-display.tsx";
 import { reportAsyncEventFailure } from "@/client/shared/async-event.ts";
 import { FormDialog } from "@/client/shared/form-dialog.tsx";
@@ -17,6 +16,7 @@ import { DialogActions } from "@/client/shared/ui/dialog-actions.tsx";
 import { SelectField, TextAreaField } from "@/client/shared/ui/field.tsx";
 import { useNotification } from "@/client/shared/ui/use-notification.ts";
 import { useHydrated } from "@/client/shared/use-hydrated.ts";
+import { useThemeChoice } from "@/client/shared/use-theme-choice.ts";
 import type { UserId } from "@/shared/domain/ids.ts";
 import {
   type TimerSchedule,

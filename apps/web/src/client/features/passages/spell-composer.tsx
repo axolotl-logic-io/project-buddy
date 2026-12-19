@@ -16,12 +16,9 @@ import { CadenceMenu } from "@/client/features/passages/cadence-menu.tsx";
 import { DateCalendar } from "@/client/features/passages/date-calendar.tsx";
 import { chosenCalendarDay } from "@/client/features/passages/date-calendar-focus.ts";
 import { editorFor } from "@/client/features/passages/passage-changes.ts";
-import type {
-  Refuse,
-  SpellDraft,
-} from "@/client/features/passages/spell-draft.ts";
 import { reportAsyncEventFailure } from "@/client/shared/async-event.ts";
 import { FormDialog } from "@/client/shared/form-dialog.tsx";
+import type { Refuse, SpellDraft } from "@/client/shared/spell-draft.ts";
 import { Button } from "@/client/shared/ui/button.tsx";
 import {
   DialogActions,

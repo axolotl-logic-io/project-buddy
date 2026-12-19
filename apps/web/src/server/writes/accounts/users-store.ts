@@ -14,15 +14,15 @@ import {
   type Database,
   getDb,
   inTransaction,
-  type Transaction,
 } from "@/server/infrastructure/db/client.ts";
+import { expireAccountReads } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import { grimoireInvitations } from "@/server/infrastructure/db/tables/grimoire-members.ts";
 import { signUpLinks } from "@/server/infrastructure/db/tables/sign-up-links.ts";
 import { signInLinks, users } from "@/server/infrastructure/db/tables/users.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
 import { toUser } from "@/server/reads/accounts/user-rows.ts";
-import { expireAccountReads } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { User } from "@/shared/contracts/accounts/user.ts";
+import { normalizeEmail } from "@/shared/domain/accounts/email.ts";
 import { DEFAULT_TIME_ZONE } from "@/shared/domain/accounts/time-zone.ts";
 import { checkUserName } from "@/shared/domain/accounts/user-name.ts";
 import { parseUserId, type UserId } from "@/shared/domain/ids.ts";
@@ -46,14 +46,6 @@ function signUpTimeZone(timeZone: string): SQL<string> {
   return sql<string>`coalesce((select name from pg_timezone_names where name = ${timeZone} limit 1), ${DEFAULT_TIME_ZONE})`;
 }
 
-// The address as it is stored: without surrounding whitespace, in lower
-// case. Addresses differing only in these are one address here, though the
-// part before the @ may be case-sensitive by the standard; no common mail
-// service treats it so.
-function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
 // The account for the address, or undefined if it has none.
 async function findUserByEmail(email: string): Promise<User | undefined> {
   // The operation's name has spaces, since Biome's noSecrets takes the
@@ -65,20 +57,6 @@ async function findUserByEmail(email: string): Promise<User | undefined> {
       .where(eq(users.email, normalizeEmail(email))),
   );
   return toUser(row);
-}
-
-// Keeps an existing account from being deleted until tx finishes. Returns
-// false if the account is gone, so the caller can skip its dependent write.
-async function lockAccountForWrite(
-  tx: Transaction,
-  id: UserId,
-): Promise<boolean> {
-  const [row] = await tx
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.id, id))
-    .for("key share");
-  return row !== undefined;
 }
 
 // Signs the user out everywhere: raises their session epoch, which every
@@ -235,8 +213,6 @@ export {
   endEverySession,
   findOrInviteAccount,
   findUserByEmail,
-  lockAccountForWrite,
-  normalizeEmail,
   saveTimeZone,
   saveUserName,
   signUpTimeZone,

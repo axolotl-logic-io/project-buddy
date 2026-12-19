@@ -11,7 +11,7 @@
 //   a quest tag      everything reached through one quest, for everyone it
 //                    is open to.
 //   the wide tag     reads across too many quests to tag individually.
-// The store modules build both through quest-reads.ts and the functions
+// The store modules build both through grimoire-read-cache.ts and the functions
 // here; nothing else names a tag.
 //
 // The browser's router can keep a prefetched page for READ_STALE_SECONDS. A Server Action that expires a tag

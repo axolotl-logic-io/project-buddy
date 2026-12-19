@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { WorksCitedText } from "@/client/features/zotero/zotero-references.tsx";
 import { FormDialog } from "@/client/shared/form-dialog.tsx";
 import { Button } from "@/client/shared/ui/button.tsx";
 import { DialogActions } from "@/client/shared/ui/dialog-actions.tsx";
@@ -27,6 +26,7 @@ import { ESSAY_COPY as COPY } from "@/shared/presentation/copy/essay.ts";
 import { buttonAppearance } from "@/shared/presentation/ui/button-appearance.ts";
 import { TextInput } from "@/shared/presentation/ui/field-control.tsx";
 import { Alert, FormStatus } from "@/shared/presentation/ui/form-message.tsx";
+import { WorksCitedText } from "@/shared/presentation/zotero/works-cited-text.tsx";
 
 function ReferenceChoice({
   reference,

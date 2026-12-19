@@ -1,6 +1,7 @@
 // Home's destinations for a recurring task, in grimoire and passage order.
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/server/infrastructure/db/client.ts";
+import { keepGrimoiresRead } from "@/server/infrastructure/db/grimoire-read-cache.ts";
 import {
   eventOwnedBy,
   grimoireOpenTo,
@@ -14,7 +15,6 @@ import {
   spells,
 } from "@/server/infrastructure/db/tables/passages.ts";
 import { withAppErrors } from "@/server/infrastructure/errors/to-app-error.ts";
-import { keepGrimoiresRead } from "@/server/reads/grimoires/grimoire-reads.ts";
 import type { StreakTaskPassages } from "@/shared/contracts/streaks/streak-task-passages.ts";
 import { GRIMOIRE_ID, type UserId } from "@/shared/domain/ids.ts";
 import {

@@ -1,9 +1,6 @@
-import { and, asc, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, sql } from "drizzle-orm";
 import type { Transaction } from "@/server/infrastructure/db/client.ts";
-import {
-  grimoireOpenTo,
-  spellOpenTo,
-} from "@/server/infrastructure/db/owner-scope.ts";
+import { spellOpenTo } from "@/server/infrastructure/db/owner-scope.ts";
 import { events } from "@/server/infrastructure/db/tables/events.ts";
 import { quests } from "@/server/infrastructure/db/tables/grimoires.ts";
 import { spells } from "@/server/infrastructure/db/tables/passages.ts";
@@ -11,44 +8,6 @@ import { tallyDays } from "@/server/infrastructure/db/tables/tallies.ts";
 import { users } from "@/server/infrastructure/db/tables/users.ts";
 import type { GrimoireId, UserId } from "@/shared/domain/ids.ts";
 import { SPELL_ID, type SpellId } from "@/shared/domain/passages/spell.ts";
-
-type GrimoireRow = Pick<typeof quests.$inferSelect, "id" | "status">;
-
-// Both quests must be open to the mover. Lock them in the same order for
-// opposing moves, before reading or changing their lists.
-async function lockPassageGrimoires(
-  tx: Transaction,
-  user: UserId,
-  ids: readonly GrimoireId[],
-): Promise<GrimoireRow[]> {
-  const locked = await tx
-    .select({
-      id: quests.id,
-      status: quests.status,
-    })
-    .from(quests)
-    .where(and(inArray(quests.id, [...ids]), grimoireOpenTo(user)))
-    .orderBy(asc(quests.id))
-    .for("update");
-  // Membership may have changed while a removal held a quest lock.
-  if (locked.length === 0) {
-    return [];
-  }
-  const open = await tx
-    .select({ id: quests.id })
-    .from(quests)
-    .where(
-      and(
-        inArray(
-          quests.id,
-          locked.map(({ id }) => id),
-        ),
-        grimoireOpenTo(user),
-      ),
-    );
-  const allowed = new Set(open.map(({ id }) => id));
-  return locked.filter(({ id }) => allowed.has(id));
-}
 
 type SplitPart = Omit<typeof spells.$inferInsert, "position">;
 type Row = typeof spells.$inferSelect;
@@ -190,7 +149,6 @@ async function moveItemHistory(
 export {
   insertionPosition,
   insertSplitParts,
-  lockPassageGrimoires,
   moveItemHistory,
   nextItem,
   reserveTaskNumbers,

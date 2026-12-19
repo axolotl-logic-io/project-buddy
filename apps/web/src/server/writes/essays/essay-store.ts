@@ -1,4 +1,5 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { lockAccountForWrite } from "@/server/infrastructure/db/account-write-lock.ts";
 import {
   getDb,
   inTransaction,
@@ -27,7 +28,6 @@ import {
   sectionName,
   toNode,
 } from "@/server/reads/essays/essay-reads.ts";
-import { lockAccountForWrite } from "@/server/writes/accounts/users-store.ts";
 import { lockCitationSources } from "@/server/writes/essays/citation-store.ts";
 import {
   recordWords,
