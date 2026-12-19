@@ -76,9 +76,9 @@ perl ../../scripts/keep-awake.pl test:scripts bash -ec '
   bash ../../.github/scripts/vercel-promote.test.sh
   bash ../../.github/scripts/deployment-workflows.test.sh
   bash ../../.github/scripts/ci-resilience.test.sh
-  bash ../../test/component-integration/scripts/keep-awake.test.sh
-  bash test/component-integration/scripts/test.test.sh
-  bash test/component-integration/scripts/ops/ops.test.sh
+  bash ../../test/integration/scripts/keep-awake.test.sh
+  bash test/integration/scripts/test.test.sh
+  bash test/integration/scripts/ops/ops.test.sh
 '
 """
 

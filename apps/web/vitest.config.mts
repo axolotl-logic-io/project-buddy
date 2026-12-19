@@ -1,3 +1,4 @@
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { PlaywrightProviderOptions } from "@vitest/browser-playwright";
@@ -6,15 +7,15 @@ import {
   defineConfig,
   type TestProjectInlineConfiguration,
 } from "vitest/config";
-import type { BrowserCommandContext, BrowserInstanceOption } from "vitest/node";
+import type { BrowserCommandContext, BrowserConfigOptions } from "vitest/node";
 import { browserServerGate } from "./scripts/test-env/browser-server-gate.mts";
 import {
   QUARANTINE_TAG,
   vitestTagsFilter,
 } from "./scripts/test-env/quarantine.mts";
 import { testRequestHeaders } from "./scripts/test-env/test-http.mts";
-import { materialPixels } from "./test/component-integration/components/appearance-material-test-kit.mts";
-import { serveAppearancePreference } from "./test/component-integration/components/appearance-preference-test-kit.mts";
+import { materialPixels } from "./test/integration/components/appearance-material-test-kit.mts";
+import { serveAppearancePreference } from "./test/integration/components/appearance-preference-test-kit.mts";
 import { REPOSITORY_TEST_BUDGET } from "./test/support/test-timeouts.mts";
 import { prebundledBrowserDeps } from "./vitest.browser-deps.mts";
 import {
@@ -26,24 +27,23 @@ import { MOCK_ISOLATION } from "./vitest.mock-isolation.mts";
 
 // Keep source CSS for the repository guards and the browser integrations.
 const SRC_CSS = { include: [/\/src\/.+\.css/u] };
-const BROWSER_TESTS = "test/component-integration/**/*.browser.test.tsx";
+const BROWSER_TEST_ROOTS = "test/integration";
+const BROWSER_TESTS = `${BROWSER_TEST_ROOTS}/**/*.browser.test.tsx`;
 // Tests against the test database, which vitest.server.config.mts runs.
-const SERVER_TESTS = "test/component-integration/**/*.server.test.ts";
+const SERVER_TESTS = "test/integration/**/*.server.test.ts";
 // These six in-process Vite guards run with the repository tests.
 const VITE_INTEGRATION_TESTS = [
-  "test/component-integration/vitest.browser-deps.test.mts",
-  "test/component-integration/vitest.browser-syntax.test.mts",
+  "test/integration/vitest.browser-deps.test.mts",
+  "test/integration/vitest.browser-syntax.test.mts",
 ];
 // Browser tests that need the browser's time zone, run by a ui-integration-<zone>
 // project for each of ZONES rather than in the machine's zone.
-const ZONED_BROWSER_TESTS =
-  "test/component-integration/**/*.zoned.browser.test.tsx";
+const ZONED_BROWSER_TESTS = `${BROWSER_TEST_ROOTS}/**/*.zoned.browser.test.tsx`;
 // Browser tests that need a touch screen, such as the phone checks, run by
 // the ui-integration-touch project, whose pages have touch on (hasTouch). Touch
 // can't be turned on per test. isMobile stays off: Vitest renders the test
 // in an iframe, so it would scale the runner's page, not the page under test.
-const TOUCH_BROWSER_TESTS =
-  "test/component-integration/**/*.touch.browser.test.tsx";
+const TOUCH_BROWSER_TESTS = `${BROWSER_TEST_ROOTS}/**/*.touch.browser.test.tsx`;
 
 // The zones the zoned browser tests run in, each with a locale used there:
 // two zones on either side of UTC, where the server renders times, so the
@@ -54,7 +54,7 @@ const ZONES = [
 ] as const;
 
 // Switches the system color scheme the page under test sees
-// (test/component-integration/browser-test-kit.ts declares it for the tests).
+// (test/integration/browser-test-kit.ts declares it for the tests).
 async function emulateColorScheme(
   context: BrowserCommandContext,
   colorScheme: "light" | "dark",
@@ -116,20 +116,7 @@ async function wheelUp(context: BrowserCommandContext): Promise<void> {
 // (flakes-are-failures, web-tests-under-load).
 const BROWSER_FILES_AT_ONCE = 2;
 
-// Every browser project runs each of its tests in Chromium, WebKit and
-// Firefox. Firefox is the Kindle's only browser (apps/kindle/). Each project
-// gets objects of its own, since Vitest names an instance by writing to it.
-function browserInstances(): BrowserInstanceOption[] {
-  return [
-    { browser: "chromium" },
-    { browser: "webkit" },
-    { browser: "firefox" },
-  ];
-}
-
-// The browser projects run one after another, after the Node projects in
-// the opt-in broad suite, so only one project's three browsers run at once
-// rather than all four projects' twelve.
+// Run browser projects in order so only one project's browsers run at once.
 const BROWSER_GROUP_ORDERS = {
   "ui-integration": 1,
   "ui-integration-America/New_York": 2,
@@ -163,12 +150,37 @@ const BROWSER_PROJECT = {
   define: { "process.env": "{}" },
 };
 
-function browserProvider(
+const UI_BROWSER_COMMANDS: NonNullable<BrowserConfigOptions["commands"]> = {
+  emulateColorScheme,
+  emulateForcedColors,
+  reduceMotion,
+  wheelUp,
+  tap,
+  materialPixels,
+  serveAppearancePreference,
+  sharesBrowserWithNewPage,
+};
+
+const FRAME_SETUP = "./vitest.browser-frame-setup.ts";
+const UI_BROWSER_SETUP: string[] = [FRAME_SETUP, "./vitest.browser-setup.ts"];
+
+function browserSettings(
   options: NonNullable<PlaywrightProviderOptions["contextOptions"]> = {},
-): ReturnType<typeof playwrightProvider> {
+): BrowserConfigOptions {
   const contextOptions = { ...options };
   contextOptions.extraHTTPHeaders = browserHeaders;
-  return playwrightProvider({ contextOptions });
+  return {
+    enabled: true,
+    headless: true,
+    provider: playwrightProvider({ contextOptions }),
+    // Firefox is the Kindle's only browser. Create fresh instances for each
+    // project because Vitest writes the instance name onto the object.
+    instances: [
+      { browser: "chromium" },
+      { browser: "webkit" },
+      { browser: "firefox" },
+    ],
+  };
 }
 
 // A browser project whose pages are opened with the given context options.
@@ -183,25 +195,13 @@ function contextBrowserProject(
       name,
       api: BROWSER_API,
       include: [include],
-      setupFiles: ["./vitest.browser-setup.ts"],
+      setupFiles: UI_BROWSER_SETUP,
       css: SRC_CSS,
       maxWorkers: BROWSER_FILES_AT_ONCE,
       sequence: { groupOrder: BROWSER_GROUP_ORDERS[name] },
       browser: {
-        enabled: true,
-        headless: true,
-        provider: browserProvider(contextOptions),
-        instances: browserInstances(),
-        commands: {
-          emulateColorScheme,
-          emulateForcedColors,
-          reduceMotion,
-          wheelUp,
-          tap,
-          materialPixels,
-          serveAppearancePreference,
-          sharesBrowserWithNewPage,
-        },
+        ...browserSettings(contextOptions),
+        commands: UI_BROWSER_COMMANDS,
       },
     },
   };
@@ -235,26 +235,30 @@ const uiIntegrationProjects: TestProjectInlineConfiguration[] = [
         ZONED_BROWSER_TESTS,
         TOUCH_BROWSER_TESTS,
       ],
-      setupFiles: ["./vitest.browser-setup.ts"],
+      setupFiles: UI_BROWSER_SETUP,
       css: SRC_CSS,
       maxWorkers: BROWSER_FILES_AT_ONCE,
       sequence: { groupOrder: BROWSER_GROUP_ORDERS["ui-integration"] },
       browser: {
-        enabled: true,
-        headless: true,
-        provider: browserProvider(),
-        instances: browserInstances(),
-        commands: {
-          emulateColorScheme,
-          emulateForcedColors,
-          reduceMotion,
-          wheelUp,
-          tap,
-          materialPixels,
-          serveAppearancePreference,
-          sharesBrowserWithNewPage,
-        },
+        ...browserSettings(),
+        commands: UI_BROWSER_COMMANDS,
       },
+    },
+  },
+  {
+    plugins: [
+      browserServerGate(browserRun),
+      servedSyntaxCheck(),
+      storybookTest(),
+    ],
+    test: {
+      name: "ui-integration-storybook",
+      api: BROWSER_API,
+      setupFiles: [FRAME_SETUP],
+      css: SRC_CSS,
+      maxWorkers: BROWSER_FILES_AT_ONCE,
+      sequence: { groupOrder: 5 },
+      browser: browserSettings(),
     },
   },
   ...ZONES.map(zonedBrowserProject),
@@ -289,14 +293,12 @@ export default defineConfig({
           name: "repository",
           testTimeout: REPOSITORY_TEST_BUDGET.timeout,
           environment: "node",
-          include: [
-            "test/{component,component-integration}/**/*.test.{ts,mts}",
-          ],
+          include: ["test/{unit,integration}/**/*.test.{ts,mts}"],
           css: SRC_CSS,
           exclude: [
             ...configDefaults.exclude,
             SERVER_TESTS,
-            "test/component-integration/scripts/db/migration-upgrade.test.ts",
+            "test/integration/scripts/db/migration-upgrade.test.ts",
             ...VITE_INTEGRATION_TESTS,
           ],
         },

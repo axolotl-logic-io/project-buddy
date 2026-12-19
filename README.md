@@ -19,6 +19,18 @@ Run `mise run sign-in-link` in a second terminal in the same checkout and open t
 
 Each branch has a development database of its own, made and migrated when you run `mise run dev`. `mise tasks` lists every task, and `mise run db:prune` drops the databases of deleted branches.
 
+## Storybook
+
+Run `mise run //apps/web:storybook` to browse the Shared UI and Features catalogs. Use the Theme toolbar and viewport controls to review components across themes and screen sizes. Add `*.stories.tsx` files under `apps/web/stories/shared-ui/` or the matching feature directory under `apps/web/stories/features/`.
+
+Run `mise run //apps/web:storybook:build` to build the static catalog. The UI integration job runs Storybook render, interaction, and accessibility checks in Chromium, WebKit, and Firefox. To run the Storybook project locally, use this command.
+
+```sh
+mise run //apps/web:test:ui-integration -- --project 'ui-integration-storybook*'
+```
+
+The full UI integration task also runs the browser scenarios in `apps/web/stories/browser/`, including touch and time zone cases.
+
 ## Tests
 
 ```sh

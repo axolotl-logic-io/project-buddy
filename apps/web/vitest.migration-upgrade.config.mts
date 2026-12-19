@@ -4,9 +4,7 @@ import { MIGRATION_UPGRADE_TEST_TIMEOUT_MS } from "./test/support/test-timeouts.
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
-    include: [
-      "test/component-integration/scripts/db/migration-upgrade.test.ts",
-    ],
+    include: ["test/integration/scripts/db/migration-upgrade.test.ts"],
     testTimeout: MIGRATION_UPGRADE_TEST_TIMEOUT_MS,
   },
 });

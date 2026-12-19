@@ -38,7 +38,7 @@ function taskForFile(file: string): PlaywrightTask | undefined {
   if (file.startsWith("test/acceptance/")) {
     return "test:acceptance";
   }
-  if (file.startsWith("test/component-integration/stable/")) {
+  if (file.startsWith("test/integration/stable/")) {
     return "test:playwright-helpers";
   }
   return undefined;

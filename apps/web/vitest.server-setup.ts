@@ -4,7 +4,7 @@
 // as next/headers' `cookies()`; records next/cache's tags and lifetimes
 // instead of keeping anything; runs next/server's `after()` tasks at once; and after each
 // test waits for those tasks, signs out and deletes the test's users and
-// data (the kits in test/component-integration/test-database/ and
+// data (the kits in test/integration/test-database/ and
 // test/support/test-database/).
 import { afterAll, afterEach, beforeAll, beforeEach, inject, vi } from "vitest";
 import { checkSuiteEnvironment } from "./scripts/test-env/suite-environment.ts";
@@ -12,15 +12,15 @@ import { closeDb } from "./src/server/infrastructure/db/client.ts";
 import {
   beginAfterTasks,
   endAfterTasks,
-} from "./test/component-integration/test-database/after-test-kit.ts";
+} from "./test/integration/test-database/after-test-kit.ts";
 import {
   beginReadCacheTest,
   endReadCacheTest,
-} from "./test/component-integration/test-database/read-cache-test-kit.ts";
+} from "./test/integration/test-database/read-cache-test-kit.ts";
 import {
   beginTestSession,
   endTestSession,
-} from "./test/component-integration/test-database/session-test-kit.ts";
+} from "./test/integration/test-database/session-test-kit.ts";
 import { deleteTestUsers } from "./test/support/test-database/user-test-kit.ts";
 
 beforeAll(checkSuiteEnvironment);
@@ -36,7 +36,7 @@ vi.stubEnv("ZOTERO_OAUTH_ORIGIN", zoteroOrigin);
 // themselves.
 vi.mock(import("next/headers"), async (importOriginal) => {
   const { sessionCookies } = await import(
-    "./test/component-integration/test-database/session-test-kit.ts"
+    "./test/integration/test-database/session-test-kit.ts"
   );
   return {
     ...(await importOriginal()),
@@ -48,7 +48,7 @@ vi.mock(import("next/headers"), async (importOriginal) => {
 // a server test has none of.
 vi.mock(import("next/server"), async (importOriginal) => {
   const { after } = await import(
-    "./test/component-integration/test-database/after-test-kit.ts"
+    "./test/integration/test-database/after-test-kit.ts"
   );
   return {
     ...(await importOriginal()),
@@ -60,7 +60,7 @@ vi.mock(import("next/server"), async (importOriginal) => {
 // Next's tags and lifetimes need its cache scopes and a request.
 vi.mock(import("next/cache"), async (importOriginal) => {
   const { cacheLife, cacheTag, revalidateTag } = await import(
-    "./test/component-integration/test-database/read-cache-test-kit.ts"
+    "./test/integration/test-database/read-cache-test-kit.ts"
   );
   return {
     ...(await importOriginal()),

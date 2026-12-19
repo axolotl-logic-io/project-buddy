@@ -10,7 +10,7 @@ import { logIn } from "../support/playwright/log-in.ts";
 // Connecting Zotero and importing a collection, through the built site and
 // the run's fake Zotero (test/support/zotero/fake-zotero.ts), whose origin
 // playwright.config.ts copies into ZOTERO_API_ORIGIN. The server tests
-// (test/component-integration/zotero/zotero-lists.server.test.ts) cover
+// (test/integration/zotero/zotero-lists.server.test.ts) cover
 // each case's rules; this test covers the OAuth round trip through the
 // browser and the pages it lands on.
 import { named } from "../support/stable/named.ts";

@@ -45,8 +45,8 @@ interface TagOption {
   readonly tag: string;
 }
 
-// The files that can declare tests: test/ holds them all, and a test file
-// elsewhere would still run.
+// Scan test/ for Playwright specs and Vitest suites, and pick up Vitest test
+// files anywhere so misplaced test files still get checked.
 const TEST_SOURCES = ["test/**/*.{ts,tsx,mts}", "**/*.test.{ts,tsx,mts}"];
 const NOT_SOURCES = ["**/node_modules/**", ".next/**", "playwright-runs/**"];
 const GROUP_CALLS = new Set(["describe", "suite"]);

@@ -9,7 +9,7 @@ the repository root, use its task:
 
 | Task | What it tests |
 | --- | --- |
-| `mise run //apps/web:test:repository` | Component logic, repository checks, and Node and Vite integrations. |
+| `mise run //apps/web:test:repository` | Unit tests, repository checks, and Node and Vite integrations. |
 | `mise run //apps/web:test:scripts` | GitHub workflow, local test runner, and operations scripts. |
 | `mise run //apps/web:test:server` | Server entry points, permissions, and persistence against the test database. |
 | `mise run //apps/web:test:ui-integration` | Rendering and interaction in a real browser. |
@@ -25,8 +25,14 @@ share one build and test database between system and acceptance tests. In CI,
 the Built-site tests workflow splits both suites across two shards. The
 Playwright output and timing reports identify each test by its suite folder.
 
+Keep unit tests in `test/unit/` and non-UI integration tests in
+`test/integration/`. Keep UI component cases in `stories/`. Use a story's
+`play` function for interactions and assertions on a catalog state. Put tests
+that need browser context settings or the Vitest browser harness in
+`stories/browser/`. The UI integration job runs both.
+
 The Playwright helper self-tests live in
-`test/component-integration/stable/`. The Playwright task selects their specs
+`test/integration/stable/`. The Playwright task selects their specs
 and runs them against pages supplied by the tests. Vitest runs the browser
 helper tests in the same folder through UI integration. The
 `test-playwright-helpers` job in the UI integration workflow is a required check.
@@ -55,7 +61,7 @@ The test uses the local test database and email outbox. In the built site,
 **Create and sync** reads the collection from Zotero and opens its List page.
 
 In shell tests, match output by content. For a stage's report, use
-[block_contains_lines](../apps/web/test/component-integration/scripts/output-test-kit.sh)
+[block_contains_lines](../apps/web/test/integration/scripts/output-test-kit.sh)
 to check exact lines between the stage result and the next unindented line.
 The repository lane checks shell tests for grep context options.
 
@@ -189,7 +195,7 @@ Create mutable fakes in the test or a per-test helper. The Timer kit's `renderTi
 
 To wait for a mocked action, hold its next call with `holdAction` (`test/support/hold-action-test-kit.ts`). Await its `called` promise for the call's arguments, then give the reply with `answer`. Don't poll a mock's calls with `expect.poll` or `vi.waitFor`.
 
-To draw random inputs, use `seededRandom` (`test/component/seeded-random-test-kit.ts`). A failing test names its seed, which draws the same numbers again.
+To draw random inputs, use `seededRandom` (`test/unit/seeded-random-test-kit.ts`). A failing test names its seed, which draws the same numbers again.
 
 ### Quick Add and server email pilot
 
@@ -228,7 +234,7 @@ Pass an explicit instant to date calculations and stores that already accept a `
 
 When the site reads rows against PostgreSQL time, seed them with [`testDatabaseTime`](../apps/web/test/support/test-database/clock-test-kit.ts). It samples the active test database's `now()` and can offset it by a number of days. For related rows, sample once and derive their dates and expected output from that instant. Use the appropriate grimoire owner's time zone to derive a grimoire day. If a product read already exposes the grimoire's today, you can use that value directly.
 
-A repository guard checks date inputs to live entry points, Playwright fills and navigations, and timestamps on fixture writes. It follows local variables and object properties. When introducing a date input to a live entry point, add it to the guard's boundary list. Run the guard with `mise run //apps/web:test:repository -- test-clock`. [Clock guard](../apps/web/test/component-integration/scripts/test-env/test-clock.test.ts)
+A repository guard checks date inputs to live entry points, Playwright fills and navigations, and timestamps on fixture writes. It follows local variables and object properties. When introducing a date input to a live entry point, add it to the guard's boundary list. Run the guard with `mise run //apps/web:test:repository -- test-clock`. [Clock guard](../apps/web/test/integration/scripts/test-env/test-clock.test.ts)
 
 ## Audit checklist
 
@@ -244,6 +250,8 @@ Record each finding with the test or use case, its category, the regression, the
 ## Category tags
 
 Use runner tag metadata on each product test or on a suite whose cases share the same category. Preserve use-case titles so the existing use-case check can still find them. Vitest uses `tags: ["keyboard-focus"]` and Playwright uses `tag: "@keyboard-focus"`. See the [Vitest tag guide](https://main.vitest.dev/guide/test-tags) and [Playwright annotation guide](https://playwright.dev/docs/test-annotations#tag-tests).
+
+For Storybook interaction tests, use Vitest’s `@module-tag` docblock. It applies to the entire story file, so group assertions for the same category together.
 
 During review, check that each product test has one category and that the tag matches what the test proves. Use the suite tag only when every case in the suite shares that category.
 

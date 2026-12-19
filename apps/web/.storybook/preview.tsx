@@ -1,5 +1,6 @@
 import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
+import addonVitest from "@storybook/addon-vitest";
 import { definePreview } from "@storybook/nextjs-vite";
 import type { PartialStoryFn, StoryContext } from "storybook/internal/csf";
 import {
@@ -19,7 +20,7 @@ function readThemeGlobal(globals: Record<string, unknown>): string | undefined {
 }
 
 export default definePreview({
-  addons: [addonA11y(), addonDocs()],
+  addons: [addonA11y(), addonDocs(), addonVitest()],
   initialGlobals: { theme: DEFAULT_THEME },
   globalTypes: {
     theme: {
@@ -44,6 +45,7 @@ export default definePreview({
     },
   ],
   parameters: {
+    a11y: { test: "error" },
     nextjs: { appDirectory: true },
     controls: {
       matchers: {

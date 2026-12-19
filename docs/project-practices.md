@@ -35,15 +35,16 @@ Follow John Ousterhout's *A Philosophy of Software Design*:
 
 ## Tests
 
-Tests are sorted by the ISTQB (CTFL v4.0) test levels. A test lives in `test/<level>/`, under the path its subject has. A helper that more than one level uses lives in `test/support/`; one that a single level uses sits beside its tests.
+Organize tests by the behavior and dependencies they exercise. Within each suite, follow the path of the subject where practical. Put shared helpers in `test/support/` and suite-specific helpers beside their tests.
 
-| Level | Tests | Folder |
+| Suite | Tests | Folder |
 | --- | --- | --- |
-| Component | one component on its own | `component/` |
-| Component integration | components together, or one with a real dependency such as a database, a browser, Git, the filesystem or a subprocess | `component-integration/` |
-| System | the whole built program through its entry points, with external services faked | `system/` |
-| System integration | the program against real external services; opt-in, never in the default gates | `system-integration/` |
-| Acceptance | an issue's Gherkin scenarios, one test each, through the built program's entry points | `acceptance/` |
+| Unit | isolated logic | `test/unit/` |
+| UI component | rendering and interaction with UI in a browser | `stories/` |
+| Integration | server, database, repository tooling and browser infrastructure | `test/integration/` |
+| System | the whole built program through its entry points, with external services faked | `test/system/` |
+| System integration | the program against real external services; opt-in, never in the default gates | `test/system-integration/` |
+| Acceptance | an issue's Gherkin scenarios, one test each, through the built program's entry points | `test/acceptance/` |
 
 - **A flake is a failure**. Fix the cause or the measurement; never rerun until it passes. A passing repeat adds no evidence, and no test may depend on timing. While its fix is in progress, a flake with an open issue can be [tracked in quarantine](project-practices-tests.md#quarantined-tests). CI still runs it.
 - **Fix a known flake first, on its own,** before other work that would trip on it. A flake left open costs a run in every branch that meets it.
@@ -95,7 +96,7 @@ Never print a `.env*` file. Never copy a secret into code, docs, logs, issues or
 
 ## Site data
 
-- **Store reads are cached; store writes expire them.** A store read runs under `"use cache"`, keyed by the acting user, and calls `keepRead` or a `keepGrimoire*` helper (`src/server/infrastructure/db/read-cache.ts`, `src/server/reads/grimoires/grimoire-reads.ts`), which tags it with the user's account and every grimoire it reads through, and gives a read of today a lifetime that ends at midnight. A store write calls `expireReads` with every account and grimoire it changed, after its transaction commits; a name, time zone or sign-up change calls `expireAccountReads`. Callers never name a tag. Server tests check that a write expires the reads it changes, for every user who reads them, with `writeExpiresRead` (`test/component-integration/test-database/read-cache-test-kit.ts`). Pages and layouts never write: a write while rendering is refused.
+- **Store reads are cached; store writes expire them.** A store read runs under `"use cache"`, keyed by the acting user, and calls `keepRead` or a `keepGrimoire*` helper (`src/server/infrastructure/db/read-cache.ts`, `src/server/reads/grimoires/grimoire-reads.ts`), which tags it with the user's account and every grimoire it reads through, and gives a read of today a lifetime that ends at midnight. A store write calls `expireReads` with every account and grimoire it changed, after its transaction commits; a name, time zone or sign-up change calls `expireAccountReads`. Callers never name a tag. Server tests check that a write expires the reads it changes, for every user who reads them, with `writeExpiresRead` (`test/integration/test-database/read-cache-test-kit.ts`). Pages and layouts never write: a write while rendering is refused.
 - **Migrations must work with the live build.** Add schema before deploying code that needs it. Drop schema in a later release after the live build stops using it.
 
 ## Site tests
@@ -106,11 +107,11 @@ If a test needs a prerequisite to continue, assert it with
 
 See [Drudgery's Downfall test practices](project-practices-tests.md) for local test runs, product test categories, mock assertions, and the audit checklist.
 
-- Give each use case a primary test in the lane that can observe its risk. Use the repository lane for behavior a component can establish on its own, UI integration tests for rendering and interaction, system tests for outcomes that depend on the built site and its router, acceptance tests for issue scenarios, and server tests for real server or database behavior that needs no page.
+- Give each use case a primary test in the lane that can observe its risk. Use the repository lane for logic and tooling, stories for UI rendering and interaction, system tests for outcomes that depend on the built site and its router, acceptance tests for issue scenarios, and server tests for real server or database behavior that needs no page.
 - Add a second test only for a distinct risk. Run a regression test with the bug present and confirm it fails for the expected reason.
 - Run `mise run test` again after fixing failures.
 - Inject only the storage fault the case exercises. Keep server and Playwright runs isolated in separate test databases.
-- Add new pages to `PHONE_PAGES` in `test/component-integration/app/phone-pages-test-kit.tsx`.
+- Add new pages to `PHONE_PAGES` in `test/integration/app/phone-pages-test-kit.tsx`.
 - Find UI elements by role, label or text and assert what the user sees or can do. Scope Playwright alert locators to the page notice or its text so they skip Next.js's route announcer.
 
 ## Site production

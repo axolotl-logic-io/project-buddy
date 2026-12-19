@@ -75,7 +75,7 @@ function ZoteroFilterMenu({
           title={COPY.open}
         >
           <Icon name="filter" />
-          <span className="@max-zotero-filter:sr-only">{COPY.open}</span>
+          <span className="@max-zotero-filter:sr-only">{COPY.open}</span>{" "}
           {on > 0 && (
             <span
               className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-bold text-on-primary text-xs"

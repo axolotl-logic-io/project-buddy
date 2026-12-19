@@ -3,20 +3,18 @@
 // view, which makes the timer read the clock again. The test file mocks
 // next/navigation with timer-router.ts.
 
-import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { PageHeader } from "@/client/features/site/page-header.tsx";
-import { TimerContext } from "@/client/features/timer/account-timer-context.ts";
-import { TimerDisplay } from "@/client/features/timer/timer-display.tsx";
-import { TimerSetup } from "@/client/features/timer/timer-setup.tsx";
-import { TimerTrailTools } from "@/client/features/timer/timer-trail-tools.tsx";
-import { TrailBand } from "@/server/views/site/trail-band.tsx";
 import { USER_ID, type UserId } from "@/shared/domain/ids.ts";
 import type { TimerSchedule } from "@/shared/domain/timer/schedule.ts";
 import { TIMER_COPY } from "@/shared/presentation/copy/timer.ts";
 import { sharedTimerPath } from "@/shared/presentation/timer/shared-timer.ts";
+import {
+  runningTimerFixture,
+  TIMER_START as T,
+  timerSetupFixture,
+} from "../../../stories/features/timer/timer-runtime.fixture.tsx";
 import {
   drawsArc,
   filledFraction,
@@ -26,9 +24,6 @@ import { boxOfNow } from "../stable/browser.ts";
 import { named } from "../stable/named.ts";
 
 const MS_PER_MINUTE = 60_000;
-
-// 15 November 2026, 09:00 UTC: when the tests' timers start.
-const T: number = Date.parse("2026-11-15T09:00:00Z");
 
 interface TestClock {
   readonly read: () => number;
@@ -61,18 +56,7 @@ async function renderSetup(): Promise<
     (schedule: TimerSchedule): Promise<TimerSchedule> =>
       Promise.resolve(schedule),
   );
-  await render(
-    <TimerContext
-      value={{
-        account: SETUP_ACCOUNT,
-        schedule: undefined,
-        history: [],
-        start: startTimer,
-      }}
-    >
-      <TimerSetup clock={read} />
-    </TimerContext>,
-  );
+  await render(timerSetupFixture(SETUP_ACCOUNT, read, startTimer));
   return { returnToTabAt, startTimer };
 }
 
@@ -88,43 +72,7 @@ async function renderTimer(
   account?: UserId,
 ): Promise<RunningTimer> {
   const { read, returnToTabAt } = createTimerClock(nowMs);
-  let view: ReactNode = (
-    <>
-      <PageHeader
-        showTimerPanel={false}
-        trail={
-          <TrailBand
-            items={[
-              {
-                label: TIMER_COPY.scheduleName(
-                  schedule.workMinutes,
-                  schedule.breakMinutes,
-                ),
-                action: <TimerTrailTools schedule={schedule} />,
-              },
-            ]}
-          />
-        }
-      />
-      <TimerDisplay clock={read} schedule={schedule} />
-    </>
-  );
-  if (account !== undefined) {
-    view = (
-      <TimerContext
-        value={{
-          account,
-          schedule,
-          history: [],
-          start: (next: TimerSchedule): Promise<TimerSchedule> =>
-            Promise.resolve(next),
-        }}
-      >
-        {view}
-      </TimerContext>
-    );
-  }
-  const screen = await render(view);
+  const screen = await render(runningTimerFixture(schedule, read, account));
   return {
     returnToTabAt,
     unmount: (): Promise<void> => Promise.resolve(screen.unmount()),

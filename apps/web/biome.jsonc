@@ -8,7 +8,10 @@
   "plugins": [
     {
       "path": "./lint/no-conditional-in-test.grit",
-      "includes": ["**/apps/web/test/**", "**/apps/web/**/*.test.{ts,tsx}"]
+      "includes": [
+        "**/apps/web/test/**",
+        "**/apps/web/**/*.test.{ts,tsx}"
+      ]
     },
     {
       "path": "./lint/test-fixture-scope.grit",
@@ -26,7 +29,7 @@
       "path": "./lint/grit-fixtures.grit",
       "includes": [
         "**/apps/web/test/**",
-        "!**/apps/web/test/component-integration/lint/lint-fixtures.ts"
+        "!**/apps/web/test/integration/lint/lint-fixtures.ts"
       ]
     },
     "./lint/unique-test-locators.grit",
@@ -35,7 +38,7 @@
       "includes": [
         "**",
         // The touch target audit enumerates controls across all roles.
-        "!**/apps/web/test/component-integration/touch-targets-test-kit.ts",
+        "!**/apps/web/test/integration/touch-targets-test-kit.ts",
         // The date mark is a visual wrapper without a role.
         "!**/apps/web/test/support/parts/date-list/browser.ts",
         // The Fight card portrait is decorative and has no accessible name.
@@ -84,7 +87,7 @@
       "includes": [
         "**",
         // Negative contract tests need readiness to fail before the test deadline.
-        "!**/apps/web/test/component-integration/stable/stable-playwright.spec.ts"
+        "!**/apps/web/test/integration/stable/stable-playwright.spec.ts"
       ]
     },
     "./lint/browser-dom-assertions.grit",
@@ -97,9 +100,9 @@
       "includes": [
         "**",
         // The in-page contract test drives the native rendering APIs directly.
-        "!**/apps/web/test/component-integration/stable/in-page.browser.test.tsx",
+        "!**/apps/web/test/integration/stable/in-page.browser.test.tsx",
         // The font kit explicitly registers and verifies each theme's test fonts.
-        "!**/apps/web/test/component-integration/themes/theme-fonts-test-kit.ts",
+        "!**/apps/web/test/integration/themes/theme-fonts-test-kit.ts",
         // These verbs implement the stable browser API using the raw API.
         "!**/apps/web/test/support/stable/browser.ts"
       ]
@@ -177,12 +180,12 @@
     // Subprocess fixtures use the platform's environment variable names.
     {
       "includes": [
-        "test/component-integration/app/dev-server-test-kit.ts",
-        "test/component-integration/scripts/db/migration-upgrade.test.ts",
-        "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
-        "test/component-integration/scripts/development/*.test.ts",
-        "test/component-integration/scripts/release/migrate.server.test.ts",
-        "test/component-integration/scripts/test-env/start-system-server.test.ts"
+        "test/integration/app/dev-server-test-kit.ts",
+        "test/integration/scripts/db/migration-upgrade.test.ts",
+        "test/integration/scripts/dependencies/patch-next-cache.test.ts",
+        "test/integration/scripts/development/*.test.ts",
+        "test/integration/scripts/release/migrate.server.test.ts",
+        "test/integration/scripts/test-env/start-system-server.test.ts"
       ],
       "linter": {
         "rules": {
@@ -238,7 +241,7 @@
 
     // Stories hold presentational fixture text inline instead of product copy.
     {
-      "includes": ["src/**/*.stories.tsx"],
+      "includes": ["stories/**/*.stories.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -373,7 +376,7 @@
     // file, and mock the quarantine list by its export's name.
     {
       "includes": [
-        "test/component-integration/scripts/test-env/quarantine-report.test.ts"
+        "test/integration/scripts/test-env/quarantine-report.test.ts"
       ],
       "linter": {
         "rules": {
@@ -397,7 +400,7 @@
     // Exercise Playwright's real file cleanup with the subprocess environment.
     {
       "includes": [
-        "test/component-integration/scripts/test-env/playwright-output.test.ts"
+        "test/integration/scripts/test-env/playwright-output.test.ts"
       ],
       "linter": {
         "rules": {
@@ -625,19 +628,19 @@
     // temporary repositories, migration folders and test artifacts.
     {
       "includes": [
-        "test/component-integration/ci-config.test.ts",
-        "test/component-integration/ci-migration-upgrade.test.ts",
-        "test/component-integration/drizzle/*.test.ts",
-        "test/component-integration/drizzle/migration-test-kit.ts",
-        "test/component-integration/lint/lint-fixtures.ts",
-        "test/component-integration/scripts/development/*.test.ts",
-        "test/component-integration/scripts/db/*.test.ts",
-        "test/component-integration/scripts/stress/results.test.ts",
-        "test/component-integration/scripts/test-env/browser-certificate-policy.test.ts",
-        "test/component-integration/scripts/test-env/start-system-server.test.ts",
-        "test/component-integration/scripts/test-env/system-test-server.test.ts",
-        "test/component-integration/scripts/test-env/test-clock.test.ts",
-        "test/component-integration/scripts/test-env/use-case-evidence.test.ts"
+        "test/integration/ci-config.test.ts",
+        "test/integration/ci-migration-upgrade.test.ts",
+        "test/integration/drizzle/*.test.ts",
+        "test/integration/drizzle/migration-test-kit.ts",
+        "test/integration/lint/lint-fixtures.ts",
+        "test/integration/scripts/development/*.test.ts",
+        "test/integration/scripts/db/*.test.ts",
+        "test/integration/scripts/stress/results.test.ts",
+        "test/integration/scripts/test-env/browser-certificate-policy.test.ts",
+        "test/integration/scripts/test-env/start-system-server.test.ts",
+        "test/integration/scripts/test-env/system-test-server.test.ts",
+        "test/integration/scripts/test-env/test-clock.test.ts",
+        "test/integration/scripts/test-env/use-case-evidence.test.ts"
       ],
       "linter": {
         "rules": {
@@ -653,11 +656,11 @@
     // the development server's.
     {
       "includes": [
-        "test/component-integration/app/dev-server-test-kit.ts",
-        "test/component-integration/scripts/db/migration-upgrade.test.ts",
-        "test/component-integration/scripts/dependencies/patch-next-cache.test.ts",
-        "test/component-integration/scripts/ops/query.server.test.ts",
-        "test/component-integration/scripts/release/migrate.server.test.ts"
+        "test/integration/app/dev-server-test-kit.ts",
+        "test/integration/scripts/db/migration-upgrade.test.ts",
+        "test/integration/scripts/dependencies/patch-next-cache.test.ts",
+        "test/integration/scripts/ops/query.server.test.ts",
+        "test/integration/scripts/release/migrate.server.test.ts"
       ],
       "linter": {
         "rules": {
@@ -681,7 +684,7 @@
       "includes": [
         "src/server/infrastructure/email/outbox.ts",
         "test/support/email/outbox-files.ts",
-        "test/component-integration/support/email/outbox-files.test.ts"
+        "test/integration/support/email/outbox-files.test.ts"
       ],
       "linter": {
         "rules": {
@@ -694,9 +697,7 @@
 
     // Retirement tests execute the public worker in its own Node VM context.
     {
-      "includes": [
-        "test/component-integration/app/retire-service-worker.test.ts"
-      ],
+      "includes": ["test/integration/app/retire-service-worker.test.ts"],
       "linter": { "rules": { "correctness": { "noNodejsModules": "off" } } }
     }
   ]

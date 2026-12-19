@@ -4,7 +4,7 @@
 // Coming up shows its dates. A new quest other than Life starts as before,
 // with Tasks and Ideas alone. The migration's scenarios, which run the
 // migrations rather than the site, are in
-// test/component-integration/drizzle/life-dates-list.server.test.ts.
+// test/integration/drizzle/life-dates-list.server.test.ts.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import { and, eq } from "drizzle-orm";

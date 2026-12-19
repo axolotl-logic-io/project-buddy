@@ -5,7 +5,7 @@
 // every test in it, and a tagged `test.each` every case.
 //
 // docs/project-practices-tests.md says when and how to quarantine a test.
-// test/component-integration/quarantine.test.ts checks that the tags and this
+// test/unit/scripts/test-env/quarantine.test.ts checks that the tags and this
 // list agree.
 
 interface QuarantinedTest {

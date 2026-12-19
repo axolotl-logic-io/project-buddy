@@ -3,7 +3,7 @@
 // 32 random bytes in base64url in the URL's token parameter, stored as their
 // SHA-256 in hexadecimal. The development commands run under plain Node,
 // which can't resolve the site's @/ imports, so this repeats the format, and
-// test/component-integration/scripts/development/sign-in-link-token.test.ts
+// test/integration/scripts/development/sign-in-link-token.test.ts
 // checks it against the site's.
 import { createHash, randomBytes } from "node:crypto";
 import { DEVELOPER_EMAIL } from "./environment.ts";

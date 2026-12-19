@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 work="$(pwd -P)"
-mkdir -p bin node_modules/.bin apps/web/test/system apps/web/test/acceptance "apps/web/test/components/[questId]"
+mkdir -p bin node_modules/.bin apps/web/test/system apps/web/test/acceptance "apps/web/test/integration/components/[questId]"
 mkdir -p temporary apps/web/scripts/test-env
 cp "$here/../../apps/web/scripts/test-env/rerun-command.mts" apps/web/scripts/test-env/
 export PATH="$work/bin:$PATH" FIXTURES="$work" RUNNER_TEMP="$work/temporary"
@@ -145,11 +145,12 @@ fi
 [ "$(wc -l < apt-attempts)" -eq 2 ] || fail "do not restart the entire install after apt fails"
 [ ! -e "$work/failed-install/playwright-debs/complete" ] || fail "never cache a failed install"
 
-browser_file='test/components/[questId]/example.browser.test.tsx'
-mkdir -p apps/web/test/component-integration/stable apps/web/test/system-integration
-helper_file=test/component-integration/stable/example.spec.ts
+browser_file='test/integration/components/[questId]/example.browser.test.tsx'
+story_file=stories/shared-ui/example.stories.tsx
+mkdir -p apps/web/stories/shared-ui apps/web/test/integration/stable apps/web/test/system-integration
+helper_file=test/integration/stable/example.spec.ts
 live_file=test/system-integration/example.spec.ts
-touch "apps/web/$browser_file" apps/web/test/system/example.spec.ts apps/web/test/acceptance/example.spec.ts "apps/web/$helper_file" "apps/web/$live_file"
+touch "apps/web/$browser_file" "apps/web/$story_file" apps/web/test/system/example.spec.ts apps/web/test/acceptance/example.spec.ts "apps/web/$helper_file" "apps/web/$live_file"
 if TEST_FILE="$browser_file" BROWSER=webkit REPETITIONS=3 bash "$here/browser-stress.sh"; then
   fail "a failure must fail the stress run after completing every iteration"
 fi
@@ -159,6 +160,8 @@ for run in 1 2 3; do
 done
 grep -qxF 'ui-integration* (webkit)' stress-args || fail "select only WebKit"
 grep -qxF "$work/apps/web/$browser_file" stress-args || fail "select the named browser test"
+TEST_FILE="$story_file" BROWSER=chromium REPETITIONS=1 bash "$here/browser-stress.sh"
+grep -qxF "$work/apps/web/$story_file" stress-args || fail "select the named story"
 TEST_FILE=test/system/example.spec.ts BROWSER=chromium REPETITIONS=5 bash "$here/browser-stress.sh"
 grep -qxF -- '--project=chromium' stress-args || fail "select Chromium for the system stress test"
 grep -qxF -- '--repeat-each=5' stress-args || fail "repeat the system cases five times"

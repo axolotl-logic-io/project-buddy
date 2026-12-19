@@ -21,6 +21,7 @@
     "@playwright/test": "^1.64.0",
     "@storybook/addon-a11y": "^11.0.7",
     "@storybook/addon-docs": "^11.0.7",
+    "@storybook/addon-vitest": "^11.0.7",
     "@storybook/nextjs-vite": "^11.0.7",
     "@tailwindcss/turbopack": "^4",
     "@tailwindcss/vite": "4.3.3",

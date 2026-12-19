@@ -177,8 +177,6 @@ export default defineConfig(
   },
   {
     files: ["apps/web/src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-    // Story files are dev-only fixtures that import Storybook preview config.
-    ignores: ["apps/web/src/**/*.stories.{ts,tsx}"],
     rules: { "web-architecture/layers": "error" },
   },
   ...storybook.configs["flat/recommended"].map((config) => {
@@ -192,7 +190,7 @@ export default defineConfig(
     if (config.name === "storybook:recommended:stories-rules") {
       return {
         ...config,
-        files: ["apps/web/src/**/*.stories.@(ts|tsx|js|jsx|mjs|cjs)"],
+        files: ["apps/web/stories/**/*.stories.@(ts|tsx|js|jsx|mjs|cjs)"],
         rules: asErrors(config.rules ?? {}),
       };
     }
@@ -200,7 +198,8 @@ export default defineConfig(
   }),
   {
     files: [
-      "apps/web/test/component-integration/**/*.browser.test.tsx",
+      "apps/web/test/integration/**/*.browser.test.tsx",
+      "apps/web/vitest.browser-frame-setup.ts",
       "apps/web/vitest.browser-setup.ts",
     ],
     rules: { "web-architecture/browser-tests": "error" },
@@ -296,6 +295,7 @@ export default defineConfig(
   },
   {
     files: [
+      "apps/web/vitest.browser-frame-setup.ts",
       "apps/web/vitest.browser-setup.ts",
       "apps/web/vitest.server-setup.ts",
     ],

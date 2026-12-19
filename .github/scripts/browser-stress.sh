@@ -15,16 +15,16 @@ if [[ "$browser" != webkit && "$browser" != chromium && "$browser" != firefox ]]
   echo "Choose WebKit, Chromium or Firefox." >&2
   exit 2
 fi
-if [[ "$file" != test/* || ! -f "$file" || "$(realpath -- "$file")" != "$PWD/$file" ]]; then
-  echo "Give a test file path relative to apps/web, starting with test/." >&2
+if [[ ( "$file" != test/* && "$file" != stories/* ) || ! -f "$file" || "$(realpath -- "$file")" != "$PWD/$file" ]]; then
+  echo "Give a test file path relative to apps/web, starting with test/ or stories/." >&2
   exit 2
 fi
 
 case "$file" in
-  *.browser.test.tsx) suite=ui-integration ;;
+  stories/*.stories.tsx|test/integration/*.browser.test.tsx) suite=ui-integration ;;
   test/system/*.spec.ts) suite=system ;;
   test/acceptance/*.spec.ts) suite=acceptance ;;
-  test/component-integration/stable/*.spec.ts) suite=playwright-helpers ;;
+  test/integration/stable/*.spec.ts) suite=playwright-helpers ;;
   *) echo "Choose a UI integration, Playwright helper, system, or acceptance test file." >&2; exit 2 ;;
 esac
 

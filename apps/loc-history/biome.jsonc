@@ -12,7 +12,7 @@
     // The history test builds its fixture repository on disk. Git reads its
     // settings from SCREAMING_CASE environment variables.
     {
-      "includes": ["test/component-integration/history.test.ts"],
+      "includes": ["test/integration/history.test.ts"],
       "linter": {
         "rules": {
           "correctness": { "noNodejsModules": "off" },

@@ -4,7 +4,7 @@ import { ReadonlyURLSearchParams } from "next/dist/client/components/readonly-ur
 //   vi.mock(import("next/navigation"), () => import("../../support/timer/timer-router.ts"));
 import { vi } from "vitest";
 
-import { createRouter } from "../../component-integration/components/router-test-kit.ts";
+import { createRouter } from "../../integration/components/router-test-kit.ts";
 
 const pushTimerRoute = vi.fn<(href: string) => void>();
 const timerRouter = createRouter({ push: pushTimerRoute });

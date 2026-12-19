@@ -41,7 +41,7 @@ function testFiles(): string[] {
     case "system-integration":
       return ["system-integration/**/*.spec.ts"];
     case "playwright-helpers":
-      return ["component-integration/stable/*.spec.ts"];
+      return ["integration/stable/*.spec.ts"];
     case "built-site":
     case undefined:
       return [SYSTEM_SPECS, ACCEPTANCE_SPECS];

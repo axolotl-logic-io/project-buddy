@@ -1,7 +1,7 @@
 // use-cases/accounts.md: signing out of one browser or of every one, from
 // Settings. Another browser is one from newDevice, which shares
 // nothing with the test's. The Settings page has its own browser tests in
-// test/component-integration/app/settings/.
+// test/integration/app/settings/.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { User } from "@/shared/contracts/accounts/user.ts";
