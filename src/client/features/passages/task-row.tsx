@@ -1,17 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type JSX, type MouseEvent, type ReactNode, useRef } from "react";
+import { type JSX, type ReactNode, useRef } from "react";
 import { ActionsMenu, MenuAction } from "@/client/base/actions-menu.tsx";
 import { reportAsyncEventFailure } from "@/client/base/async-event.ts";
-import { Button } from "@/client/base/button.tsx";
 import { mergeClasses } from "@/client/base/merge-classes.ts";
 import { ReorderHandle } from "@/client/base/reorder-handle.tsx";
 import { ReorderableItem } from "@/client/base/reorderable-item.tsx";
-import { SearchHighlight } from "@/client/base/search-highlight.tsx";
-import { TaskCheck } from "@/client/base/task-check.tsx";
-import { RepeatBadge } from "@/client/features/passages/compact-task-row.tsx";
 import type { TaskDialogChoice } from "@/client/features/passages/passage-view.ts";
+import {
+  RepeatBadge,
+  TaskTitle,
+  TaskToggle,
+} from "@/client/features/passages/task-row-parts.tsx";
 import type { TaskRuns } from "@/client/features/passages/use-task-runs.ts";
 import { TallyCard } from "@/client/features/tallies/tally-card.tsx";
 import type { TallyOf } from "@/client/features/tallies/use-tally-cards.ts";
@@ -19,6 +20,10 @@ import { itemWords } from "@/client/shared/features/passages/item-words.ts";
 import { useFocusReturn } from "@/client/shared/use-focus-return.ts";
 import type { Passage } from "@/domain/features/passages/passage.ts";
 import type { Task } from "@/domain/features/passages/task.ts";
+
+/** Extends the title's click area and its hover tint over the line below. */
+const TITLE_OVER_DETAIL =
+  "isolate min-h-0 pt-2 pb-0 after:absolute after:inset-x-0 after:top-0 after:-bottom-6 after:-z-1 after:rounded-action usable:hover:bg-transparent usable:hover:after:bg-primary/10";
 
 interface TaskActionsProps {
   readonly task: Task;
@@ -119,15 +124,9 @@ function TaskRow({
   readonly detail?: ReactNode;
   readonly action?: ReactNode;
 }): JSX.Element {
-  const t = useTranslations();
   const { id, text, checkedOff } = task;
-  function openChange(event: MouseEvent<HTMLButtonElement>): void {
-    onOpen({ kind: "edit", task, opener: event.currentTarget });
-  }
-  function toggle(): void {
-    reportAsyncEventFailure(
-      onSave({ kind: "check", id, checkedOff: !checkedOff }),
-    );
+  function openChange(opener: HTMLElement): void {
+    onOpen({ kind: "edit", task, opener });
   }
   const hasCheckbox = passage.type === "task";
   const isCard = layout === "cards";
@@ -136,46 +135,30 @@ function TaskRow({
     <ReorderableItem
       id={id}
       className={mergeClasses(
-        "relative grid min-w-0 grid-cols-control-row items-start rounded-control hover:bg-field/60 focus-within:bg-field/60",
+        "relative grid min-w-0 grid-cols-control-row items-start",
         isCard &&
-          "border border-line-soft bg-surface px-3 pb-3 hover:bg-surface focus-within:bg-surface",
+          "rounded-control border border-line-soft bg-surface px-3 pb-3",
         hasDetail && "items-center",
       )}
       data-completed={hasCheckbox && checkedOff}
     >
       {hasCheckbox && (
         <span className={mergeClasses(hasDetail && "row-span-2")}>
-          <TaskCheck
-            checked={checkedOff}
-            busy={busy}
-            label={t("passages.toggle", {
-              text,
-              checkedOff: String(checkedOff),
-            })}
-            onChange={toggle}
-          />
+          <TaskToggle task={task} busy={busy} onSave={onSave} />
         </span>
       )}
-      <Button
-        variant="item"
-        data-completed={hasCheckbox && checkedOff}
+      <TaskTitle
+        task={task}
+        passage={passage}
+        busy={busy}
+        match={match}
         className={mergeClasses(
-          "min-w-0 whitespace-pre-wrap",
           !hasCheckbox && "col-span-2",
           isCard && "font-semibold",
-          hasDetail &&
-            "min-h-0 pt-2 pb-0 after:absolute after:inset-x-0 after:top-full after:h-6 usable:hover:bg-transparent",
+          hasDetail && TITLE_OVER_DETAIL,
         )}
-        aria-label={t("taskEdit.edit", {
-          label: t(`${itemWords(passage.type)}.editTask`),
-          text,
-        })}
-        onClick={openChange}
-        aria-haspopup="dialog"
-        disabled={busy}
-      >
-        <SearchHighlight text={text} query={match} />
-      </Button>
+        onEdit={openChange}
+      />
       <span
         className={mergeClasses("flex items-center", hasDetail && "row-span-2")}
       >

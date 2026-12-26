@@ -76,7 +76,7 @@ function GrimoireCardTasks({
             <CompactTaskRow
               key={task.id}
               task={task}
-              hasCheckbox={passage.type === "task"}
+              passage={passage}
               showNumber={!heading}
               busy={busy}
               card={tallyCardOf(task)}

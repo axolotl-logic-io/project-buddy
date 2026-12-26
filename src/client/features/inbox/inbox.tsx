@@ -161,7 +161,7 @@ function Inbox({
       ) : (
         <ReorderableList
           label={t("home.widgets.inbox.name")}
-          className="flex min-w-0 flex-col divide-y divide-line-row [&>*]:rounded-none"
+          className="flex min-w-0 flex-col divide-y divide-line-row"
         >
           {awake.map((task) => (
             <InboxRow

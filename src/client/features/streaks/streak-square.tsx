@@ -80,7 +80,7 @@ function StreakSquare({
   }
   return (
     <td
-      className="grid place-items-center self-stretch data-[current=true]:bg-period-current @max-streak-table:row-start-2"
+      className="group/task grid place-items-center self-stretch data-[current=true]:bg-period-current @max-streak-table:row-start-2"
       data-current={current}
     >
       {square}
