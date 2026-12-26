@@ -143,6 +143,20 @@ describe("the pinned widgets on Home", () => {
     pinRecurring.answer({ kind: "saved" });
   });
 
+  test("a widget's title in All widgets opens the widget in a dialog", async () => {
+    await renderPins([]);
+    const title = allWidgets().getByRole(...named("button", VITALS));
+    const dialog = page.getByRole(...named("dialog", VITALS));
+    await title.click();
+
+    await expect.element(dialog.getByText("vitals body")).toBeVisible();
+
+    await dialog.getByRole(...named("button", t("pinTable.close"))).click();
+
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(title).toHaveFocus();
+  });
+
   test("a link to Recurring tasks opens its card, or its row until it is pinned", async () => {
     const anchor = `id="${STREAKS_ID}"`;
     const { rerender } = await render(

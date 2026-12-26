@@ -60,6 +60,10 @@ export const Excerpt = meta.story({
   },
 });
 
+export const Title = meta.story({
+  args: { children: "Recurring tasks", variant: "title" },
+});
+
 export const PanelItem = meta.story({
   args: { children: "Send Feedback", variant: "panel-item" },
 });

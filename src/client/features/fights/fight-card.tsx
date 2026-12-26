@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type JSX, type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, use, useId } from "react";
 import { Button } from "@/client/base/button.tsx";
 import { buttonAppearance } from "@/client/base/button-appearance.ts";
+import { CloseDialogContext } from "@/client/base/dialog-close.ts";
 import { HeldRoom } from "@/client/base/held-room.tsx";
 import { Icon } from "@/client/base/icon.tsx";
 import { mergeClasses } from "@/client/base/merge-classes.ts";
@@ -154,6 +155,7 @@ function FightCardContents({
   const t = useTranslations();
   const headingId = useId();
   const { busy, flee, headingRef } = useFlee(fight);
+  const closeDialog = use(CloseDialogContext);
   const shown = fight === undefined ? result : undefined;
   const monster = fight?.monster ?? shown?.monster;
   let figure: ReactNode;
@@ -209,6 +211,9 @@ function FightCardContents({
           <TextLink
             className="pointer-coarse:inline-flex pointer-coarse:min-h-target pointer-coarse:max-w-full pointer-coarse:min-w-target pointer-coarse:items-center pointer-coarse:wrap-anywhere"
             href={`/#${STREAKS_ID}`}
+            onNavigate={(): void => {
+              closeDialog?.();
+            }}
           >
             {t("fights.healAction")}
           </TextLink>

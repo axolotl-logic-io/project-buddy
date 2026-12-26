@@ -16,6 +16,7 @@ const PIN_ROWS: ComponentProps<typeof PinTable<string>>["rows"] = [
     name: "Exercise",
     glyph: createElement(Icon, { name: "list-tally" }),
     type: "Tallies",
+    dialog: "Ten press-ups today",
   },
   {
     id: "reading",

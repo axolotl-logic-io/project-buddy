@@ -4,6 +4,7 @@ type TextVariant =
   | "primary"
   | "secondary"
   | "link"
+  | "title"
   | "back"
   | "chip"
   | "row"
@@ -61,6 +62,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: `${MOTION} ${PAPER} ${PAPER_SHADOW} ${SELECTED} shadow-[var(--action-paper-edge),var(--action-shadow)] usable:hover:border-primary`,
   icon: `${MOTION} aria-expanded:border-primary aria-expanded:bg-[color-mix(in_oklab,var(--primary)_18%,var(--surface))] aria-expanded:text-foreground aria-expanded:shadow-[inset_0_2px_3px_var(--action-edge)] ${PAPER_SHADOW} ${SELECTED} w-target shrink-0 p-0 text-muted usable:hover:border-line usable:hover:bg-surface usable:hover:text-action-ink usable:active:border-line usable:active:bg-surface usable:active:text-action-ink`,
   link: "min-w-0 px-1 text-action-ink underline underline-offset-4 usable:hover:text-primary usable:hover:decoration-2",
+  title:
+    "min-w-0 justify-start border-0 px-0 text-start font-body font-normal text-foreground usable:hover:underline",
   back: "min-w-0 gap-1 ps-0.5 pe-1.5 font-medium text-muted usable:hover:text-foreground usable:hover:underline",
   chip: `${MOTION} ${PAPER} rounded-full border-line-soft font-medium shadow-(--action-shadow) usable:hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary data-add:border-dashed data-add:bg-transparent data-add:text-muted data-add:shadow-none`,
   row: `${LEFT_ALIGNED} ${ROW_HIGHLIGHT} flex gap-2.5 border-0 px-3 font-medium text-action-ink`,

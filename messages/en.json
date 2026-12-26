@@ -738,7 +738,8 @@
   },
   "pinTable": {
     "pinned": "Pinned",
-    "name": "Name"
+    "name": "Name",
+    "close": "Close"
   },
   "problems": {
     "errorHeading": "Something went wrong",

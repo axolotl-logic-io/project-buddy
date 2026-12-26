@@ -116,6 +116,7 @@ function HomePins({
             ),
             type: t(`home.widgets.${id}.type`),
             shows: t(`home.widgets.${id}.shows`),
+            dialog: widgets[id].body,
           }))}
         />
       </FolioSection>
